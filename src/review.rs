@@ -4,7 +4,7 @@ mod patch;
 #[cfg(test)]
 mod tests;
 pub(crate) mod worktree;
-pub(crate) use patch::{Patch, Proposal};
+pub(crate) use patch::{Outcome, Patch, Proposal};
 
 use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
 use serde::{Deserialize, Serialize};

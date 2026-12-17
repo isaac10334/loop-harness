@@ -5,7 +5,7 @@ mod store;
 mod tests;
 use crate::{
     chat::Error,
-    review::{Patch, Proposal, worktree::Worktree},
+    review::{Outcome, Patch, Proposal, worktree::Worktree},
 };
 use Phase::*;
 use axum::{
@@ -157,6 +157,7 @@ impl Board {
         if self.fenced {
             return Err(Error::Storage);
         }
+        self.expire(std::time::Instant::now())?;
         if let Action::Capture { title, agent } = cmd.action {
             if cmd.id != 0 || cmd.attempt != 0 || cmd.revision != self.tasks.len() as u64 {
                 return Err(Error::Conflict);
@@ -257,12 +258,19 @@ impl Board {
                 let patch = self.patches.remove(&task.id).ok_or(Error::Conflict)?;
                 task.phase = Writing;
                 self.save(task.clone(), "Write intent committed; no retries")?;
-                if patch.execute() && task.verified(&self.root) {
-                    task.phase = Evidence;
-                    "Receipt: create-only patch; detached HEAD, link and exact bytes PASS"
-                } else {
-                    task.phase = Uncertain;
-                    "Interrupted: inspect receipt and worktree; retry prohibited"
+                match patch.execute() {
+                    Outcome::Applied if task.verified(&self.root) => {
+                        task.phase = Evidence;
+                        "Receipt: create-only patch; detached HEAD, link and exact bytes PASS"
+                    }
+                    Outcome::NoEffect => {
+                        task.phase = Interrupted;
+                        "Rejected before creation; no effect, start a new attempt"
+                    }
+                    _ => {
+                        task.phase = Uncertain;
+                        "Interrupted: inspect receipt and worktree; retry prohibited"
+                    }
                 }
             }
             Action::Submit if task.phase == Evidence => {
@@ -285,10 +293,24 @@ impl Board {
         self.save(task, message)
     }
 
+    fn expire(&mut self, now: std::time::Instant) -> Result<()> {
+        if let Some((&id, _)) = self.patches.iter().find(|(_, p)| p.expired(now)) {
+            self.patches.remove(&id);
+            let mut t = self.task(id)?.clone();
+            t.phase = Interrupted;
+            self.save(
+                t,
+                "Claim expired; grant dropped before write, new attempt required",
+            )?;
+        }
+        Ok(())
+    }
+
     fn tick(&mut self) -> Result<()> {
         if self.fenced {
             return Err(Error::Storage);
         }
+        self.expire(std::time::Instant::now())?;
         for mut task in self
             .tasks
             .clone()

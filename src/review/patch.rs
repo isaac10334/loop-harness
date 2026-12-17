@@ -27,7 +27,12 @@ impl Proposal {
     }
 }
 
-pub(crate) struct Patch(Review);
+pub(crate) struct Patch(Review, Instant);
+pub(crate) enum Outcome {
+    Applied,
+    NoEffect,
+    Unknown,
+}
 
 impl Patch {
     pub fn create(root: &Path, attempt: u32) -> io::Result<(Self, Proposal)> {
@@ -42,7 +47,13 @@ impl Patch {
             rule: item.rule("add-file", false).into(),
             preview: item.rule("add-file", true).into(),
         };
-        Ok((Self(Review::initialize(root, tree, vec![item])?), evidence))
+        Ok((
+            Self(
+                Review::initialize(root, tree, vec![item])?,
+                Instant::now() + Duration::from_secs(300),
+            ),
+            evidence,
+        ))
     }
 
     pub fn decide(&mut self, digest: String, allow: bool) -> Result<(), StatusCode> {
@@ -53,7 +64,31 @@ impl Patch {
         })
     }
 
-    pub fn execute(mut self) -> bool {
-        self.0.execute(0, self.0.items[0].request.clone()).is_ok()
+    pub fn expired(&self, now: Instant) -> bool {
+        now >= self.0.items[0].deadline.unwrap_or(self.1)
+    }
+
+    #[cfg(test)]
+    pub fn expire_during_execute(&mut self, after_intent: bool) {
+        let calls = std::cell::Cell::new(0);
+        self.0.now = Box::new(move || {
+            let n = calls.get();
+            calls.set(n + 1);
+            if after_intent && n == 0 {
+                Instant::now()
+            } else {
+                Instant::now() + TTL
+            }
+        });
+    }
+
+    pub fn execute(mut self) -> Outcome {
+        match self.0.execute(0, self.0.items[0].request.clone()) {
+            Ok(()) => Outcome::Applied,
+            Err(_) if !self.0.failed && self.0.items[0].stage == Stage::Rejected => {
+                Outcome::NoEffect
+            }
+            Err(_) => Outcome::Unknown,
+        }
     }
 }

@@ -135,6 +135,90 @@ fn scope_dependencies_cancellation_and_old_attempts_are_enforced() {
 }
 
 #[test]
+fn pending_and_approved_expiry_release_the_lane_and_fence_late_writes() {
+    for approved in [false, true] {
+        let dir = tempdir().unwrap();
+        let mut b = Board::open(&dir.path().join("board")).unwrap();
+        let digest = b.prepare();
+        if approved {
+            b.send(
+                1,
+                Action::Decide {
+                    digest: digest.clone(),
+                    allow: true,
+                },
+            )
+            .unwrap()
+        }
+        b.expire(std::time::Instant::now() + Duration::from_secs(if approved { 121 } else { 301 }))
+            .unwrap();
+        assert_eq!(b.task(1).unwrap().phase, Interrupted);
+        assert!(b.patches.is_empty());
+        b.capture("Other".into(), Agent::Coder, None).unwrap();
+        b.send(2, Action::Triage { blocker: None }).unwrap();
+        b.send(2, Action::Claim).unwrap();
+        assert!(b.send(1, Action::Apply { digest }).is_err());
+    }
+}
+
+#[test]
+fn confirmed_expiry_before_or_after_intent_permits_a_fresh_attempt() {
+    for late in [false, true] {
+        let dir = tempdir().unwrap();
+        let mut b = Board::open(&dir.path().join("board")).unwrap();
+        let digest = b.prepare();
+        b.send(
+            1,
+            Action::Decide {
+                digest: digest.clone(),
+                allow: true,
+            },
+        )
+        .unwrap();
+        b.patches.get_mut(&1).unwrap().expire_during_execute(late);
+        b.send(1, Action::Apply { digest }).unwrap();
+        assert_eq!(b.task(1).unwrap().phase, Interrupted);
+        assert!(!b.root.join("run-1-1/sandbox/notes.md").exists());
+        b.send(1, Action::Claim).unwrap();
+        assert_eq!(b.task(1).unwrap().attempt, 2);
+    }
+}
+
+#[test]
+fn offline_drift_withholds_evidence_and_blocks_dependents() {
+    for submit in [false, true] {
+        let dir = tempdir().unwrap();
+        let root = dir.path().join("board");
+        let mut b = Board::open(&root).unwrap();
+        let digest = b.prepare();
+        b.send(
+            1,
+            Action::Decide {
+                digest: digest.clone(),
+                allow: true,
+            },
+        )
+        .unwrap();
+        b.send(1, Action::Apply { digest }).unwrap();
+        if submit {
+            b.send(1, Action::Submit).unwrap()
+        }
+        b.capture("Other".into(), Agent::Planner, None).unwrap();
+        b.send(2, Action::Triage { blocker: Some(1) }).unwrap();
+        drop(b);
+        let target = root.join("run-1-1/sandbox/notes.md");
+        if submit {
+            std::fs::rename(&target, target.with_extension("offline")).unwrap()
+        } else {
+            std::fs::write(target, "Edited").unwrap()
+        }
+        let mut b = Board::open(&root).unwrap();
+        assert_eq!(b.task(1).unwrap().phase, Uncertain);
+        assert!(b.send(2, Action::Claim).is_err());
+    }
+}
+
+#[test]
 fn approval_cannot_survive_restart_or_change_digest() {
     let dir = tempdir().unwrap();
     let path = dir.path().join("board");

@@ -72,6 +72,10 @@ impl Board {
                     task.phase = Uncertain;
                     "Interrupted: missing or different disk evidence; retry prohibited"
                 }
+                Evidence | InReview if task.agent == Agent::Coder && !task.verified(root) => {
+                    task.phase = Uncertain;
+                    "Interrupted: reviewed bytes changed offline; dependents blocked"
+                }
                 Running | AwaitingApproval | Approved => {
                     task.phase = Interrupted;
                     "Host interrupted; attempt and unused grants fenced"
