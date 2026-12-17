@@ -27,6 +27,11 @@
     <small>Ctrl / ⌘ + Enter to send · Drafts and history stay on this device</small>
   </div>
   <p id="problem" role="alert"></p>
+  <button id="inspect" aria-haspopup="dialog">Session diagnostics</button>
+  <dialog id="diagnostics" aria-labelledby="report-title">
+    <div class="heading"><h1 id="report-title">Session diagnostics</h1><button id="hide">Close</button></div>
+    <div id="report"></div>
+  </dialog>
 </main>
 </body>
 </html>

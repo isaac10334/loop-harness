@@ -18,7 +18,15 @@ Open the **complete private URL** from the terminal in a trusted browser. Its fr
 2. Send `/help`, type a new draft and wait for **Saved**. Close the tab and reopen the same URL. The run belongs to the service.
 3. Press Ctrl+C in the terminal during a reply. Restart, open the **new** URL and inspect the interrupted reply and your draft. No turn is automatically retried. A second process can't own the same conversation. If two views edit concurrently, copy unsaved text before reopening a stale view.
 
-SQLite stores prompts, replies and **acknowledged** drafts in plaintext in `local/chat.sqlite` by default. Do not enter secrets. A crash can lose unacknowledged keystrokes. To roll back, stop the service first, keep the database as a private backup and run the previous checkout. No migration of other applications or automatic downgrade occurs; unknown database formats are refused. A fresh `--db` starts empty.
+SQLite stores prompts, replies and **acknowledged** drafts in plaintext in `local/chat.sqlite` by default. Do not enter secrets. A crash can lose unacknowledged keystrokes. This build upgrades a chat database from v1 to v2 in one transaction. **Before opening an older conversation**, stop the service and make a private backup. To roll back, use the previous build with the untouched v1 backup, not the upgraded database. Unknown formats are refused. A fresh `--db` starts empty.
+
+### Inspect a run without steering it
+
+Send a message and open **Session diagnostics**. The top section reports the actual local worker, turn ID, committed reply length and last update time. **Disconnect observer** closes only the WebSocket. The worker can keep going: until you **Reconnect observer**, its current status is unknown. An interrupted worker after restart needs manual review, not automatic resubmission. Closing the dialog disconnects it. The observer shows the six most recent socket sessions across views, with restart detection time when no close was recorded.
+
+The local chat does not call a model. Token, context and billing numbers are unavailable; it emits no compactions. **Load long run** adds a separate synthetic sample to this conversation. Its first three records have high cumulative input but zero compactions. Record two compactions to inspect the separate context windows, retained checkpoint when known, missing counters and per-task estimates. **Replay same events** does not add to totals. These are illustrative rates, never a bill. Stop and reopen with the same `--db` to check the receipts.
+
+[The observer](src/observer.rs) requires same-origin loopback and authenticates its first frame before returning data. It can request only fixed sample prefixes. [Its report](src/chat/diagnostics.rs) omits prompts, reply text, drafts and credentials. WebSocket loss or six seconds without a fresh observation makes the panel show unknown; no automatic reconnect or worker retry. `npm --prefix ui test` exercises actual socket loss, manual replay, worker interruption and restart.
 
 ### How it works and what to verify
 

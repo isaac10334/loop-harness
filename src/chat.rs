@@ -3,6 +3,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::{path::Path, time::Duration};
 
+mod diagnostics;
 const APPLICATION: i64 = 0x4c484331; // LHC1
 const PAGE: usize = 8;
 
@@ -72,9 +73,10 @@ impl Chat {
                      PRAGMA user_version=1;",
                 )?;
             }
-            (APPLICATION, 1) => (),
+            (APPLICATION, 1 | 2) => (),
             _ => return Err(rusqlite::Error::InvalidQuery),
         }
+        diagnostics::migrate(&tx, version)?;
         tx.execute(
             "UPDATE turn SET status='interrupted' WHERE status='streaming'",
             [],
