@@ -5,6 +5,15 @@ header, .heading, nav, .actions { display: flex; align-items: center; gap: .6rem
 header { background: #173632; color: white; padding: .8rem max(1rem, (100% - 48rem) / 2); justify-content: space-between; }
 header span, #state, small, #saved, .note { font-size: .83rem; }
 header span { color: #ccebe0; }
+.library .library-grid { display:grid; grid-template-columns:minmax(15rem,30%) 1fr; gap:1rem; margin-top:1rem; align-items:start; }
+.library nav { display:grid; }
+.library nav button { text-align:left; overflow-wrap:anywhere; }
+.library nav [aria-current=true], .library #capture, .library #accept { background:#126457; color:white; }
+.library section { background:white; border:1px solid #bdcbc6; border-radius:.6rem; padding:1rem; min-width:0; overflow-wrap:anywhere; }
+.library #content { padding:.85rem 0; white-space:pre-wrap; }
+.library #change { padding:.85rem; border-left:.25rem solid #b47b1e; background:#fff7e4; }
+.library #status { color:#305952; overflow-wrap:anywhere; }
+@media(max-width:680px) { .library .library-grid { grid-template-columns:100%; } }
 main { width: min(100%, 50rem); margin: 0 auto; padding: 1rem; flex: 1; display: flex; flex-direction: column; min-height: 0; }
 h1 { font-size: 1.32rem; margin: 0; letter-spacing: -.03em; }
 #state { margin-left: auto; color: #075c50; font-weight: 600; }

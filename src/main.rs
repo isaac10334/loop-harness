@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod assets;
 mod chat;
 mod review;
 
@@ -112,6 +113,29 @@ async fn protect(State(access): State<Access>, request: Request, next: Next) -> 
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use std::path::Path;
+    match std::env::args_os().skip(1).collect::<Vec<_>>().as_slice() {
+        [flag, path] if flag == "--assets" => {
+            let script = std::fs::read_to_string(
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("ui/dist/assets.js"),
+            )
+            .map_err(|_| "Build the asset view: npm --prefix ui run build")?;
+            let api = assets::routes(Path::new(path))
+                .map_err(|_| "Use a new private directory or an offline asset workspace")?;
+            return serve(api, include_str!("../ui/assets.html"), script, None).await;
+        }
+        [flag, path, file] if flag == "--export-assets" => {
+            assets::export(Path::new(path), Path::new(file))
+                .map_err(|_| "Export denied: stop the service and select a new file")?;
+            return Ok(());
+        }
+        [flag, file, path] if flag == "--restore-assets" => {
+            assets::restore(Path::new(file), Path::new(path))
+                .map_err(|_| "Restore denied: verify the backup and select a new directory")?;
+            return Ok(());
+        }
+        _ => {}
+    }
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let (path, review_mode) = match std::env::args_os().skip(1).collect::<Vec<_>>().as_slice() {
         [] => {
@@ -150,6 +174,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             Some(db),
         )
     };
+    serve(api, html, script, db).await
+}
+
+async fn serve(
+    api: Router,
+    html: &'static str,
+    script: String,
+    db: Option<Database>,
+) -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
     let authority = listener.local_addr()?.to_string();
     let mut random = [0; 32];

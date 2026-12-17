@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && esbuild chat.ts review.ts --bundle --platform=browser --format=esm --outdir=dist",
+    "postbuild": "esbuild assets.ts --bundle --platform=browser --format=esm --outdir=dist",
+    "posttest": "node --test assets.test.mjs",
     "start": "npm run build && cargo run --locked --manifest-path ../Cargo.toml --",
     "test": "npm run build && cargo build --locked && node --test browser.test.mjs"
   },
