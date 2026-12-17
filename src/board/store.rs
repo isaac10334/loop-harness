@@ -72,7 +72,7 @@ impl Board {
         };
         for mut task in board.tasks.clone() {
             let msg = match task.phase {
-                Parked | Queued => {
+                Parked | Queued | CheckPassed | InReview if task.dependency.is_some() => {
                     board.reconcile(task)?;
                     continue;
                 }

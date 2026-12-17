@@ -107,6 +107,77 @@ fn review_merge_and_preview_are_insufficient_without_matching_release() {
 }
 
 #[test]
+fn planner_pins_checkout_before_park_and_detects_link_and_head_drift() {
+    let dir = tempdir().unwrap();
+    let root = dir.path().join("board");
+    let mut b = Board::open(&root).unwrap();
+    b.capture("Check ink".into(), Agent::Planner, None).unwrap();
+    b.issue(Action::Triage { blocker: None }).unwrap();
+    b.issue(Action::Claim).unwrap();
+    for _ in 0..40 {
+        b.tick().unwrap()
+    }
+    let link = root.join("run-1-1/sandbox/.git");
+    let original = fs::read(&link).unwrap();
+    fs::write(&link, "replaced").unwrap();
+    assert!(matches!(b.issue(Action::Park), Err(Error::Conflict)));
+    assert!(b.task(1).unwrap().dependency.is_none());
+    fs::write(&link, &original).unwrap();
+    b.issue(Action::Park).unwrap();
+    for fact in [Review, Merge, Release] {
+        b.simulate(fact)
+    }
+    fs::write(&link, "other").unwrap();
+    b.issue(Action::Reconcile).unwrap();
+    assert_eq!(
+        b.dep().missing,
+        ["original consumer checkout link and HEAD"]
+    );
+    assert!(b.issue(b.grant()).is_err());
+    fs::write(&link, &original).unwrap();
+    b.issue(Action::Reconcile).unwrap();
+    assert!(b.dep().missing.is_empty());
+    drop(b);
+    let head = root.join("run-1-1/source/.git/worktrees/sandbox/HEAD");
+    let saved = fs::read(&head).unwrap();
+    fs::write(&head, "0".repeat(40)).unwrap();
+    let mut b = Board::open(&root).unwrap();
+    assert_eq!(
+        b.dep().missing,
+        ["original consumer checkout link and HEAD"]
+    );
+    assert_eq!(b.count_wakes(), (1, 0));
+    fs::write(head, saved).unwrap();
+    b.issue(Action::Reconcile).unwrap();
+    b.issue(b.grant()).unwrap();
+    b.issue(Action::Submit).unwrap();
+    assert!(b.issue(b.grant()).is_err());
+    assert_eq!(b.count_wakes(), (1, 1));
+    b.capture("Follow up".into(), Agent::Planner, None).unwrap();
+    b.change(Command {
+        id: 2,
+        revision: 1,
+        attempt: 0,
+        action: Action::Triage { blocker: Some(1) },
+    })
+    .unwrap();
+    let claim = || Command {
+        id: 2,
+        revision: 2,
+        attempt: 0,
+        action: Action::Claim,
+    };
+    fs::write(&link, "other").unwrap();
+    assert!(b.change(claim()).is_err());
+    assert!(b.issue(Action::Submit).is_err());
+    fs::write(&link, original).unwrap();
+    b.issue(Action::Submit).unwrap();
+    b.change(claim()).unwrap();
+    assert_eq!(b.task(2).unwrap().phase, Running);
+    assert_eq!(b.count_wakes(), (1, 1));
+}
+
+#[test]
 fn out_of_order_proofs_and_missing_bytes_never_grant_authority() {
     let dir = tempdir().unwrap();
     let root = dir.path().join("board");

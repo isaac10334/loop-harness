@@ -349,6 +349,9 @@ test("release fixture: no wake on merge, restore, consume one pinned grant", { t
   await click("Grant read & run once");
   await p.locator("#result").getByText(/Fixture consumer PASS/).waitFor();
   assert.equal((await run(service.headers)).status,409);
+  await click("Submit for review");
+  await p.getByText(/Submitted passing fixture/).waitFor();
+  assert.equal(await p.locator("#rerun").count(), 0);
   await p.setViewportSize({width:375,height:745});
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth),375);
   if (process.env.SHOT_DIR) await p.screenshot({path: join(process.env.SHOT_DIR,"resumed-narrow.png"),fullPage:true});

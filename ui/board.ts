@@ -3,7 +3,7 @@ import { surface } from "./surface";
 
 type Task = {
   id: number; title: string; agent: string; parent?: number; blocker?: number;
-  phase: string; revision: number; attempt: number; reply: string; base: string;
+  phase: string; revision: number; attempt: number; reply: string; base: string; planner_link?: string;
   dependency?: {
     owner: string; contract: string; version: string; continuation: string; wake: string;
     source?: { change: string; integrated: string; descendant: string; digest: string };
@@ -51,7 +51,7 @@ function detail(t?: Task) {
   if (t.phase === "awaiting_approval") commands.push(button("preview", "Preview freeze"), button("deny", "Deny"), button("approve", "Approve once · 120s"));
   if (t.phase === "approved") commands.push(button("apply", "Apply patch"));
   if (t.phase === "evidence") commands.push(button("submit", "Submit for review"));
-  if (t.phase === "evidence" && t.agent === "planner") commands.push(button("park", "Check palette dependency"));
+  if (t.phase === "evidence" && t.agent === "planner" && t.planner_link) commands.push(button("park", "Check palette dependency"));
   const request = t.dependency;
   const source = request?.source;
   if (request && t.phase === "parked") {
@@ -59,7 +59,8 @@ function detail(t?: Task) {
     if (source) commands.push(button("sim-review", "Simulate review"), button("sim-merge", "Simulate merge"),
       button("sim-wrong_source", "Try wrong source"), button("sim-release", "Simulate release"));
   }
-  if (request && ["parked", "queued"].includes(t.phase)) commands.push(button("reconcile", "Recheck evidence"));
+  if (request && ["parked", "queued", "check_passed", "in_review"].includes(t.phase)) commands.push(button("reconcile", "Recheck evidence"));
+  if (t.phase === "check_passed" && !request?.missing.length) commands.push(button("submit", "Submit for review"));
   if (t.phase === "queued" && !request?.missing.length) commands.push(button("rerun", "Grant read & run once"));
   return [line("title", `#${t.id} · ${t.title}`),
     line("phase", `${status(t)} · attempt ${t.attempt} · v${t.revision}${t.parent ? ` · delegated by #${t.parent}` : ""}${t.blocker ? ` · waits for #${t.blocker}` : ""}`),

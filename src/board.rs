@@ -70,6 +70,7 @@ struct Task {
     reply: String,
     proposal: Option<Proposal>,
     dependency: Option<dependency::Request>,
+    planner_link: Option<String>,
 }
 
 impl Task {
@@ -159,6 +160,7 @@ impl Board {
             reply: String::new(),
             proposal: None,
             dependency: None,
+            planner_link: None,
         };
         let msg = match parent {
             Some(id) => format!("Planner #{id} delegated one isolated notes patch"),
@@ -198,6 +200,13 @@ impl Board {
                 "Triaged; blockers must reach review before claim"
             }
             Action::Claim if matches!(task.phase, Ready | Cancelled | Interrupted | Denied) => {
+                if let Some(id) = task.blocker
+                    && let Ok(t) = self.task(id)
+                    && t.phase == InReview
+                    && t.dependency.is_some()
+                {
+                    self.reconcile(t.clone())?;
+                }
                 if self
                     .tasks
                     .iter()
@@ -212,13 +221,16 @@ impl Board {
                 task.phase = Running;
                 task.reply.clear();
                 task.proposal = None;
+                task.planner_link = None;
                 task.base.clear();
                 self.save(task.clone(), "Claim reserved; preparing isolated worktree")?;
                 let path = task.directory(&self.root);
                 let setup = (|| -> Result<()> {
                     match task.agent {
                         Agent::Planner => {
-                            task.base = Worktree::create(&path).map_err(|_| Error::Storage)?.base
+                            let tree = Worktree::create(&path).map_err(|_| Error::Storage)?;
+                            task.planner_link = Some(tree.link_digest());
+                            task.base = tree.base;
                         }
                         Agent::Coder => {
                             let (patch, proposal) =

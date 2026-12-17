@@ -202,6 +202,11 @@ impl Request {
                 self.missing.push(condition.into())
             }
         }
+        if Worktree::pinned_link(path, &self.consumer_base).as_ref() != Some(&self.consumer_link) {
+            self.missing
+                .push("original consumer checkout link and HEAD".into());
+            ready = false;
+        }
         Ok(if ready { bytes } else { None })
     }
 }
@@ -225,7 +230,11 @@ impl Board {
             version: VERSION.into(),
             continuation: "Verify ink on white ≥ 4.5:1".into(),
             consumer_base: task.base.clone(),
-            consumer_link: Worktree::pinned_link(&path, &task.base).ok_or(Error::Conflict)?,
+            consumer_link: task
+                .planner_link
+                .clone()
+                .filter(|link| Worktree::pinned_link(&path, &task.base).as_ref() == Some(link))
+                .ok_or(Error::Conflict)?,
             source: None,
             missing: vec![],
             preview: None,
@@ -284,6 +293,12 @@ impl Board {
                 task,
                 "All fixture conditions verified; queued once, no execution grant",
             )
+        } else if !ready && task.phase == InReview {
+            task.phase = CheckPassed;
+            self.save(
+                task,
+                "Original check preserved; changed evidence requires resubmission",
+            )
         } else if previous != request.missing {
             self.save(
                 task,
@@ -295,12 +310,24 @@ impl Board {
     }
 
     pub(super) fn dependency_command(&mut self, mut task: Task, action: Action) -> Result<()> {
-        if !matches!(task.phase, Parked | Queued) {
-            return Err(Error::Conflict);
-        }
         let path = task.directory(&self.root);
         let request = task.dependency.as_mut().ok_or(Error::Storage)?;
         match action {
+            Action::Submit if task.phase == CheckPassed => {
+                if request.resolve(&self.db, &path)?.is_none() {
+                    self.save(task, "Review withheld: consumer or release changed")?;
+                    return Err(Error::Conflict);
+                }
+                task.phase = InReview;
+                self.save(
+                    task,
+                    "Submitted passing fixture check for review; wake remains consumed",
+                )
+            }
+            Action::Reconcile if matches!(task.phase, CheckPassed | InReview) => {
+                self.reconcile(task)
+            }
+            _ if !matches!(task.phase, Parked | Queued) => Err(Error::Conflict),
             Action::Preview { wake } if task.phase == Parked && wake == request.wake => {
                 request.preview = Some(check(Some(SUBSTITUTE)).map_err(|_| Error::Storage)?);
                 self.save(
@@ -327,11 +354,6 @@ impl Board {
                     )?;
                     return Err(Error::Conflict);
                 };
-                if Worktree::pinned_link(&path, &request.consumer_base).as_ref()
-                    != Some(&request.consumer_link)
-                {
-                    return Err(Error::Conflict);
-                }
                 task.phase = Checking;
                 self.save(
                     task.clone(),
