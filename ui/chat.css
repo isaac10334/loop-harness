@@ -8,9 +8,10 @@ header span { color: #ccebe0; }
 .library .library-grid { display:grid; grid-template-columns:minmax(15rem,30%) 1fr; gap:1rem; margin-top:1rem; align-items:start; }
 .library nav { display:grid; }
 .library nav button { text-align:left; overflow-wrap:anywhere; }
-.library nav [aria-current=true], .library #capture, .library #accept { background:#126457; color:white; }
+.library nav button[aria-current=true]:enabled, .library #capture, .library #accept { background:#126457; color:white; }
 .library section { background:white; border:1px solid #bdcbc6; border-radius:.6rem; padding:1rem; min-width:0; overflow-wrap:anywhere; }
 .library #content { padding:.85rem 0; white-space:pre-wrap; }
+.library #conflict { max-width:100%; white-space:pre-wrap; overflow-wrap:anywhere; color:#9a2a1b; }
 .library #change { padding:.85rem; border-left:.25rem solid #b47b1e; background:#fff7e4; }
 .library #status { color:#305952; overflow-wrap:anywhere; }
 @media(max-width:680px) { .library .library-grid { grid-template-columns:100%; } }

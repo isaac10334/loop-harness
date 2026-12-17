@@ -1,7 +1,9 @@
 #![forbid(unsafe_code)]
-mod assets;
 mod chat;
 mod review;
+
+// Library mode has its own storage and never mounts conversation or tool routes.
+mod assets;
 
 use axum::{
     Json, Router,

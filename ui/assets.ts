@@ -21,6 +21,7 @@ let edit: { id: string; revision: number } | undefined;
 let pending = false;
 let generation = 0;
 let notice = "";
+let uncertain: { kind:string; binding?:string } | undefined;
 const line = (key: string, text: string) => h("text", { key, text });
 const command = (key: string, text: string) => h("button", { key, label: text, text });
 const title = ({body}: Asset) => {
@@ -82,16 +83,25 @@ function render() {
   selected = a.id;
   const panel = assets.find(x => x.body.kind === "panel")!;
   const pins = panel.body.kind === "panel" ? panel.body.refs : [];
+  const editing = assets.find(x => x.id === edit?.id);
+  const conflict = editing && editing.revision !== edit?.revision;
   const frame = view.render(h("column", {key:"library"},
-    h("row", {key:"compose"}, command("capture", "Capture note"), edit ? command("replace", "Save edit") : null, edit ? command("cancel", "Cancel edit") : null),
+    h("row", {key:"compose"}, command("capture", "Capture note"),
+      conflict ? line("conflict", `Changed in another view. Compare your draft with revision ${editing.revision}: ${"text" in editing.body ? editing.body.text : ""}`) : null,
+      conflict && editing.owner === "workspace" ? command("reload", "Discard draft & reload") : null,
+      edit && !conflict ? command("replace", "Save edit") : null,
+      edit ? command("cancel", "Cancel edit") : null,
+      uncertain ? command("ack", "Acknowledge warning") : null),
     h("column", {key:"list"}, line("count", `Inventory · ${assets.length}/24`), assets.map(x => command(`open-${x.id}`, title(x)))),
     h("column", {key:"detail"}, details(a, pins))));
   const focused = document.activeElement?.id;
   for (const group of frame.children!) document.getElementById(group.key)!.replaceChildren(...group.children!.map(element));
   if (focused && focused !== "input") document.getElementById(focused)?.focus({ preventScroll: true });
-  status.textContent = `${notice || "Stored locally"} · ${workspace.slice(0, 10)} · v${revision}`;
+  const grant = uncertain?.binding ? ` · source ${snapshot.grants.includes(uncertain.binding) ? "still authorized" : "not authorized"}` : "";
+  const summary = uncertain ? `Unconfirmed ${uncertain.kind}${grant}. Check current data; no automatic retry` : notice || "Stored locally";
+  status.textContent = `${summary} · ${workspace.slice(0, 10)} · v${revision}`;
 }
-async function refresh(action?: unknown, revision?: number, submitted?: string) {
+async function refresh(action?: { kind:string; binding?:string }, revision?: number, submitted?: string) {
   const epoch = ++generation;
   const options = { headers, signal: view.signal };
   try {
@@ -102,8 +112,12 @@ async function refresh(action?: unknown, revision?: number, submitted?: string) 
     const next: View = await result.json();
     if (epoch !== generation || view.signal.aborted) return;
     if (action) {
-      notice = denied ? "Refused · check the current writer, grant, revision or size. No retry" : "Stored locally";
+      notice = denied ? `Refused ${action.kind} · check writer, grant, revision or size. No retry` : "Stored locally";
       if (!denied && submitted !== undefined && input.value === submitted) { input.value = ""; edit = undefined; }
+      else if (!denied && action.kind === "replace" && edit) {
+        edit.revision = next.inventory.assets.find(x => x.id === edit!.id)!.revision;
+        notice = "Saved previous text · newer edits not saved";
+      }
       if (!denied && next.inventory.assets.length > snapshot.inventory.assets.length) selected = next.inventory.assets[snapshot.inventory.assets.length]!.id;
     }
     const changed = !snapshot || next.inventory.revision !== snapshot.inventory.revision;
@@ -112,7 +126,8 @@ async function refresh(action?: unknown, revision?: number, submitted?: string) 
     if (changed || action || document.querySelector("button:disabled")) render();
   } catch {
     if (view.signal.aborted || epoch !== generation) return;
-    status.textContent = "Unreachable · keep your draft and check the inventory before repeating any action.";
+    if (action) uncertain = { kind:action.kind, binding:action.binding };
+    status.textContent = `Unreachable · ${uncertain ? `unconfirmed ${uncertain.kind}. ` : ""}Keep your draft and check the inventory before repeating any action.`;
     document.querySelectorAll("button").forEach(b => b.disabled = true);
   }
 }
@@ -123,11 +138,13 @@ async function handle(key: string) {
   if (key.startsWith("open-") || key.startsWith("pin-")) {
     selected = key.slice(key.indexOf("-")+1); preview = undefined; edit = undefined; render(); return;
   }
-  if (key === "edit" && "text" in a.body) {
-    if (input.value) { notice = "Save or clear your draft first"; render(); return; }
-    edit = { id:a.id, revision }; input.value = a.body.text; render(); input.focus(); return;
+  if (key === "ack") { uncertain = undefined; notice = "Check the current inventory before retrying"; render(); return; }
+  if ((key === "edit" || key === "reload") && "text" in a.body) {
+    if (key === "edit" && input.value) { notice = "Save or clear your draft first"; render(); return; }
+    edit = { id:a.id, revision:a.revision }; input.value = a.body.text; render(); input.focus(); return;
   }
-  if (key === "cancel") { edit = undefined; render(); return; }
+  if (key === "cancel") { edit = undefined; input.value = ""; render(); return; }
+  if (key === "replace" && (edit?.id !== a.id || edit.revision !== a.revision)) { render(); return; }
   if (key === "preview" || key === "dismiss") { preview = key === "preview" ? snapshot.controls.find(c => c.id === a.id)?.preview : undefined; render(); return; }
   const text = input.value;
   const action = key === "capture" ? {kind:key,text}
@@ -136,7 +153,7 @@ async function handle(key: string) {
     : key === "accept" ? {kind:key,asset:a.id,preview}
     : {kind:key,binding:a.id};
   pending = true;
-  try { await refresh(action, key === "replace" ? edit?.revision : revision, ["capture","replace"].includes(key) ? text : undefined); }
+  try { await refresh(action, revision, ["capture","replace"].includes(key) ? text : undefined); }
   finally { pending = false; }
 }
 async function poll() {
