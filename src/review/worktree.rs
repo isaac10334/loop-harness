@@ -57,6 +57,35 @@ fn git(dir: &Path, args: &[&str]) -> io::Result<()> {
 }
 
 impl Worktree {
+    /// Construct an offline source history once, in a *new* repository. No
+    /// network, merge, tags or publication. Pin two linear descendants of
+    /// the proposed change with actual Git ancestry checks during setup.
+    pub fn lineage(root: &Path, package: &[u8]) -> io::Result<[String; 3]> {
+        let tree = Self::create(root)?;
+        let sandbox = root.join("sandbox");
+        tree.checkout.write("palette.json", package)?;
+        git(&sandbox, &["add", "--", "palette.json"])?;
+        let commit = |title: &str| -> io::Result<String> {
+            git(
+                &sandbox,
+                &["commit", "--quiet", "--allow-empty", "-m", title],
+            )?;
+            Ok(Self::inspect(root)?.base)
+        };
+        let change = commit("Define the palette contract")?;
+        let integrated = commit("Integration witness fixture")?;
+        let descendant = commit("Release candidate fixture")?;
+        git(
+            &sandbox,
+            &["merge-base", "--is-ancestor", &change, &integrated],
+        )?;
+        git(
+            &sandbox,
+            &["merge-base", "--is-ancestor", &integrated, &descendant],
+        )?;
+        Ok([change, integrated, descendant])
+    }
+
     pub fn create(root: &Path) -> io::Result<Self> {
         // Intentionally no reuse, even after interruption. Never re-open an
         // existing source, checkout, or receipt log as a writable fixture.
@@ -106,6 +135,13 @@ impl Worktree {
             admin,
             link,
         })
+    }
+
+    pub fn pinned_link(root: &Path, base: &str) -> Option<String> {
+        Self::inspect(root)
+            .ok()
+            .filter(|tree| tree.base == base)
+            .map(|tree| tree.link_digest())
     }
 
     pub fn link_digest(&self) -> String {

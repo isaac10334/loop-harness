@@ -1,5 +1,6 @@
 //! Private single-owner board. A browser may request a transition, never
 //! deliver output on behalf of an agent. No prompts become paths or code.
+mod dependency;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -41,6 +42,11 @@ enum Phase {
     Interrupted,
     Uncertain,
     Denied,
+    Parked,
+    Queued,
+    Checking,
+    CheckPassed,
+    CheckFailed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +69,8 @@ struct Task {
     base: String,
     reply: String,
     proposal: Option<Proposal>,
+    dependency: Option<dependency::Request>,
+    planner_link: Option<String>,
 }
 
 impl Task {
@@ -108,6 +116,11 @@ enum Action {
     Apply { digest: String },
     Submit,
     Fallback { reason: String },
+    Park,
+    Preview { wake: String },
+    Simulate { fact: dependency::Signal },
+    Reconcile,
+    Rerun { wake: String, digest: String },
 }
 
 struct Board {
@@ -146,6 +159,8 @@ impl Board {
             base: String::new(),
             reply: String::new(),
             proposal: None,
+            dependency: None,
+            planner_link: None,
         };
         let msg = match parent {
             Some(id) => format!("Planner #{id} delegated one isolated notes patch"),
@@ -168,7 +183,13 @@ impl Board {
         if task.revision != cmd.revision || task.attempt != cmd.attempt {
             return Err(Error::Conflict);
         }
+        if task.dependency.is_some() {
+            return self.dependency_command(task, cmd.action);
+        }
         let message = match cmd.action {
+            Action::Park if task.agent == Agent::Planner && task.phase == Evidence => {
+                return self.park(task);
+            }
             Action::Triage { blocker } if task.phase == Inbox => {
                 // Edges point backwards so cycles cannot be introduced.
                 if blocker.is_some_and(|id| id >= task.id || self.task(id).is_err()) {
@@ -179,6 +200,13 @@ impl Board {
                 "Triaged; blockers must reach review before claim"
             }
             Action::Claim if matches!(task.phase, Ready | Cancelled | Interrupted | Denied) => {
+                if let Some(id) = task.blocker
+                    && let Ok(t) = self.task(id)
+                    && t.phase == InReview
+                    && t.dependency.is_some()
+                {
+                    self.reconcile(t.clone())?;
+                }
                 if self
                     .tasks
                     .iter()
@@ -193,13 +221,16 @@ impl Board {
                 task.phase = Running;
                 task.reply.clear();
                 task.proposal = None;
+                task.planner_link = None;
                 task.base.clear();
                 self.save(task.clone(), "Claim reserved; preparing isolated worktree")?;
                 let path = task.directory(&self.root);
                 let setup = (|| -> Result<()> {
                     match task.agent {
                         Agent::Planner => {
-                            task.base = Worktree::create(&path).map_err(|_| Error::Storage)?.base
+                            let tree = Worktree::create(&path).map_err(|_| Error::Storage)?;
+                            task.planner_link = Some(tree.link_digest());
+                            task.base = tree.base;
                         }
                         Agent::Coder => {
                             let (patch, proposal) =

@@ -44,6 +44,22 @@ impl<'a> Gate<'a> {
         })
     }
 
+    /// Normalize only a resolver-verified release lineage to the integrated
+    /// revision. The resolver proves ancestry and pins the fetched bytes first;
+    /// name/version equality alone does not qualify a build from another tree.
+    pub fn observe_release(
+        &mut self,
+        integrated: &str,
+        verified_sources: &BTreeSet<&str>,
+        source: &str,
+        artifact: Artifact<'a>,
+    ) -> bool {
+        if source.is_empty() || !verified_sources.contains(source) {
+            return false;
+        }
+        self.observe(integrated, Verified::PublishedAndFetched(artifact))
+    }
+
     /// Returns true only on the transition to ready, regardless of delivery order.
     /// This is not a lease; fresh authorization is still required to resume work.
     pub fn observe(&mut self, revision: &str, fact: Verified<'a>) -> bool {

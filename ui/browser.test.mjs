@@ -307,3 +307,57 @@ test("workday: race, delegate, detach, fence attempts, approve and inspect offli
   try { assert.equal(db.prepare("SELECT count(*) AS n FROM event WHERE message LIKE 'Write intent%'").get().n,1); }
   finally { db.close(); }
 });
+
+test("release fixture: no wake on merge, restore, consume one pinned grant", { timeout: 45000 }, async t => {
+  const dir = await mkdtemp(join(tmpdir(), "loop-release-"));
+  const root = join(dir, "new");
+  let service;
+  t.after(async () => { await service?.stop(); await rm(dir, { recursive: true, force: true }); });
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: "chrome" });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: {width: 1220, height: 880} });
+  p.setDefaultTimeout(12000);
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  const click = name => p.getByRole("button", { name, exact: true }).click();
+  service = await start(root, t, "--board");
+  await p.goto(service.url);
+  await p.locator("#draft").fill("Check ink on white");
+  await click("Capture plan"); await click("Ready"); await click("Claim & start");
+  await click("Check palette dependency"); await click("Approve preview only");
+  await p.locator("#substituted").waitFor();
+  await click("Simulate review");
+  await p.getByText(/^Waiting for: matching/).waitFor();
+  await click("Simulate merge");
+  await p.getByText(/^Waiting for: released/).waitFor();
+  const observed = p.waitForResponse(r => r.url().endsWith("/board") && r.request().method() === "POST");
+  await click("Try wrong source");
+  assert.equal((await observed).status(), 204);
+  assert.equal(await p.locator("#rerun").count(),0);
+  if (process.env.SHOT_DIR) await p.screenshot({path: join(process.env.SHOT_DIR,"parked.png"),fullPage:true});
+  await service.stop();
+  service = await start(root, t, "--board");
+  await p.goto(service.url);
+  await p.getByText(/^Waiting for: released/).waitFor();
+  await click("Simulate release");
+  await p.locator("#rerun").waitFor();
+  const current = (await (await fetch(service.origin+"/board",{headers:service.headers})).json()).tasks[0];
+  assert.equal(current.phase,"queued");
+  const grant = { id:1, revision:current.revision, attempt:current.attempt, action:{kind:"rerun", wake:current.dependency.wake, digest:current.dependency.source.digest} };
+  const run = headers => fetch(service.origin+"/board", {headers,method:"POST",body:JSON.stringify(grant)});
+  assert.equal((await run({})).status,403);
+  await click("Grant read & run once");
+  await p.locator("#result").getByText(/Fixture consumer PASS/).waitFor();
+  assert.equal((await run(service.headers)).status,409);
+  await click("Submit for review");
+  await p.getByText(/Submitted passing fixture/).waitFor();
+  assert.equal(await p.locator("#rerun").count(), 0);
+  await p.setViewportSize({width:375,height:745});
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth),375);
+  if (process.env.SHOT_DIR) await p.screenshot({path: join(process.env.SHOT_DIR,"resumed-narrow.png"),fullPage:true});
+  assert.deepEqual(errors,[]);
+  await p.close(); await service.stop();
+  const db = new DatabaseSync(join(root,"board.sqlite"),{readOnly:true});
+  try { assert.deepEqual(db.prepare("SELECT consumed FROM outbox").all().map(r => r.consumed),[1]); }
+  finally { db.close(); }
+});
