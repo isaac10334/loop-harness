@@ -13,7 +13,7 @@ const binary = resolve(process.env.CARGO_TARGET_DIR ?? "../target", "debug", pro
 async function start(db, t, flag = "--db") {
   const process = spawn(binary, [flag, db], { stdio: ["ignore", "pipe", "inherit"] });
   const done = once(process, "exit");
-  const stop = async () => { if (process.exitCode === null) process.kill(); await done; };
+  const stop = async () => { if (process.exitCode === null && !process.killed) process.kill(); await done; };
   t.after(stop);
   const [line] = await Promise.race([once(process.stdout, "data"), done]);
   const url = String(line).match(/http:\/\/127\.0\.0\.1:\d+\/#\w+/)?.[0];
@@ -174,7 +174,12 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
 test("isolated review: preview, deny, approve once, execute and inspect offline", { timeout: 30000 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), "loop-review-"));
   const root = join(dir, "new");
-  const service = await start(root, t, "--review");
+  let service;
+  t.after(async () => {
+    await service?.stop();
+    await rm(dir, { recursive: true, force: true }); // only the directory created above
+  });
+  service = await start(root, t, "--review");
   const endpoint = service.origin + "/review";
   const { headers } = service;
   const post = body => fetch(endpoint, { headers, method: "POST", body: JSON.stringify(body) });
@@ -223,5 +228,4 @@ test("isolated review: preview, deny, approve once, execute and inspect offline"
   assert.equal(events.filter(e => e.event.startsWith("effect:")).length, 1);
   assert.ok(events.every(e => e.digest === notes.digest));
   assert.ok(!offline.includes("# Review notes") && !offline.includes(dir));
-  await rm(dir, { recursive: true }); // only this new fixture
 });

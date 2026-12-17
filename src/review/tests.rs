@@ -175,3 +175,80 @@ fn preview_is_read_only_and_denial_does_not_block_an_independent_effect() {
     assert!(log.contains("readback verified"));
     assert!(Review::create(&root).is_err());
 }
+
+#[test]
+fn expiry_during_intent_sync_records_no_effect() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("fixture");
+    let mut host = Review::create(&root).unwrap();
+    host.apply(Approve {
+        digest: host.items[0].digest.clone(),
+    })
+    .unwrap();
+    let expiry = host.items[0].deadline.unwrap();
+    let reads = std::cell::Cell::new(0);
+    host.now = Box::new(move || {
+        if reads.replace(1) == 0 {
+            expiry - std::time::Duration::from_millis(1)
+        } else {
+            expiry
+        }
+    });
+    assert_eq!(
+        host.apply(Execute {
+            request: host.items[0].request.clone()
+        }),
+        Err(StatusCode::FORBIDDEN)
+    );
+    assert!(!root.join("sandbox/guide.md").exists());
+    assert_eq!(host.items[0].stage, Stage::Rejected);
+    assert!(host.trace.back().unwrap().event.contains("no effect"));
+}
+
+#[tokio::test]
+async fn failed_journal_never_reports_an_unconfirmed_decision_or_effect() {
+    use std::sync::{Arc, Mutex};
+    for fail_final in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("fixture");
+        let mut host = Review::create(&root).unwrap();
+        let approve = Approve {
+            digest: host.items[0].digest.clone(),
+        };
+        let command = if fail_final {
+            host.apply(approve).unwrap();
+            host.sync = |file, event| {
+                if event.starts_with("receipt:") {
+                    Err(std::io::Error::other("injected"))
+                } else {
+                    file.sync_all()
+                }
+            };
+            Execute {
+                request: host.items[0].request.clone(),
+            }
+        } else {
+            host.sync = |_, _| Err(std::io::Error::other("injected"));
+            approve
+        };
+        assert_eq!(host.apply(command), Err(StatusCode::INTERNAL_SERVER_ERROR));
+        assert_eq!(
+            host.apply(Execute {
+                request: host.items[0].request.clone()
+            }),
+            Err(StatusCode::SERVICE_UNAVAILABLE)
+        );
+        let shared = Arc::new(Mutex::new(host));
+        let snapshot = super::read(axum::extract::State(shared)).await.unwrap().0;
+        assert!(snapshot.fenced);
+        assert_eq!(
+            snapshot.items[0].item.stage,
+            if fail_final {
+                Stage::Uncertain
+            } else {
+                Stage::Pending
+            }
+        );
+        assert_eq!(root.join("sandbox/guide.md").exists(), fail_final);
+    }
+}

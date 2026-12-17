@@ -156,6 +156,7 @@ struct Snapshot {
     items: Vec<Projection>,
     trace: VecDeque<Receipt>,
     ttl: u64,
+    fenced: bool,
 }
 
 struct Review {
@@ -164,6 +165,8 @@ struct Review {
     log: File,
     trace: VecDeque<Receipt>,
     failed: bool,
+    now: Box<dyn Fn() -> Instant + Send>,
+    sync: fn(&File, &str) -> io::Result<()>,
 }
 
 impl Review {
@@ -179,6 +182,8 @@ impl Review {
             log: File::create_new(root.join("receipts.jsonl"))?,
             trace: VecDeque::new(),
             failed: false,
+            now: Box::new(Instant::now),
+            sync: |file, _| file.sync_all(),
         };
         for index in 0..review.items.len() {
             review.record(index, "request: local-writer proposed add-file")?;
@@ -199,7 +204,7 @@ impl Review {
         };
         serde_json::to_writer(&mut self.log, &entry)?;
         self.log.write_all(b"\n")?;
-        self.log.sync_all()?;
+        (self.sync)(&self.log, event)?;
         self.trace.push_back(entry);
         if self.trace.len() > 16 {
             self.trace.pop_front();
@@ -226,6 +231,7 @@ impl Review {
                 .collect(),
             trace: self.trace.clone(),
             ttl: TTL.as_secs(),
+            fenced: self.failed,
         }
     }
 
@@ -244,7 +250,7 @@ impl Review {
                 | Command::Revoke { digest } => digest == &item.digest,
             })
             .ok_or(StatusCode::FORBIDDEN)?;
-        let item = &mut self.items[index];
+        let mut item = self.items[index].clone();
         let event = match command {
             Command::Deny { .. } if item.stage == Stage::Pending => {
                 item.stage = Stage::Denied;
@@ -270,20 +276,23 @@ impl Review {
             _ => return Err(StatusCode::CONFLICT),
         };
         self.record(index, event)
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        self.items[index] = item;
+        Ok(())
     }
 
     fn execute(&mut self, index: usize, request: Request) -> Result<(), StatusCode> {
         let item = &mut self.items[index];
         // Check the exact reviewed request, not an ID, digest supplied by the
         // caller, or a boolean from the renderer. Consume before attempting I/O.
+        let deadline = item.deadline;
         let denial = if item.stage != Stage::Approved {
             Some("receipt: no unused approval")
         } else if item.request != request || item.digest != request.digest() {
             Some("receipt: request differs from reviewed bytes")
         } else if item.decision(&request.tool, false) != Rule::ReviewPatch {
             Some("receipt: authority changed")
-        } else if item.deadline.is_none_or(|end| Instant::now() >= end) {
+        } else if deadline.is_none_or(|end| (self.now)() >= end) {
             Some("receipt: approval expired")
         } else if !self.worktree.matches(&request.target) {
             Some("receipt: base or target changed")
@@ -291,11 +300,11 @@ impl Review {
             None
         };
         if let Some(reason) = denial {
-            if item.stage == Stage::Approved {
-                item.stage = Stage::Rejected;
-            }
             self.record(index, reason)
                 .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+            if self.items[index].stage == Stage::Approved {
+                self.items[index].stage = Stage::Rejected;
+            }
             return Err(StatusCode::FORBIDDEN);
         }
         item.stage = Stage::Uncertain;
@@ -304,35 +313,45 @@ impl Review {
             "effect: create requested; reconcile if no final receipt",
         )
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-        let applied = self
+        // Intent sync and filesystem validation can outlive the approval.
+        let outcome = self
             .worktree
-            .add(&request.target, request.contents.as_bytes())
-            .is_ok();
-        if applied {
-            self.items[index].stage = Stage::Applied;
-        }
-        self.record(
-            index,
-            if applied {
-                "receipt: created and readback verified"
-            } else {
-                "receipt: uncertain; inspect worktree, never retry"
-            },
-        )
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-        if applied {
-            Ok(())
-        } else {
-            Err(StatusCode::CONFLICT)
-        }
+            .add(&request.target, request.contents.as_bytes(), || {
+                deadline.is_some_and(|end| (self.now)() < end)
+            });
+        let (event, stage, result) = match outcome {
+            Ok(true) => (
+                "receipt: created and readback verified",
+                Stage::Applied,
+                Ok(()),
+            ),
+            Ok(false) => (
+                "receipt: approval expired; no effect",
+                Stage::Rejected,
+                Err(StatusCode::FORBIDDEN),
+            ),
+            Err(_) => (
+                "receipt: uncertain; inspect worktree, never retry",
+                Stage::Uncertain,
+                Err(StatusCode::CONFLICT),
+            ),
+        };
+        self.record(index, event)
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        self.items[index].stage = stage;
+        result
     }
 }
 
 type Shared = Arc<Mutex<Review>>;
 
 async fn read(State(shared): State<Shared>) -> Result<Json<Snapshot>, StatusCode> {
-    let review = shared.lock().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
-    Ok(Json(review.snapshot()))
+    tokio::task::spawn_blocking(move || {
+        let review = shared.lock().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+        Ok(Json(review.snapshot()))
+    })
+    .await
+    .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
 }
 
 async fn change(

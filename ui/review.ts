@@ -10,7 +10,7 @@ type Item = {
   rule: string; preview: string; inspection: string; restricted: [string, string][];
 };
 type Snapshot = {
-  items: Item[]; ttl: number;
+  items: Item[]; ttl: number; fenced: boolean;
   trace: { correlation: string; project: string; event: string; digest: string }[];
 };
 
@@ -30,7 +30,7 @@ function project(item: Item) {
   const preview = previews.has(key);
   const line = (id: string, text: string) => h("text", { key: `${key}:${id}`, text });
   const command = (id: string, text: string, disabled: boolean) => h("button", {
-    key: `${key}:${id}`, text, label: `${text} · ${key}`, disabled,
+    key: `${key}:${id}`, text, label: `${text} · ${key}`, disabled: disabled || snapshot.fenced,
   });
   return h("column", { key, label: key },
     line("title", `${key} · ${item.stage}`),
@@ -109,7 +109,8 @@ async function load(body?: unknown) {
     if (!result.ok) throw new Error();
     snapshot = await result.json();
     if (signal.aborted) return;
-    feedback.textContent = denied ? "Request refused or uncertain. Inspect the decision trail." : "Review exact bytes before approving. Approval alone does not write.";
+    feedback.textContent = snapshot.fenced ? "Journal failure. All actions are fenced. Inspect the sandbox and receipts; no retries."
+      : denied ? "Request refused or uncertain. Inspect the decision trail." : "Review exact bytes before approving. Approval alone does not write.";
     render();
   } catch {
     if (!signal.aborted) {

@@ -118,11 +118,20 @@ impl Worktree {
                 .is_err_and(|e| e.kind() == io::ErrorKind::NotFound)
     }
 
-    pub fn add(&self, target: &str, bytes: &[u8]) -> io::Result<()> {
+    /// Ok(false) means the authorization expired before any create was attempted.
+    pub fn add(
+        &self,
+        target: &str,
+        bytes: &[u8],
+        valid: impl FnOnce() -> bool,
+    ) -> io::Result<bool> {
         // Create only. No shell, overwrite, symlink following, directory
         // traversal, or fallback to a caller-selected working directory.
         if !matches!(target, "guide.md" | "notes.md") || !self.matches(target) {
             return Err(io::Error::other("checkout changed"));
+        }
+        if !valid() {
+            return Ok(false);
         }
         let mut file = self
             .checkout
@@ -132,6 +141,6 @@ impl Worktree {
         if self.checkout.read(target)? != bytes {
             return Err(io::Error::other("readback mismatch"));
         }
-        Ok(())
+        Ok(true)
     }
 }
