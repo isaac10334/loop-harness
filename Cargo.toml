@@ -3,3 +3,13 @@ name = "loop-harness"
 version = "0.0.0"
 edition = "2024"
 publish = false
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "query"] }
+getrandom = "0.4"
+rusqlite = { version = "0.38", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt", "signal", "time"] }
+
+[dev-dependencies]
+tempfile = "3"

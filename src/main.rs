@@ -1,0 +1,180 @@
+#![forbid(unsafe_code)]
+mod chat;
+
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, Query, Request, State},
+    http::{HeaderValue, StatusCode, header},
+    middleware::{self, Next},
+    response::{Html, IntoResponse, Response},
+    routing::get,
+};
+use chat::{Chat, Command, Error, Page};
+use serde::Deserialize;
+use std::{
+    net::Ipv4Addr,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+use tokio::{net::TcpListener, time};
+
+#[derive(Clone)]
+struct Database(Arc<Mutex<Chat>>);
+
+impl Database {
+    async fn run<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&mut Chat) -> Result<T, Error> + Send + 'static,
+    ) -> Result<T, Error> {
+        let db = self.0.clone();
+        tokio::task::spawn_blocking(move || {
+            let mut chat = db.lock().map_err(|_| Error::Storage)?;
+            work(&mut chat)
+        })
+        .await
+        .map_err(|_| Error::Storage)?
+    }
+}
+
+impl IntoResponse for Error {
+    fn into_response(self) -> Response {
+        match self {
+            Self::Conflict => StatusCode::CONFLICT,
+            Self::Invalid => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::Storage => StatusCode::INTERNAL_SERVER_ERROR,
+        }
+        .into_response()
+    }
+}
+
+#[derive(Deserialize)]
+struct Cursor {
+    before: Option<i64>,
+}
+
+async fn read(
+    State(db): State<Database>,
+    Query(cursor): Query<Cursor>,
+) -> Result<Json<Page>, Error> {
+    db.run(move |chat| chat.page(cursor.before).map(Json)).await
+}
+
+async fn change(
+    State(db): State<Database>,
+    Json(command): Json<Command>,
+) -> Result<Json<Page>, Error> {
+    db.run(move |chat| {
+        chat.apply(command)?;
+        chat.page(None).map(Json)
+    })
+    .await
+}
+
+#[derive(Clone)]
+struct Access {
+    authority: String,
+    bearer: String,
+}
+
+async fn protect(State(access): State<Access>, request: Request, next: Next) -> Response {
+    let headers = request.headers();
+    if headers
+        .get(header::HOST)
+        .is_none_or(|host| host != &access.authority)
+        || headers
+            .get(header::ORIGIN)
+            .is_some_and(|v| v != &format!("http://{}", access.authority))
+        || (request.uri().path() == "/chat"
+            && headers
+                .get(header::AUTHORIZATION)
+                .is_none_or(|v| v != &access.bearer))
+    {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    ));
+    response
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let path = match std::env::args_os().skip(1).collect::<Vec<_>>().as_slice() {
+        [] => {
+            std::fs::create_dir_all(root.join("local"))?;
+            root.join("local/chat.sqlite")
+        }
+        [flag, path] if flag == "--db" => PathBuf::from(path),
+        _ => return Err("usage: loop-harness [--db PATH]".into()),
+    };
+    let script = std::fs::read_to_string(root.join("ui/dist/chat.js"))
+        .map_err(|_| "Build the trusted browser adapter first: npm --prefix ui run build")?;
+    let chat = Chat::open(&path).map_err(
+        |_| "Cannot open this chat database. Check its format and stop any other owner first.",
+    )?;
+    let db = Database(Arc::new(Mutex::new(chat)));
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
+    let authority = listener.local_addr()?.to_string();
+    let mut random = [0; 32];
+    getrandom::fill(&mut random).map_err(|_| "Cannot create a session secret")?;
+    let token = random
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>();
+    let access = Access {
+        authority: authority.clone(),
+        bearer: format!("Bearer {token}"),
+    };
+    let app = Router::new()
+        .route(
+            "/",
+            get(|| async { Html(include_str!("../ui/index.html")) }),
+        )
+        .route(
+            "/chat.js",
+            get(move || async move { ([(header::CONTENT_TYPE, "text/javascript")], script) }),
+        )
+        .route(
+            "/chat.css",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/css")],
+                    include_str!("../ui/chat.css"),
+                )
+            }),
+        )
+        .route("/chat", get(read).post(change))
+        .layer(DefaultBodyLimit::max(16 * 1024))
+        .layer(middleware::from_fn_with_state(access, protect))
+        .with_state(db.clone());
+    // The fragment is never part of an HTTP request. Keep this terminal private.
+    println!("Open privately: http://{authority}/#{token}");
+    let mut ticks = time::interval(Duration::from_millis(160));
+    ticks.set_missed_tick_behavior(time::MissedTickBehavior::Skip);
+    let server = axum::serve(listener, app).with_graceful_shutdown(async {
+        let _ = tokio::signal::ctrl_c().await;
+    });
+    tokio::select! {
+        result = server => result?,
+        _ = async {
+            loop {
+                ticks.tick().await;
+                if db.run(|chat| chat.tick()).await.is_err() { break; }
+            }
+        } => return Err("Stream storage failure; restart to recover the last committed state".into()),
+    }
+    Ok(())
+}
