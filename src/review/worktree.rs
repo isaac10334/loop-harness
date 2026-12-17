@@ -1,0 +1,137 @@
+//! A single, fresh, private fixture. No repository or path comes from HTTP.
+use cap_std::{
+    ambient_authority,
+    fs::{Dir, OpenOptions},
+};
+use std::{
+    fs,
+    io::{self, Write},
+    path::Path,
+    process::{Command, Stdio},
+};
+
+pub(super) struct Worktree {
+    pub base: String,
+    checkout: Dir,
+    admin: Dir,
+    link: Vec<u8>,
+}
+
+fn git(dir: &Path, args: &[&str]) -> io::Result<()> {
+    let mut command = Command::new("git");
+    // Never inherit a caller's selected Git directory, index, hooks, config,
+    // signing identity or templates. Run Git only while constructing fixtures.
+    for (name, _) in std::env::vars_os() {
+        if name
+            .to_string_lossy()
+            .to_ascii_uppercase()
+            .starts_with("GIT_")
+        {
+            command.env_remove(name);
+        }
+    }
+    let status = command
+        .current_dir(dir)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "")
+        .env("GIT_ATTR_NOSYSTEM", "1")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .args([
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "-c",
+            "core.hooksPath=disabled-hooks",
+            "-c",
+            "commit.gpgSign=false",
+        ])
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .status()?;
+    if !status.success() {
+        return Err(io::Error::other("fixture Git setup failed"));
+    }
+    Ok(())
+}
+
+impl Worktree {
+    pub fn create(root: &Path) -> io::Result<Self> {
+        // Intentionally no reuse, even after interruption. Never re-open an
+        // existing source, checkout, or receipt log as a writable fixture.
+        fs::create_dir(root)?;
+        let source = root.join("source");
+        fs::create_dir(&source)?;
+        git(
+            &source,
+            &["init", "--quiet", "--template=", "--initial-branch=main"],
+        )?;
+        git(
+            &source,
+            &[
+                "commit",
+                "--quiet",
+                "--allow-empty",
+                "-m",
+                "Empty review fixture",
+            ],
+        )?;
+        git(
+            &source,
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "--detach",
+                "../sandbox",
+                "HEAD",
+            ],
+        )?;
+        let root = Dir::open_ambient_dir(root, ambient_authority())?;
+        let checkout = root.open_dir("sandbox")?;
+        let admin = root.open_dir("source/.git/worktrees/sandbox")?;
+        let link = checkout.read(".git")?;
+        let base = admin.read_to_string("HEAD")?.trim().to_owned();
+        if !matches!(base.len(), 40 | 64) || !base.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(io::Error::other("expected detached fixture"));
+        }
+        Ok(Self {
+            base,
+            checkout,
+            admin,
+            link,
+        })
+    }
+
+    pub fn matches(&self, target: &str) -> bool {
+        self.checkout
+            .read(".git")
+            .is_ok_and(|link| link == self.link)
+            && self
+                .admin
+                .read_to_string("HEAD")
+                .is_ok_and(|head| head.trim() == self.base)
+            && self
+                .checkout
+                .symlink_metadata(target)
+                .is_err_and(|e| e.kind() == io::ErrorKind::NotFound)
+    }
+
+    pub fn add(&self, target: &str, bytes: &[u8]) -> io::Result<()> {
+        // Create only. No shell, overwrite, symlink following, directory
+        // traversal, or fallback to a caller-selected working directory.
+        if !matches!(target, "guide.md" | "notes.md") || !self.matches(target) {
+            return Err(io::Error::other("checkout changed"));
+        }
+        let mut file = self
+            .checkout
+            .open_with(target, OpenOptions::new().write(true).create_new(true))?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        if self.checkout.read(target)? != bytes {
+            return Err(io::Error::other("readback mismatch"));
+        }
+        Ok(())
+    }
+}

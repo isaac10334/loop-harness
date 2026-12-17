@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && esbuild chat.ts --bundle --platform=browser --format=esm --outdir=dist",
+    "build": "tsc --noEmit && esbuild chat.ts review.ts --bundle --platform=browser --format=esm --outdir=dist",
     "start": "npm run build && cargo run --locked --manifest-path ../Cargo.toml --",
     "test": "npm run build && cargo build --locked && node --test browser.test.mjs"
   },

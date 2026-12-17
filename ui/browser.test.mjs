@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -10,8 +10,8 @@ import { chromium } from "playwright-core";
 
 const binary = resolve(process.env.CARGO_TARGET_DIR ?? "../target", "debug", process.platform === "win32" ? "loop-harness.exe" : "loop-harness");
 
-async function start(db, t) {
-  const process = spawn(binary, ["--db", db], { stdio: ["ignore", "pipe", "inherit"] });
+async function start(db, t, flag = "--db") {
+  const process = spawn(binary, [flag, db], { stdio: ["ignore", "pipe", "inherit"] });
   const done = once(process, "exit");
   const stop = async () => { if (process.exitCode === null) process.kill(); await done; };
   t.after(stop);
@@ -169,4 +169,59 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
   await p.close();
   await long.stop();
   await rm(dir, { recursive: true }); // only the unique directory created by mkdtemp above
+});
+
+test("isolated review: preview, deny, approve once, execute and inspect offline", { timeout: 30000 }, async t => {
+  const dir = await mkdtemp(join(tmpdir(), "loop-review-"));
+  const root = join(dir, "new");
+  const service = await start(root, t, "--review");
+  const endpoint = service.origin + "/review";
+  const { headers } = service;
+  const post = body => fetch(endpoint, { headers, method: "POST", body: JSON.stringify(body) });
+  assert.equal((await fetch(endpoint)).status, 403);
+  assert.equal((await fetch(service.origin + "/chat", { headers })).status, 404);
+  const { items: [guide, notes] } = await (await fetch(endpoint, { headers })).json();
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: "chrome" });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 1220, height: 875 } });
+  p.setDefaultTimeout(5000);
+  const errors = [];
+  p.on("pageerror", error => errors.push(error.message));
+  await p.goto(service.url);
+  const button = name => p.getByRole("button", { name, exact: true });
+  await button("Preview freeze · notes").click();
+  await p.getByText(/Preview only · deny/).waitFor();
+  const receipts = () => readFile(join(root, "receipts.jsonl"), "utf8");
+  assert.equal((await receipts()).trim().split("\n").length, 2);
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, "review.png"), fullPage: true });
+  await button("Close preview · notes").click();
+  await button("Deny · guide").click();
+  await p.getByRole("heading", { name: "guide · denied" }).waitFor();
+  assert.equal((await post({ kind: "execute", request: guide.request })).status, 403);
+  await button("Approve once (120s) · notes").click();
+  await p.getByRole("heading", { name: "notes · approved" }).waitFor();
+  const target = join(root, "sandbox", "notes.md");
+  await assert.rejects(readFile(target), { code: "ENOENT" });
+  await button("Apply patch · notes").click();
+  await p.getByRole("heading", { name: "notes · applied" }).waitFor();
+  assert.equal(await readFile(target, "utf8"), notes.request.contents);
+  assert.equal((await post({ kind: "execute", request: notes.request })).status, 403);
+  for (const tool of ["merge", "release"]) {
+    assert.equal((await post({ kind: "execute", request: { ...notes.request, tool } })).status, 403);
+  }
+  await p.setViewportSize({ width: 375, height: 745 });
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 375);
+  if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, "review-narrow.png"), fullPage: true });
+  assert.deepEqual(errors, []);
+  await p.close();
+  await service.stop();
+  await assert.rejects(readFile(join(root, "source", "notes.md")), { code: "ENOENT" });
+  await assert.rejects(readFile(join(root, "sandbox", "guide.md")), { code: "ENOENT" });
+  const offline = await receipts();
+  const events = offline.trim().split("\n").map(row => JSON.parse(row)).filter(row => row.correlation === notes.request.correlation);
+  assert.deepEqual(events.slice(0, 4).map(e => e.event.split(":")[0]), ["request", "decision", "effect", "receipt"]);
+  assert.equal(events.filter(e => e.event.startsWith("effect:")).length, 1);
+  assert.ok(events.every(e => e.digest === notes.digest));
+  assert.ok(!offline.includes("# Review notes") && !offline.includes(dir));
+  await rm(dir, { recursive: true }); // only this new fixture
 });
