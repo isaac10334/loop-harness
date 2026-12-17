@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod board;
 mod chat;
 mod review;
 
@@ -113,25 +114,36 @@ async fn protect(State(access): State<Access>, request: Request, next: Next) -> 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let (path, review_mode) = match std::env::args_os().skip(1).collect::<Vec<_>>().as_slice() {
+    enum Mode {
+        Chat,
+        Review,
+        Board,
+    }
+    let (path, mode) = match std::env::args_os().skip(1).collect::<Vec<_>>().as_slice() {
         [] => {
             std::fs::create_dir_all(root.join("local"))?;
-            (root.join("local/chat.sqlite"), false)
+            (root.join("local/chat.sqlite"), Mode::Chat)
         }
-        [flag, path] if flag == "--db" => (PathBuf::from(path), false),
-        [flag, path] if flag == "--review" => (PathBuf::from(path), true),
-        _ => return Err("usage: loop-harness [--db PATH | --review NEW_DIRECTORY]".into()),
+        [flag, path] if flag == "--db" => (PathBuf::from(path), Mode::Chat),
+        [flag, path] if flag == "--review" => (PathBuf::from(path), Mode::Review),
+        [flag, path] if flag == "--board" => (PathBuf::from(path), Mode::Board),
+        _ => return Err(
+            "usage: loop-harness [--db PATH | --review NEW_DIRECTORY | --board PRIVATE_DIRECTORY]"
+                .into(),
+        ),
     };
-    let bundle = if review_mode {
-        "ui/dist/review.js"
-    } else {
-        "ui/dist/chat.js"
+    let bundle = match mode {
+        Mode::Chat => "ui/dist/chat.js",
+        Mode::Review => "ui/dist/review.js",
+        Mode::Board => "ui/dist/board.js",
     };
     let script = std::fs::read_to_string(root.join(bundle))
         .map_err(|_| "Build the trusted browser adapter first: npm --prefix ui run build")?;
     // Mutually exclusive routes and per-launch secrets. A chat session has
     // neither access to a worktree nor any authority to propose or run a tool.
-    let (api, html, db) = if review_mode {
+    let (api, html, db) = if matches!(mode, Mode::Board) {
+        (board::routes(&path).map_err(|_| "Cannot open board: use a new private directory or an offline board of this version")?,include_str!("../ui/board.html"),None)
+    } else if matches!(mode, Mode::Review) {
         (
             review::routes(&path)?,
             include_str!("../ui/review.html"),

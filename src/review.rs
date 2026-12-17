@@ -1,8 +1,10 @@
 //! Offline policy fixture. The only execution adapter can add one fixed file
 //! per project in a fresh detached Git worktree. No arbitrary Git commands.
+mod patch;
 #[cfg(test)]
 mod tests;
-mod worktree;
+pub(crate) mod worktree;
+pub(crate) use patch::{Patch, Proposal};
 
 use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
 use serde::{Deserialize, Serialize};
@@ -176,6 +178,10 @@ impl Review {
             Item::new("guide", &worktree.base, "# Draft guide\n")?,
             Item::new("notes", &worktree.base, "# Review notes\n")?,
         ];
+        Self::initialize(root, worktree, items)
+    }
+
+    fn initialize(root: &Path, worktree: Worktree, items: Vec<Item>) -> io::Result<Self> {
         let mut review = Self {
             worktree,
             items,

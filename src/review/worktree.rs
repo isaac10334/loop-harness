@@ -10,7 +10,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-pub(super) struct Worktree {
+pub(crate) struct Worktree {
     pub base: String,
     checkout: Dir,
     admin: Dir,
@@ -88,6 +88,10 @@ impl Worktree {
                 "HEAD",
             ],
         )?;
+        Self::inspect(root)
+    }
+
+    fn inspect(root: &Path) -> io::Result<Self> {
         let root = Dir::open_ambient_dir(root, ambient_authority())?;
         let checkout = root.open_dir("sandbox")?;
         let admin = root.open_dir("source/.git/worktrees/sandbox")?;
@@ -101,6 +105,30 @@ impl Worktree {
             checkout,
             admin,
             link,
+        })
+    }
+
+    pub fn link_digest(&self) -> String {
+        use sha2::{Digest, Sha256};
+        Sha256::digest(&self.link)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
+    // Recovery returns evidence, never a reopened writable capability.
+    pub fn verifies(root: &Path, base: &str, link: &str, expected: &[u8]) -> bool {
+        Self::inspect(root).is_ok_and(|tree| {
+            tree.base == base
+                && tree.link_digest() == link
+                && tree
+                    .checkout
+                    .symlink_metadata("notes.md")
+                    .is_ok_and(|m| m.is_file() && m.len() == expected.len() as u64)
+                && tree
+                    .checkout
+                    .read("notes.md")
+                    .is_ok_and(|bytes| bytes == expected)
         })
     }
 
@@ -138,6 +166,10 @@ impl Worktree {
             .open_with(target, OpenOptions::new().write(true).create_new(true))?;
         file.write_all(bytes)?;
         file.sync_all()?;
+        #[cfg(test)]
+        if std::env::var_os("LH_TEST_ABORT_AFTER_SYNC").is_some() {
+            std::process::exit(86);
+        }
         if self.checkout.read(target)? != bytes {
             return Err(io::Error::other("readback mismatch"));
         }

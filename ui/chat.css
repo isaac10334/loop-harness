@@ -46,6 +46,18 @@ textarea { display: block; width: 100%; resize: none; margin: .35rem 0 .65rem; p
 .review details { overflow-wrap: anywhere; font-size: .85rem; }
 .review summary { cursor: pointer; }
 .review ol { padding-left: 1.5rem; }
+.board #workspace { display: grid; grid-template-columns: minmax(12rem, 28%) 1fr; align-items:start; margin-top:1rem; gap:1rem; }
+.board nav { display:grid; }
+.board nav button { white-space: pre-line; text-align:left; overflow-wrap:anywhere; }
+.board button[aria-current=true], .board :is(#claim,#approve,#submit,#apply) { color:white; background:#126457; }
+.board input { border:1px solid #9caeaa; padding:.5rem; font:inherit; border-radius:.4rem; flex:1; min-width:0; }
+.board #detail { min-width:0; background:white; padding:1.2rem; border-radius:.6rem; border:1px solid #bdcbc6; overflow-wrap:anywhere; }
+.board #phase, .board #role { color:#51615f; font-size:.83rem; }
+.board #reply { padding:.8rem 0; }
+.board #historyTitle { margin-top:1.2rem; font-size:.93rem; }
+.board [id^=event-] { padding:.3rem 0; border-top:1px solid #dce3e0; font-size:.85rem; }
+.board #draft { min-width:min(100%,14rem); }
+@media (max-width: 660px) { .board #workspace { grid-template-columns:100%; } }
 @media (max-width: 450px), (max-height: 650px) {
   header { padding: .4rem .75rem; }
   main { padding: .55rem; }
