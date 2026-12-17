@@ -4,6 +4,11 @@ import { surface } from "./surface";
 type Task = {
   id: number; title: string; agent: string; parent?: number; blocker?: number;
   phase: string; revision: number; attempt: number; reply: string; base: string;
+  dependency?: {
+    owner: string; contract: string; version: string; continuation: string; wake: string;
+    source?: { change: string; integrated: string; descendant: string; digest: string };
+    missing: string[]; preview?: string; result?: string;
+  };
   proposal?: { digest: string; rule: string; preview: string; request: {
     target: string; actor: string; contents: string; correlation: string;
   } };
@@ -46,6 +51,16 @@ function detail(t?: Task) {
   if (t.phase === "awaiting_approval") commands.push(button("preview", "Preview freeze"), button("deny", "Deny"), button("approve", "Approve once · 120s"));
   if (t.phase === "approved") commands.push(button("apply", "Apply patch"));
   if (t.phase === "evidence") commands.push(button("submit", "Submit for review"));
+  if (t.phase === "evidence" && t.agent === "planner") commands.push(button("park", "Check palette dependency"));
+  const request = t.dependency;
+  const source = request?.source;
+  if (request && t.phase === "parked") {
+    commands.push(button("substitute", "Approve preview only"));
+    if (source) commands.push(button("sim-review", "Simulate review"), button("sim-merge", "Simulate merge"),
+      button("sim-wrong_source", "Try wrong source"), button("sim-release", "Simulate release"));
+  }
+  if (request && ["parked", "queued"].includes(t.phase)) commands.push(button("reconcile", "Recheck evidence"));
+  if (t.phase === "queued" && !request?.missing.length) commands.push(button("rerun", "Grant read & run once"));
   return [line("title", `#${t.id} · ${t.title}`),
     line("phase", `${status(t)} · attempt ${t.attempt} · v${t.revision}${t.parent ? ` · delegated by #${t.parent}` : ""}${t.blocker ? ` · waits for #${t.blocker}` : ""}`),
     line("role", t.agent === "planner" ? "Planner · deterministic model stream · read only" : "Coder · deterministic tool agent · no external model"),
@@ -55,7 +70,15 @@ function detail(t?: Task) {
       line("rule", `${p.request.actor} · ${p.rule}. No merge or release. Verify base and bytes.`),
       line("identity", `SHA-256 ${p.digest}\nRequest ${p.request.correlation}`),
       ...(preview ? [line("previewRule", `Preview only · ${p.preview}`)] : [])] : []),
-    h("row", { key: "commands" }, commands, button("fallback", "Log fallback")),
+    ...(request ? [line("releaseTitle", `Offline release exercise · ${request.owner}`),
+      line("contract", `Missing at capture: ${request.contract} ${request.version}. ${request.continuation}.`),
+      line("conditions", request.missing.length ? `Waiting for: ${request.missing.join(" · ")}` : "Fixture conditions verified at last check. No production evidence."),
+      ...(source ? [line("identity", `Proposed ${source.change}\nIntegration anchor ${source.integrated}\nCandidate ${source.descendant}\nSHA-256 ${source.digest}\nWake key ${request.wake}`)] : []),
+      line("scope", "Preview: substitute data in memory only. Run: one read of pinned local bytes. No live release or external action."),
+      ...(request.preview ? [line("substituted", `Preview only · ${request.preview}`)] : []),
+      ...(request.result ? [line("result", request.result)] : []),
+    ] : []),
+    h("row", { key: "commands" }, commands, request ? null : button("fallback", "Log fallback")),
     line("historyTitle", "Decision trail · newest first"),
     ...page.events.filter(e => e.task === t.id).map(e => line(`event-${e.seq}`, `${e.seq} / ${e.attempt} · ${e.message}`)),
     h("row", { key: "paging" }, page.older ? button("older", "Earlier") : null, before ? button("latest", "Latest") : null)];
@@ -127,6 +150,9 @@ async function act(key: string) {
     if (key.startsWith("task-") || ["older", "latest"].includes(key)) return await load();
     const action = capture ? { kind: "capture", agent: key, title: input }
       : key === "triage" || key.startsWith("block-") ? { kind: "triage", blocker: Number(key.slice(6)) || null }
+      : key === "substitute" ? { kind: "preview", wake: t?.dependency?.wake }
+      : key === "rerun" ? { kind: key, wake: t?.dependency?.wake, digest: t?.dependency?.source?.digest }
+      : key.startsWith("sim-") ? { kind: "simulate", fact: key.slice(4) }
       : key === "message" ? { kind: key, text: input }
       : key === "fallback" ? { kind: key, reason: input }
       : key === "delegate" ? { kind: key, title: input }

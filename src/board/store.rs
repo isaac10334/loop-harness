@@ -48,9 +48,17 @@ impl Board {
                 CREATE INDEX history ON event(task,seq);
                 PRAGMA user_version=1;")?;
         } else if tx.query_row("PRAGMA application_id", [], |r| r.get::<_, i64>(0))? != APPLICATION
-            || tx.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? != 1
+            || !matches!(
+                tx.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))?,
+                1 | 2
+            )
         {
             return Err(Error::Storage);
+        }
+        if tx.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? == 1 {
+            tx.execute_batch("CREATE TABLE fact(wake TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(wake,body));
+                CREATE TABLE outbox(wake TEXT PRIMARY KEY NOT NULL, task INTEGER NOT NULL UNIQUE, consumed INTEGER NOT NULL CHECK(consumed IN(0,1)));
+                PRAGMA user_version=2;")?;
         }
         let tasks=tx.prepare("SELECT snapshot FROM event WHERE seq IN (SELECT max(seq) FROM event GROUP BY task) ORDER BY task")?
             .query_map([],|r|r.get::<_,String>(0))?.map(|row| serde_json::from_str(&row?).map_err(|_|Error::Storage)).collect::<Result<Vec<Task>>>()?;
@@ -64,6 +72,14 @@ impl Board {
         };
         for mut task in board.tasks.clone() {
             let msg = match task.phase {
+                Parked | Queued => {
+                    board.reconcile(task)?;
+                    continue;
+                }
+                Checking => {
+                    task.phase = CheckFailed;
+                    "Interrupted after consuming continuation; no automatic rerun"
+                }
                 Writing if task.verified(root) => {
                     task.phase = Evidence;
                     "Recovered: exact bytes, link and base PASS; attribution unconfirmed, no retry"
@@ -93,10 +109,33 @@ impl Board {
             task.revision = self.tasks.get(task.id - 1).map_or(1, |t| t.revision + 1)
         }
         let snapshot = serde_json::to_string(&task).map_err(|_| Error::Storage)?;
-        self.db.execute(
+        let tx = self.db.transaction()?;
+        if let Some(request) = &task.dependency {
+            let previous = self.tasks.get(task.id - 1).map(|t| t.phase);
+            match (previous, task.phase) {
+                (Some(Parked), Queued) => {
+                    tx.execute(
+                        "INSERT INTO outbox(wake,task,consumed) VALUES(?,?,0)",
+                        params![request.wake, task.id as i64],
+                    )?;
+                }
+                (Some(Queued), Checking) => {
+                    let claimed = tx.execute(
+                        "UPDATE outbox SET consumed=1 WHERE wake=? AND task=? AND consumed=0",
+                        params![request.wake, task.id as i64],
+                    )?;
+                    if claimed != 1 {
+                        return Err(Error::Storage);
+                    }
+                }
+                _ => {}
+            }
+        }
+        tx.execute(
             "INSERT INTO event(task,attempt,message,snapshot) VALUES(?,?,?,?)",
             params![task.id as i64, task.attempt, message, snapshot],
         )?;
+        tx.commit()?;
         if let Some(slot) = self.tasks.get_mut(task.id - 1) {
             *slot = task
         } else {

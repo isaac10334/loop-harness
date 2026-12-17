@@ -1,5 +1,6 @@
 //! Private single-owner board. A browser may request a transition, never
 //! deliver output on behalf of an agent. No prompts become paths or code.
+mod dependency;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -41,6 +42,11 @@ enum Phase {
     Interrupted,
     Uncertain,
     Denied,
+    Parked,
+    Queued,
+    Checking,
+    CheckPassed,
+    CheckFailed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +69,7 @@ struct Task {
     base: String,
     reply: String,
     proposal: Option<Proposal>,
+    dependency: Option<dependency::Request>,
 }
 
 impl Task {
@@ -108,6 +115,11 @@ enum Action {
     Apply { digest: String },
     Submit,
     Fallback { reason: String },
+    Park,
+    Preview { wake: String },
+    Simulate { fact: dependency::Signal },
+    Reconcile,
+    Rerun { wake: String, digest: String },
 }
 
 struct Board {
@@ -146,6 +158,7 @@ impl Board {
             base: String::new(),
             reply: String::new(),
             proposal: None,
+            dependency: None,
         };
         let msg = match parent {
             Some(id) => format!("Planner #{id} delegated one isolated notes patch"),
@@ -168,7 +181,13 @@ impl Board {
         if task.revision != cmd.revision || task.attempt != cmd.attempt {
             return Err(Error::Conflict);
         }
+        if task.dependency.is_some() {
+            return self.dependency_command(task, cmd.action);
+        }
         let message = match cmd.action {
+            Action::Park if task.agent == Agent::Planner && task.phase == Evidence => {
+                return self.park(task);
+            }
             Action::Triage { blocker } if task.phase == Inbox => {
                 // Edges point backwards so cycles cannot be introduced.
                 if blocker.is_some_and(|id| id >= task.id || self.task(id).is_err()) {
