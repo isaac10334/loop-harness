@@ -1,0 +1,42 @@
+:root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; background: #f6f7f5; color: #1b2927; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; }
+header, .heading, nav, .actions { display: flex; align-items: center; gap: .6rem; }
+header { background: #173632; color: white; padding: .8rem max(1rem, (100% - 48rem) / 2); justify-content: space-between; }
+header span, #state, small, #saved, .note { font-size: .83rem; }
+header span { color: #ccebe0; }
+main { width: min(100%, 50rem); margin: 0 auto; padding: 1rem; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+h1 { font-size: 1.32rem; margin: 0; letter-spacing: -.03em; }
+#state { margin-left: auto; color: #075c50; font-weight: 600; }
+.note, small, #saved { color: #51615f; }
+.note { margin: .2rem 0 .8rem; }
+button, textarea { color: inherit; background: white; border: 1px solid #9caeaa; font: inherit; border-radius: .5rem; }
+button { font-size: .85rem; padding: .45rem .8rem; font-weight: 600; cursor: pointer; }
+button:hover:enabled { background: #ddf0e8; }
+button:disabled { cursor: default; color: #64716f; border-color: #d2dad7; background: transparent; }
+:focus-visible { outline: 3px solid #2472b6; outline-offset: 2px; }
+#latest, #stop { margin-left: auto; }
+#history { overflow-y: auto; flex: 1; min-height: 5rem; margin: .6rem 0; scrollbar-gutter: stable; }
+article, .empty { padding: .95rem 1rem; border-bottom: 1px solid #dce3e0; }
+article:last-child { border-bottom: 0; }
+h2 { font-size: .85rem; margin: 0 0 .2rem; color: #135e53; }
+article p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+article p + h2 { margin-top: 1rem; }
+article h2:first-child { color: #49585a; }
+.empty { color: #455854; border: 1px dashed #bdcbc6; border-radius: .65rem; margin-top: .7rem; }
+.composer { background: white; border: 1px solid #bdcbc6; padding: .8rem; border-radius: .8rem; }
+label { font-size: .85rem; font-weight: 600; }
+textarea { display: block; width: 100%; resize: none; margin: .35rem 0 .65rem; padding: .5rem; }
+#send:enabled { color: white; background: #126457; border-color: #126457; }
+#send:hover:enabled { background: #0c473f; }
+#stop:enabled, #problem { color: #9a2a1b; }
+#problem { font-size: .87rem; margin: .4rem 0 0; }
+#problem:empty { display: none; }
+@media (max-width: 450px), (max-height: 650px) {
+  header { padding: .4rem .75rem; }
+  main { padding: .55rem; }
+  button { padding: .38rem .55rem; }
+  article, .composer { padding: .55rem; }
+  textarea { height: 4rem; }
+  .note, small { font-size: .74rem; }
+}

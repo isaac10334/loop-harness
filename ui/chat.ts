@@ -1,0 +1,199 @@
+import { h, type UiEvent, type UiNode } from "@loop-kit/ui";
+import { surface } from "./surface";
+
+type Turn = { id: number; prompt: string; reply: string; status: string };
+type Page = { turns: Turn[]; older: boolean; draft: string; revision: number; active: number | null };
+type Action = { kind: "send" | "draft"; text: string } | { kind: "stop"; turn: number };
+const byId = (key: string) => document.getElementById(key)!;
+const draft = byId("draft") as HTMLTextAreaElement;
+const transcript = byId("history");
+const view = surface(onEvent);
+const { signal } = view;
+const token = location.hash.slice(1);
+const cursors: number[] = [];
+let page: Page | undefined;
+let input = "";
+let composing = false;
+let follow = true;
+let intent: Action | undefined;
+let dirty = false;
+let saving = false;
+let failed = false;
+let polling = false;
+let refresh = false;
+let debounce: number | undefined;
+let timer: number | undefined;
+
+function button(key: string, label: string, disabled: boolean) {
+  return h("button", { key, label, text: label, disabled: disabled || failed });
+}
+
+function project(current: Page) {
+  const last = current.turns.at(-1);
+  const state = current.active ? "Streaming" : last && !cursors.length ? last.status : "Ready";
+  return h("column", { key: "chat" },
+    h("text", { key: "state", text: failed ? "Disconnected" : state }),
+    button("older", "Earlier", !current.older), button("newer", "Newer", !cursors.length),
+    button("latest", "Jump to latest", false),
+    h("column", { key: "history", label: "Transcript" }, current.turns.map(turn => {
+      const key = `turn-${turn.id}`;
+      return h("column", { key },
+        h("text", { key: `${key}-user`, label: `You · ${turn.id}`, text: turn.prompt }),
+        h("text", { key: `${key}-reply`, label: `Local · ${turn.status}`, text: turn.reply }),
+      );
+    })),
+    h("input", { key: "draft", label: "Message", value: input }),
+    h("text", { key: "saved", text: failed ? "Check draft" : composing || dirty || saving ? "Not saved" : "Saved" }),
+    button("stop", "Stop", !current.active || !!intent),
+    button("send", "Send", !!current.active || !!intent || composing || !input.trim()),
+  );
+}
+
+function setText(node: Element, value: string) {
+  if (node.textContent !== value) node.textContent = value;
+}
+
+// Preserve the actual text nodes, focus and selection. Only the growing reply
+// gets appendData; paging replaces the bounded window, not the editor.
+function history(nodes: readonly UiNode[]) {
+  const keep = new Set(nodes.map(node => node.key));
+  for (const row of transcript.children) {
+    if (!keep.has(row.id)) row.remove();
+  }
+  if (!nodes.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "No messages yet. Send /help for a tour, or try a word count.";
+    transcript.append(empty);
+  }
+  for (const turn of nodes) {
+    let row = byId(turn.key);
+    if (!row) {
+      row = document.createElement("article");
+      row.id = turn.key;
+      for (const message of turn.children!) {
+        const heading = document.createElement("h2");
+        heading.id = message.key;
+        const text = document.createElement("p");
+        text.append(document.createTextNode(""));
+        row.append(heading, text);
+      }
+      transcript.append(row);
+    }
+    for (const message of turn.children!) {
+      const heading = byId(message.key);
+      setText(heading, message.label!);
+      const text = heading.nextElementSibling!.firstChild as Text;
+      if (text.data !== message.text) text.appendData(message.text!.slice(text.length));
+    }
+  }
+  if (follow) transcript.scrollTop = transcript.scrollHeight;
+}
+
+function render() {
+  if (!page || signal.aborted) return;
+  for (const node of view.render(project(page)).children!) {
+    const el = byId(node.key);
+    switch (node.type) {
+      case "column": history(node.children ?? []); break;
+      case "text": setText(el, node.text!); break;
+      case "button":
+        setText(el, node.text!);
+        (el as HTMLButtonElement).disabled = !!node.disabled;
+        break;
+      case "input":
+        draft.disabled = false;
+        draft.readOnly = failed;
+        if (!composing && draft.value !== node.value) draft.value = String(node.value);
+        break;
+    }
+  }
+}
+
+function onEvent(event: UiEvent) {
+  if (failed || !page) return;
+  if (event.key === "draft") {
+    input = String(event.value);
+    dirty = true;
+    clearTimeout(debounce);
+    debounce = window.setTimeout(() => { debounce = undefined; void pump(); }, 180);
+    render();
+    return;
+  }
+  if (event.key === "send") {
+    intent = { kind: "send", text: input };
+    cursors.length = 0;
+    follow = true;
+  } else if (event.key === "stop") {
+    intent = { kind: "stop", turn: page.active! };
+  } else {
+    if (event.key === "older") cursors.push(page.turns[0]!.id);
+    if (event.key === "newer") cursors.pop();
+    if (event.key === "latest") cursors.length = 0;
+    follow = true;
+  }
+  render();
+  void pump();
+}
+
+// Serialize requests, coalescing edits but never retrying a command after an
+// ambiguous response. Don't adopt another view's revision over an unsaved edit.
+async function pump() {
+  if (signal.aborted || failed) return;
+  if (polling) { refresh = true; return; }
+  polling = true;
+  clearTimeout(timer);
+  const before = cursors.at(-1);
+  const action = intent ?? (dirty && debounce === undefined && !composing ? { kind: "draft", text: input } as const : undefined);
+  saving = !!action;
+  try {
+    const response = await fetch(before && !action ? `/chat?before=${before}` : "/chat", {
+      signal, method: action ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: action ? JSON.stringify({ ...action, revision: page!.revision }) : undefined,
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    const next: Page = await response.json();
+    if (signal.aborted) return;
+    if (!action && page && next.revision !== page.revision && (intent || dirty || composing)) throw new Error("409");
+    if (action && action.kind !== "stop" && input === action.text && !composing) dirty = false;
+    if (!dirty && !composing) input = next.draft;
+    if (action === intent) intent = undefined;
+    saving = false;
+    // A mutation returns the live tail. Keep the current older window and
+    // refresh it separately, even when navigation raced a request.
+    page = page && (action ? cursors.length : before !== cursors.at(-1))
+      ? { ...next, turns: page.turns, older: page.older } : next;
+    render();
+  } catch (error) {
+    if (signal.aborted) return;
+    failed = true;
+    const cause = error instanceof Error && error.message === "409" ? "Conversation changed." : "Cannot confirm the last state.";
+    byId("problem").textContent = `${cause} Copy any unsaved text and reopen the private URL. Commands are not retried.`;
+    render();
+  } finally {
+    polling = false;
+    if (!failed && !signal.aborted) {
+      timer = window.setTimeout(pump, refresh ? 0 : page?.active ? 125 : 2000);
+      refresh = false;
+    }
+  }
+}
+
+for (const button of document.querySelectorAll("button")) {
+  button.addEventListener("click", () => void view.emit(button.id), { signal });
+}
+transcript.addEventListener("scroll", () => {
+  follow = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 6;
+}, { signal });
+draft.addEventListener("compositionstart", () => { composing = true; render(); }, { signal });
+draft.addEventListener("compositionend", () => { composing = false; void view.emit("draft", draft.value); }, { signal });
+draft.addEventListener("input", () => { if (!composing) void view.emit("draft", draft.value); }, { signal });
+draft.addEventListener("keydown", event => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing && !composing) {
+    event.preventDefault();
+    (byId("send") as HTMLButtonElement).click();
+  }
+}, { signal });
+signal.addEventListener("abort", () => { clearTimeout(timer); clearTimeout(debounce); }, { once: true });
+void pump();
