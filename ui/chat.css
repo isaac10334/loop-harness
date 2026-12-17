@@ -32,6 +32,20 @@ textarea { display: block; width: 100%; resize: none; margin: .35rem 0 .65rem; p
 #stop:enabled, #problem { color: #9a2a1b; }
 #problem { font-size: .87rem; margin: .4rem 0 0; }
 #problem:empty { display: none; }
+.review main { display: block; max-width: 70rem; width: 100%; }
+.review #projects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 1rem; margin: 0 0 1rem; }
+.review article { background: #fff; border-radius: .6rem; border: 1px solid #bdcbc6; min-width: 0; }
+.review h2 { font-size: 1.1rem; }
+.review p { margin: .3rem 0; font-size: .9rem; }
+.review pre, .review li { font: .8rem/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review pre { padding: .65rem; background: #edf6ef; border-radius: .3rem; }
+.review .actions { flex-wrap: wrap; margin: .7rem 0 0; }
+.review button[data-primary]:enabled { background: #126457; color: white; }
+.review button:disabled { opacity: .75; }
+.review #feedback { min-height: 1.7rem; font-weight: 600; }
+.review details { overflow-wrap: anywhere; font-size: .85rem; }
+.review summary { cursor: pointer; }
+.review ol { padding-left: 1.5rem; }
 @media (max-width: 450px), (max-height: 650px) {
   header { padding: .4rem .75rem; }
   main { padding: .55rem; }

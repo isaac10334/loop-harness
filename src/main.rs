@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 mod chat;
+mod review;
 
 use axum::{
     Json, Router,
@@ -85,7 +86,7 @@ async fn protect(State(access): State<Access>, request: Request, next: Next) -> 
         || headers
             .get(header::ORIGIN)
             .is_some_and(|v| v != &format!("http://{}", access.authority))
-        || (request.uri().path() == "/chat"
+        || (!matches!(request.uri().path(), "/" | "/chat.js" | "/chat.css")
             && headers
                 .get(header::AUTHORIZATION)
                 .is_none_or(|v| v != &access.bearer))
@@ -112,20 +113,43 @@ async fn protect(State(access): State<Access>, request: Request, next: Next) -> 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let path = match std::env::args_os().skip(1).collect::<Vec<_>>().as_slice() {
+    let (path, review_mode) = match std::env::args_os().skip(1).collect::<Vec<_>>().as_slice() {
         [] => {
             std::fs::create_dir_all(root.join("local"))?;
-            root.join("local/chat.sqlite")
+            (root.join("local/chat.sqlite"), false)
         }
-        [flag, path] if flag == "--db" => PathBuf::from(path),
-        _ => return Err("usage: loop-harness [--db PATH]".into()),
+        [flag, path] if flag == "--db" => (PathBuf::from(path), false),
+        [flag, path] if flag == "--review" => (PathBuf::from(path), true),
+        _ => return Err("usage: loop-harness [--db PATH | --review NEW_DIRECTORY]".into()),
     };
-    let script = std::fs::read_to_string(root.join("ui/dist/chat.js"))
+    let bundle = if review_mode {
+        "ui/dist/review.js"
+    } else {
+        "ui/dist/chat.js"
+    };
+    let script = std::fs::read_to_string(root.join(bundle))
         .map_err(|_| "Build the trusted browser adapter first: npm --prefix ui run build")?;
-    let chat = Chat::open(&path).map_err(
-        |_| "Cannot open this chat database. Check its format and stop any other owner first.",
-    )?;
-    let db = Database(Arc::new(Mutex::new(chat)));
+    // Mutually exclusive routes and per-launch secrets. A chat session has
+    // neither access to a worktree nor any authority to propose or run a tool.
+    let (api, html, db) = if review_mode {
+        (
+            review::routes(&path)?,
+            include_str!("../ui/review.html"),
+            None,
+        )
+    } else {
+        let chat = Chat::open(&path).map_err(
+            |_| "Cannot open this chat database. Check its format and stop any other owner first.",
+        )?;
+        let db = Database(Arc::new(Mutex::new(chat)));
+        (
+            Router::new()
+                .route("/chat", get(read).post(change))
+                .with_state(db.clone()),
+            include_str!("../ui/index.html"),
+            Some(db),
+        )
+    };
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
     let authority = listener.local_addr()?.to_string();
     let mut random = [0; 32];
@@ -138,11 +162,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         authority: authority.clone(),
         bearer: format!("Bearer {token}"),
     };
-    let app = Router::new()
-        .route(
-            "/",
-            get(|| async { Html(include_str!("../ui/index.html")) }),
-        )
+    let app = api
+        .route("/", get(move || async move { Html(html) }))
         .route(
             "/chat.js",
             get(move || async move { ([(header::CONTENT_TYPE, "text/javascript")], script) }),
@@ -156,10 +177,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 )
             }),
         )
-        .route("/chat", get(read).post(change))
         .layer(DefaultBodyLimit::max(16 * 1024))
-        .layer(middleware::from_fn_with_state(access, protect))
-        .with_state(db.clone());
+        .layer(middleware::from_fn_with_state(access, protect));
     // The fragment is never part of an HTTP request. Keep this terminal private.
     println!("Open privately: http://{authority}/#{token}");
     let mut ticks = time::interval(Duration::from_millis(160));
@@ -167,6 +186,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server = axum::serve(listener, app).with_graceful_shutdown(async {
         let _ = tokio::signal::ctrl_c().await;
     });
+    let Some(db) = db else {
+        return Ok(server.await?);
+    };
     tokio::select! {
         result = server => result?,
         _ = async {

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patch review · Loop Harness</title>
+<link rel="stylesheet" href="/chat.css">
+<script type="module" src="/chat.js"></script>
+<body class="review">
+<header><b>Loop Harness</b><span>Isolated fixture</span></header>
+<main>
+  <h1>Patch review</h1>
+  <p class="note">Only the detached sandbox can change. No provider payload, credentials or network calls to a model.</p>
+  <p id="feedback" role="status">Loading proposals…</p>
+  <section id="projects" aria-label="Pending projects"></section>
+  <h2>Decision trail</h2>
+  <ol id="trail"></ol>
+  <p class="note">Last 16 events. Offline record: receipts.jsonl. A missing final receipt means inspect the sandbox, never retry. Stop the service and use the unchanged source checkout to roll back.</p>
+</main>
+</body>
+</html>
