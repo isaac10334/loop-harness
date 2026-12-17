@@ -57,7 +57,7 @@ function setText(node: Element, value: string) {
 // gets appendData; paging replaces the bounded window, not the editor.
 function history(nodes: readonly UiNode[]) {
   const keep = new Set(nodes.map(node => node.key));
-  for (const row of transcript.children) {
+  for (const row of Array.from(transcript.children)) {
     if (!keep.has(row.id)) row.remove();
   }
   if (!nodes.length) {
@@ -147,15 +147,23 @@ async function pump() {
   const action = intent ?? (dirty && debounce === undefined && !composing ? { kind: "draft", text: input } as const : undefined);
   saving = !!action;
   try {
-    const response = await fetch(before && !action ? `/chat?before=${before}` : "/chat", {
+    let response = await fetch(before && !action ? `/chat?before=${before}` : "/chat", {
       signal, method: action ? "POST" : "GET",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: action ? JSON.stringify({ ...action, revision: page!.revision }) : undefined,
     });
+    // A final tick can beat Stop without changing the edit revision. Re-read
+    // once, never resubmit Stop (especially not against a different turn).
+    const lateStop = action?.kind === "stop" && response.status === 409;
+    if (lateStop) {
+      response = await fetch("/chat", { signal, headers: { Authorization: `Bearer ${token}` } });
+    }
     if (!response.ok) throw new Error(String(response.status));
     const next: Page = await response.json();
     if (signal.aborted) return;
-    if (!action && page && next.revision !== page.revision && (intent || dirty || composing)) throw new Error("409");
+    if ((!action || lateStop) && page && next.revision !== page.revision &&
+        (dirty || composing || (intent && !lateStop))) throw new Error("409");
+    if (action) byId("problem").textContent = lateStop ? "Stop arrived too late. Showing the current conversation." : "";
     if (action && action.kind !== "stop" && input === action.text && !composing) dirty = false;
     if (!dirty && !composing) input = next.draft;
     if (action === intent) intent = undefined;

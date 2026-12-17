@@ -92,9 +92,13 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
   const p = await open(long);
   assert.equal(await p.locator("article").count(), 8);
   await p.getByRole("button", { name: "Earlier" }).click();
+  const rowIds = () => p.locator("article").evaluateAll(rows => rows.map(row => row.id));
+  const windowOf = start => Array.from({ length: 8 }, (_, i) => `turn-${start + i}`);
   await p.getByText("Example 4992", { exact: true }).waitFor();
+  assert.deepEqual(await rowIds(), windowOf(4987));
   await p.getByRole("button", { name: "Jump to latest" }).click();
   await p.getByText("Example 5000", { exact: true }).waitFor();
+  assert.deepEqual(await rowIds(), windowOf(4995));
   const draft = p.locator("textarea");
   await draft.fill("/count red blue");
   await draft.press("Control+Enter");
@@ -123,8 +127,40 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
   for (const [role, name] of [["region", "Transcript"], ["textbox", "Message"], ["heading", "Local · streaming"], ["button", "Stop"]]) {
     assert.ok(nodes.some(node => node.role?.value === role && node.name?.value === name), `${role}: ${name}`);
   }
+  const headings = nodes.filter(node => node.role?.value === "heading").map(node => node.name.value);
+  assert.deepEqual(headings, ["Conversation", ...Array.from({ length: 8 }, (_, i) =>
+    [`You · ${4996 + i}`, i === 7 ? "Local · streaming" : "Local · complete"]
+  ).flat()]);
   await p.getByRole("button", { name: "Jump to latest" }).click();
+  // Hold Stop until the final tick commits. A rejected stop must not drop
+  // edits made in flight, disconnect the composer, or retry the command.
+  const held = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let stops = 0;
+  await p.route("**/chat", async route => {
+    if (route.request().postDataJSON()?.kind === "stop") {
+      ++stops;
+      held.resolve();
+      await release.promise;
+    }
+    await route.continue();
+  });
+  await p.getByRole("button", { name: "Stop" }).click();
+  await held.promise;
+  await draft.fill("late edit 日本語");
+  const observer = await open(long);
+  await observer.locator("#state").getByText("complete").waitFor();
+  await observer.close();
+  assert.equal((await long.read()).active, null);
+  const rejected = p.waitForResponse(r => r.request().method() === "POST" && r.status() === 409);
+  release.resolve();
+  await rejected;
   await p.locator("#state").getByText("complete").waitFor();
+  await p.getByText("Saved", { exact: true }).waitFor();
+  assert.equal(stops, 1);
+  assert.equal((await long.read()).draft, "late edit 日本語");
+  assert.equal(await draft.inputValue(), "late edit 日本語");
+  assert.equal(await p.getByRole("button", { name: "Send" }).isEnabled(), true);
   if (process.env.SHOT_DIR) await p.screenshot({ path: join(process.env.SHOT_DIR, "chat.png") });
   await p.setViewportSize({ width: 375, height: 720 });
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 375);
