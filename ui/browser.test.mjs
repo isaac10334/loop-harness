@@ -41,7 +41,10 @@ test("diagnostics: actual socket loss, manual reconnect, sample replay and inter
   await p.addInitScript(() => {
     const Native = window.WebSocket;
     window.WebSocket = class extends Native {
-      constructor(...args) { super(...args); window.channel = this; }
+      constructor(...args) {
+        super(...args); window.channel = this;
+        this.addEventListener("message", event => { window.observedFrame = event.data; });
+      }
     };
   });
   await p.goto(service.url);
@@ -98,6 +101,15 @@ test("diagnostics: actual socket loss, manual reconnect, sample replay and inter
   assert.equal((await service.read()).turns.length,2);
   assert.ok(await p.locator("#diagnostics").evaluate(d => d.scrollWidth <= d.clientWidth));
   if (process.env.SHOT_DIR) await p.screenshot({path:join(process.env.SHOT_DIR,"diagnostics-narrow.png")});
+  // Simulate an old running snapshot buffered on a stalled connection.
+  await p.evaluate(() => {
+    const frame = JSON.parse(window.observedFrame);
+    frame[2].captured_ms -= 10000;
+    frame[2].progress.status = "streaming";
+    window.channel.dispatchEvent(new MessageEvent("message", {data:JSON.stringify(frame)}));
+  });
+  await contains("health",/worker unknown/);
+  await click("Reconnect observer"); await contains("health",/Interrupted · review/);
   await click("Close"); await p.waitForFunction(() => window.channel.readyState === WebSocket.CLOSED);
   assert.deepEqual(errors,[]);
 });

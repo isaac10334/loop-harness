@@ -9,6 +9,7 @@ type Sample = {
   tasks:Record<string,{complete:boolean; estimate_micros:number|null}>;
 };
 type Report = {
+  captured_ms:number;
   progress:{ turn:number; status:string; characters:number; observed:number|null }|null;
   connections:{ id:number; opened:number; closed:number|null; reason:string|null }[];
   sample:Sample;
@@ -107,9 +108,9 @@ export function diagnostics(token:string) {
     old?.close();
     render();
   }
-  function watch() {
+  function watch(age = 0) {
     clearTimeout(timer);
-    timer = window.setTimeout(close,6000);
+    timer = window.setTimeout(close,6000-age);
   }
   function connect() {
     if (socket || view.signal.aborted) return;
@@ -121,12 +122,15 @@ export function diagnostics(token:string) {
     ws.onmessage = e => {
       if (socket !== ws || view.signal.aborted) return;
       const [id,ack,snapshot]:[number,number|null,Report] = JSON.parse(e.data);
+      // Same-host clock: buffered reports must not reset a full freshness window.
+      const age = Date.now() - snapshot.captured_ms;
+      if (!Number.isFinite(age) || age < -1000 || age >= 6000) { close(); return; }
       if (ack !== null && ack === waiting) {
         outcome = report?.sample.through === ack ? "Replay confirmed · no new usage" : `Sample confirmed through event ${ack}`;
         waiting = undefined;
       }
       session = id; connected = true; report = snapshot; lastSeen = Date.now();
-      watch(); render();
+      watch(Math.max(0,age)); render();
     };
     ws.onclose = () => { if (socket === ws) close(); };
   }

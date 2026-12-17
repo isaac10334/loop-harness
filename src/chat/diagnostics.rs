@@ -15,7 +15,8 @@ pub(super) fn migrate(tx: &Transaction<'_>, version: i64) -> rusqlite::Result<()
             INSERT INTO progress VALUES (1,NULL);
             CREATE TRIGGER start_progress AFTER INSERT ON turn BEGIN
               UPDATE progress SET observed=unixepoch(); END;
-            CREATE TRIGGER update_progress AFTER UPDATE OF status,reply ON turn BEGIN
+            CREATE TRIGGER update_progress AFTER UPDATE OF reply ON turn
+              WHEN OLD.reply <> NEW.reply BEGIN
               UPDATE progress SET observed=unixepoch(); END;
             PRAGMA user_version=2;",
         )?;
@@ -252,6 +253,7 @@ struct SocketRecord {
 }
 #[derive(Debug, Serialize)]
 pub(crate) struct Report {
+    captured_ms: u128,
     progress: Option<Progress>,
     connections: Vec<SocketRecord>,
     sample: Sample,
@@ -292,7 +294,26 @@ impl Chat {
         Ok(())
     }
     pub(crate) fn report(&self) -> Result<Report, Error> {
-        let progress=self.0.query_row("SELECT turn.id,status,length(reply),observed FROM turn CROSS JOIN progress ORDER BY turn.id DESC LIMIT 1",[],|r|Ok(Progress{turn:r.get(0)?,status:r.get(1)?,characters:r.get(2)?,observed:r.get(3)?})).optional()?;
+        let captured_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| Error::Storage)?
+            .as_millis();
+        let progress = self
+            .0
+            .query_row(
+                "SELECT turn.id,status,length(reply),observed
+             FROM turn CROSS JOIN progress ORDER BY turn.id DESC LIMIT 1",
+                [],
+                |row| {
+                    Ok(Progress {
+                        turn: row.get(0)?,
+                        status: row.get(1)?,
+                        characters: row.get(2)?,
+                        observed: row.get(3)?,
+                    })
+                },
+            )
+            .optional()?;
         let connections = self
             .0
             .prepare_cached(
@@ -320,6 +341,7 @@ impl Chat {
             events.push(event);
         }
         Ok(Report {
+            captured_ms,
             progress,
             connections,
             sample: Sample::project(&events)?,

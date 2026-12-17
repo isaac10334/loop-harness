@@ -67,6 +67,11 @@ fn observer_loss_does_not_stop_work_or_expose_text_and_restart_never_resends() {
     .unwrap();
     chat.disconnected(id).unwrap();
     chat.tick().unwrap();
+    assert!(chat.report().unwrap().progress.unwrap().observed.is_some());
+    // An old progress receipt must not acquire the time of restart detection.
+    chat.0
+        .execute("UPDATE progress SET observed=42", [])
+        .unwrap();
     let report = chat.report().unwrap();
     assert!(
         !serde_json::to_string(&report)
@@ -92,6 +97,7 @@ fn observer_loss_does_not_stop_work_or_expose_text_and_restart_never_resends() {
     assert_eq!(last.status, "interrupted");
     assert_eq!(last.turn, progress.turn);
     assert_eq!(last.characters, progress.characters);
+    assert_eq!(last.observed, Some(42));
 }
 
 #[test]
@@ -108,7 +114,7 @@ fn upgrading_v1_preserves_text_without_fabricating_timestamps_or_token_counts() 
         CREATE TABLE conversation(singleton INTEGER PRIMARY KEY, revision INTEGER, draft TEXT);
         INSERT INTO conversation VALUES(1,9,'draft');
         CREATE TABLE turn(id INTEGER PRIMARY KEY,prompt TEXT,reply TEXT,status TEXT);
-        INSERT INTO turn VALUES(8,'local','example','complete');",
+        INSERT INTO turn VALUES(8,'local','example','streaming');",
         )
         .unwrap();
     drop(legacy);
@@ -117,6 +123,7 @@ fn upgrading_v1_preserves_text_without_fabricating_timestamps_or_token_counts() 
     assert_eq!(page.revision, 9);
     assert_eq!(page.draft, "draft");
     assert_eq!(page.turns[0].reply, "example");
+    assert_eq!(page.turns[0].status, "interrupted");
     let report = upgraded.report().unwrap();
     assert_eq!(report.sample.through, 0);
     assert!(report.connections.is_empty());
