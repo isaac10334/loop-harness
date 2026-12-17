@@ -81,7 +81,7 @@ fn rejects_foreign_and_newer_databases_without_modifying_them() {
     Chat::open(&file)
         .unwrap()
         .0
-        .execute_batch("PRAGMA user_version=2;")
+        .execute_batch("PRAGMA user_version=3;")
         .unwrap();
     assert!(Chat::open(&file).is_err());
 }

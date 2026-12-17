@@ -32,6 +32,18 @@ textarea { display: block; width: 100%; resize: none; margin: .35rem 0 .65rem; p
 #stop:enabled, #problem { color: #9a2a1b; }
 #problem { font-size: .87rem; margin: .4rem 0 0; }
 #problem:empty { display: none; }
+#inspect { margin-top:.35rem; align-self:flex-end; }
+#diagnostics { width:min(44rem,96vw); max-height:94dvh; border:none; border-radius:.8rem; color:inherit; padding:1rem 1.25rem; }
+#diagnostics::backdrop { background:#102e2970; }
+#diagnostics .heading { justify-content:space-between; }
+#report { font-size:.9rem; line-height:1.4; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+#report p { margin:.35rem 0; white-space:pre-line; }
+#report h2 { font-size:1rem; margin:.8rem 0 .25rem; }
+#report button { margin-right:.45rem; margin-top:.3rem; }
+#report #health, #report #totals { background:#ecf5f1; padding:.65rem .7rem; border-radius:.4rem; }
+#report #health[data-alert=true] { color:#852b15; background:#fff0e8; }
+#report #connections, #report #rates { font-size:.82rem; color:#485f5a; }
+#report [id^=lane-] { border-left:3px solid #88b7ac; padding-left:.65rem; }
 @media (max-width: 450px), (max-height: 650px) {
   header { padding: .4rem .75rem; }
   main { padding: .55rem; }

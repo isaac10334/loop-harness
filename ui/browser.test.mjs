@@ -23,6 +23,85 @@ async function start(db, t) {
   return { url, origin, headers, stop, read: async () => (await fetch(origin + "/chat", { headers })).json() };
 }
 
+test("diagnostics: actual socket loss, manual reconnect, sample replay and interrupted turn", { timeout: 90000 }, async t => {
+  const dir = await mkdtemp(join(tmpdir(), "loop-observe-"));
+  const db = join(dir, "session.sqlite");
+  let service;
+  t.after(async () => { await service?.stop(); await rm(dir,{recursive:true,force:true}); });
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel:"chrome" });
+  t.after(() => browser.close());
+  const p = await browser.newPage({viewport:{width:1160,height:1000}});
+  p.setDefaultTimeout(10000);
+  const errors = [];
+  p.on("pageerror",e => errors.push(e.message));
+  const click = name => p.getByRole("button", { name,exact:true }).click();
+  const contains = (key,pattern) => p.locator(`#${key}`).filter({hasText:pattern}).waitFor();
+  service = await start(db,t);
+  // Keep a handle to the real browser socket to drop only that transport.
+  await p.addInitScript(() => {
+    const Native = window.WebSocket;
+    window.WebSocket = class extends Native {
+      constructor(...args) { super(...args); window.channel = this; }
+    };
+  });
+  await p.goto(service.url);
+  const refused = await p.evaluate(() => new Promise(resolve => {
+    const socket = new WebSocket(`ws://${location.host}/observe`);
+    socket.onopen = () => socket.send("Bearer bogus");
+    socket.onmessage = () => resolve(false);
+    socket.onclose = () => resolve(true);
+  }));
+  assert.ok(refused);
+  await click("Session diagnostics");
+  await contains("health",/Connected · WebSocket 1/);
+  await click("Load long run");
+  await contains("totals",/950,000 \/ 1,070,000 input tokens/);
+  await contains("heading-events",/compactions · 0/);
+  await contains("lane-scout",/Usage unavailable/);
+  await click("Record first compaction");
+  await contains("receipt-4",/112,000 → 18,000 · retained checkpoint 41/);
+  await click("Record second & finish");
+  await contains("receipt-7",/120,000 → 24,000 · checkpoint unavailable/);
+  await contains("task-Review",/estimated \$1.43/);
+  await contains("lane-lead",/24,000 \/ 128,000/);
+  const totals = await p.locator("#totals").innerText();
+  const send = async () => {
+    const { revision } = await service.read();
+    const response = await fetch(service.origin+"/chat",{method:"POST",headers:service.headers,body:JSON.stringify({kind:"send",revision,text:"private marker 867"})});
+    assert.equal(response.status,200);
+  };
+  await send(); await contains("health",/Running/);
+  await p.evaluate(() => window.channel.close());
+  await contains("health",/Disconnected · worker unknown/);
+  await contains("progress",/Turn 1/);
+  await contains("state",/^complete$/);
+  await contains("health",/Reconnect manually/);
+  await click("Reconnect observer");
+  await contains("health",/Reconnected · WebSocket 2/);
+  await contains("health",/last turn complete/);
+  await contains("connections",/disconnected/);
+  await click("Replay same events"); await contains("outcome",/Replay confirmed/);
+  assert.equal(await p.locator("#totals").innerText(),totals);
+  assert.equal(await p.locator("[id^=receipt-]").count(),2);
+  assert.ok(!(await p.locator("#report").innerText()).includes("private marker"));
+  if (process.env.SHOT_DIR) await p.screenshot({ path:join(process.env.SHOT_DIR,"diagnostics.png") });
+  await send(); await contains("health",/Running/);
+  await service.stop(); await contains("health",/worker unknown/);
+  service = await start(db,t);
+  await p.goto(service.url); await p.setViewportSize({width:375,height:805});
+  await click("Session diagnostics");
+  await contains("health",/Interrupted · review/);
+  await contains("progress",/Turn 2/);
+  await contains("connections",/restart detected/);
+  assert.equal(await p.locator("#totals").innerText(),totals);
+  assert.equal(await p.locator("[id^=receipt-]").count(),2);
+  assert.equal((await service.read()).turns.length,2);
+  assert.ok(await p.locator("#diagnostics").evaluate(d => d.scrollWidth <= d.clientWidth));
+  if (process.env.SHOT_DIR) await p.screenshot({path:join(process.env.SHOT_DIR,"diagnostics-narrow.png")});
+  await click("Close"); await p.waitForFunction(() => window.channel.readyState === WebSocket.CLOSED);
+  assert.deepEqual(errors,[]);
+});
+
 test("trusted browser: permission, streaming, detach, cancellation, recovery and a bounded history", { timeout: 60000 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), "loop-chat-"));
   const db = join(dir, "chat.sqlite");
