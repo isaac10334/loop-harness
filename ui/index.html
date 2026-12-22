@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Local conversation · Loop Harness</title>
+<link rel="stylesheet" href="/chat.css">
+<script type="module" src="/chat.js"></script>
+<body>
+<header><b>Loop Harness</b><span>Local only</span></header>
+<main>
+  <div class="heading"><h1>Conversation</h1><span id="state" role="status">Connecting…</span></div>
+  <p class="note">Deterministic replies · No model, tools or file access</p>
+  <nav aria-label="Conversation history">
+    <button id="older" disabled>Earlier</button>
+    <button id="newer" disabled>Newer</button>
+    <button id="latest" disabled>Jump to latest</button>
+  </nav>
+  <section id="history" tabindex="0" aria-label="Transcript" aria-live="off"></section>
+  <div class="composer">
+    <label for="draft">Message</label>
+    <textarea id="draft" maxlength="1024" rows="3" placeholder="Try /count followed by a sentence…" disabled></textarea>
+    <div class="actions">
+      <span id="saved" role="status"></span>
+      <button id="stop" disabled>Stop</button>
+      <button id="send" aria-keyshortcuts="Control+Enter Meta+Enter" disabled>Send</button>
+    </div>
+    <small>Ctrl / ⌘ + Enter to send · Drafts and history stay on this device</small>
+  </div>
+  <p id="problem" role="alert"></p>
+</main>
+</body>
+</html>
