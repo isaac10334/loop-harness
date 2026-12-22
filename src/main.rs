@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
+mod backend;
 mod chat;
+use backend::{Backend, Work};
 
 use axum::{
     Json, Router,
@@ -51,22 +53,113 @@ impl IntoResponse for Error {
 #[derive(Deserialize)]
 struct Cursor {
     before: Option<i64>,
+    room: Option<u8>,
 }
 
-async fn read(
-    State(db): State<Database>,
-    Query(cursor): Query<Cursor>,
-) -> Result<Json<Page>, Error> {
-    db.run(move |chat| chat.page(cursor.before).map(Json)).await
+struct Room {
+    db: Database,
+    worker: Mutex<Option<tokio::task::AbortHandle>>,
 }
-
+struct Desk {
+    rooms: Vec<Room>,
+    backend: Option<Backend>,
+}
+impl Desk {
+    fn room(&self, c: &Cursor) -> Result<&Room, Error> {
+        self.rooms
+            .get(usize::from(c.room.unwrap_or(1)).wrapping_sub(1))
+            .ok_or(Error::Invalid)
+    }
+    fn present(&self, mut page: Page) -> Json<Page> {
+        if let Some(b) = &self.backend {
+            page.model = Some(b.label());
+            page.root = b.tool.as_ref().map(|t| t.root.clone());
+        }
+        Json(page)
+    }
+}
+async fn read(State(desk): State<Arc<Desk>>, Query(c): Query<Cursor>) -> Result<Json<Page>, Error> {
+    desk.room(&c)?
+        .db
+        .run(move |chat| chat.page(c.before))
+        .await
+        .map(|p| desk.present(p))
+}
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Intent {
+    Chat(Command),
+    Tool(Approval),
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Approval {
+    revision: i64,
+    approve_task_list: String,
+}
 async fn change(
-    State(db): State<Database>,
-    Json(command): Json<Command>,
+    State(desk): State<Arc<Desk>>,
+    Query(c): Query<Cursor>,
+    Json(intent): Json<Intent>,
 ) -> Result<Json<Page>, Error> {
+    let db = desk.room(&c)?.db.clone();
     db.run(move |chat| {
+        let room = desk.room(&c)?;
+        let (command, work) = match intent {
+            Intent::Chat(cmd) => {
+                let work = match &cmd {
+                    Command::Send { text, .. } if desk.backend.is_some() => {
+                        Some(Work::Prompt(text.clone()))
+                    }
+                    _ => None,
+                };
+                (cmd, work)
+            }
+            Intent::Tool(a) => {
+                let tool = desk
+                    .backend
+                    .as_ref()
+                    .and_then(|b| b.tool.as_ref())
+                    .ok_or(Error::Invalid)?;
+                if a.approve_task_list != tool.root {
+                    return Err(Error::Invalid);
+                }
+                (
+                    Command::Send {
+                        revision: a.revision,
+                        text: format!("Approved: loop task list --root {:?} --json", tool.root),
+                    },
+                    Some(Work::Inspect),
+                )
+            }
+        };
+        let stop = matches!(command, Command::Stop { .. });
+        let mut worker = room.worker.lock().map_err(|_| Error::Storage)?;
         chat.apply(command)?;
-        chat.page(None).map(Json)
+        let page = chat.page(None)?;
+        if stop && let Some(handle) = worker.take() {
+            handle.abort()
+        }
+        if let Some(work) = work {
+            let id = page.active.ok_or(Error::Storage)?;
+            let db = room.db.clone();
+            let owner = desk.clone();
+            *worker = Some(
+                tokio::spawn(async move {
+                    let backend = owner.backend.as_ref().expect("configured");
+                    if !matches!(
+                        time::timeout(Duration::from_secs(125), backend.run(work, &db, id)).await,
+                        Ok(Ok(()))
+                    ) {
+                        let _ = db
+                            .run(move |chat| chat.append(id, String::new(), "interrupted"))
+                            .await;
+                    }
+                })
+                .abort_handle(),
+            );
+        }
+        Ok(desk.present(page))
     })
     .await
 }
@@ -126,6 +219,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         |_| "Cannot open this chat database. Check its format and stop any other owner first.",
     )?;
     let db = Database(Arc::new(Mutex::new(chat)));
+    let backend = Backend::configure()?;
+    let offline = backend.is_none();
+    let mut rooms = vec![Room {
+        db: db.clone(),
+        worker: Mutex::new(None),
+    }];
+    if !offline {
+        let mut other = path.into_os_string();
+        other.push(".second");
+        let second = Chat::open(std::path::Path::new(&other))?;
+        rooms.push(Room {
+            db: Database(Arc::new(Mutex::new(second))),
+            worker: Mutex::new(None),
+        });
+    }
+    let desk = Arc::new(Desk { rooms, backend });
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
     let authority = listener.local_addr()?.to_string();
     let mut random = [0; 32];
@@ -159,7 +268,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/chat", get(read).post(change))
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::from_fn_with_state(access, protect))
-        .with_state(db.clone());
+        .with_state(desk);
     // The fragment is never part of an HTTP request. Keep this terminal private.
     println!("Open privately: http://{authority}/#{token}");
     let mut ticks = time::interval(Duration::from_millis(160));
@@ -174,7 +283,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ticks.tick().await;
                 if db.run(|chat| chat.tick()).await.is_err() { break; }
             }
-        } => return Err("Stream storage failure; restart to recover the last committed state".into()),
+        }, if offline => return Err("Stream storage failure; restart to recover the last committed state".into()),
     }
     Ok(())
 }

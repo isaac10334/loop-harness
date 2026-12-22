@@ -10,8 +10,13 @@ import { chromium } from "playwright-core";
 
 const binary = resolve(process.env.CARGO_TARGET_DIR ?? "../target", "debug", process.platform === "win32" ? "loop-harness.exe" : "loop-harness");
 
-async function start(db, t) {
-  const process = spawn(binary, ["--db", db], { stdio: ["ignore", "pipe", "inherit"] });
+import { createServer } from "node:http";
+import { mkdir, readdir } from "node:fs/promises";
+
+async function start(db, t, config = {}) {
+  const env = { ...globalThis.process.env };
+  for (const key of Object.keys(env)) if (/^LH_/i.test(key)) delete env[key];
+  const process = spawn(binary, ["--db", db], { env: Object.assign(env, config), stdio: ["ignore", "pipe", "inherit"] });
   const done = once(process, "exit");
   const stop = async () => { if (process.exitCode === null) process.kill(); await done; };
   t.after(stop);
@@ -169,4 +174,75 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
   await p.close();
   await long.stop();
   await rm(dir, { recursive: true }); // only the unique directory created by mkdtemp above
+});
+
+test("loopback NDJSON: isolated Stop, scoped inspection and recovery", { timeout: 35000 }, async t => {
+  const dir = await mkdtemp(join(tmpdir(), "desk-test-"));
+  const root = join(dir, "selected workspace");
+  await mkdir(root);
+  const db = join(dir, "chat.sqlite");
+  const requests = [];
+  let survivor;
+  let closed = false;
+  const server = createServer(async (req, res) => {
+    let body = "";
+    for await (const bytes of req) body += bytes;
+    const input = JSON.parse(body);
+    requests.push([req.url, req.headers.authorization, input]);
+    if (input.prompt === "broken") return res.end("not-json\n");
+    if (input.prompt === "first") res.on("close", () => { closed = true; });
+    else survivor = res;
+    res.write('{"response":"part');
+    res.write('ial","done":false}\n');
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const config = { LH_OLLAMA_PORT: String(server.address().port), LH_MODEL: "fixture", LH_BEARER: "fixture-only" };
+  if (process.env.TEST_LOOP_BIN) Object.assign(config, { LH_LOOP: process.env.TEST_LOOP_BIN, LH_WORKSPACE: root });
+  const service = await start(db, t, config);
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: "chrome" });
+  t.after(() => browser.close());
+  const a = await browser.newPage();
+  a.setDefaultTimeout(6000);
+  await a.goto(service.url);
+  await a.locator("#other").waitFor();
+  const b = await browser.newPage();
+  await b.goto(await a.locator("#other").getAttribute("href").then(h => new URL(h, service.url).href));
+  const send = async (p, text) => { await p.fill("#draft", text); await p.click("#send"); };
+  await send(a, "first");
+  await a.getByText("partial", { exact: true }).waitFor();
+  await send(b, "second");
+  await b.getByText("partial", { exact: true }).waitFor();
+  await a.click("#stop");
+  await a.locator("#state").getByText("cancelled").waitFor();
+  survivor.end('{"response":" result","done":true}\n');
+  await b.getByText("partial result", { exact: true }).waitFor();
+  assert.ok(closed);
+  if (config.LH_LOOP) {
+    const before = await service.read();
+    const approve = path => fetch(service.origin + "/chat", { method: "POST", headers: service.headers,
+      body: JSON.stringify({ revision: before.revision, approve_task_list: path }) });
+    assert.equal((await approve(dir)).status, 422);
+    a.once("dialog", async dialog => {
+      assert.ok(dialog.message().includes(`loop task list --root ${JSON.stringify(before.root)} --json`));
+      await dialog.accept();
+    });
+    await a.click("#inspect");
+    await a.locator("#state").getByText("complete").waitFor();
+    assert.equal((await approve(before.root)).status, 409);
+    assert.ok(JSON.parse((await service.read()).turns.at(-1).reply).tasks.length);
+    assert.deepEqual(await readdir(root), []);
+  } else t.diagnostic("CLI integration not run: set TEST_LOOP_BIN to native Loop 0.3.0");
+  await send(a, "broken");
+  await a.locator("#state").getByText("interrupted").waitFor();
+  assert.deepEqual(requests, ["first", "second", "broken"].map(prompt => ["/api/generate", "Bearer fixture-only", { model:"fixture", prompt, stream:true, options:{num_predict:512} }]));
+  const snapshot = await service.read();
+  assert.ok(!JSON.stringify(snapshot).includes("fixture-only"));
+  await browser.close();
+  await service.stop();
+  const again = await start(db, t, config);
+  assert.deepEqual(await again.read(), snapshot);
+  await again.stop();
+  await rm(dir, { recursive: true });
 });
