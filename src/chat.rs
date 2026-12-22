@@ -33,7 +33,9 @@ pub enum Command {
 pub struct Page {
     revision: i64,
     draft: String,
-    active: Option<i64>,
+    pub active: Option<i64>,
+    pub model: Option<String>,
+    pub root: Option<String>,
     turns: Vec<Turn>,
     older: bool,
 }
@@ -120,7 +122,20 @@ impl Chat {
             active,
             turns,
             older,
+            model: None,
+            root: None,
         })
+    }
+
+    pub fn append(&self, id: i64, text: String, status: &str) -> Result<(), Error> {
+        if self.0.execute(
+            "UPDATE turn SET reply=reply || ?, status=? WHERE id=? AND status='streaming'",
+            params![text, status, id],
+        )? != 1
+        {
+            return Err(Error::Conflict);
+        }
+        Ok(())
     }
 
     pub fn apply(&mut self, command: Command) -> Result<(), Error> {

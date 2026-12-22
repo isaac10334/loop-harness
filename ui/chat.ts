@@ -2,8 +2,10 @@ import { h, type UiEvent, type UiNode } from "@loop-kit/ui";
 import { surface } from "./surface";
 
 type Turn = { id: number; prompt: string; reply: string; status: string };
-type Page = { turns: Turn[]; older: boolean; draft: string; revision: number; active: number | null };
-type Action = { kind: "send" | "draft"; text: string } | { kind: "stop"; turn: number };
+const second = location.search === "?room=2";
+const api = second ? "/chat?room=2" : "/chat";
+type Page = { model: string | null; root: string | null; turns: Turn[]; older: boolean; draft: string; revision: number; active: number | null };
+type Action = { kind: "inspect"; root: string } | { kind: "send" | "draft"; text: string } | { kind: "stop"; turn: number };
 const byId = (key: string) => document.getElementById(key)!;
 const draft = byId("draft") as HTMLTextAreaElement;
 const transcript = byId("history");
@@ -44,6 +46,7 @@ function project(current: Page) {
     })),
     h("input", { key: "draft", label: "Message", value: input }),
     h("text", { key: "saved", text: failed ? "Check draft" : composing || dirty || saving ? "Not saved" : "Saved" }),
+    button("inspect", "List tasks…", !current.root || !!current.active || !!intent || composing || dirty || saving || !!input),
     button("stop", "Stop", !current.active || !!intent),
     button("send", "Send", !!current.active || !!intent || composing || !input.trim()),
   );
@@ -63,7 +66,7 @@ function history(nodes: readonly UiNode[]) {
   if (!nodes.length) {
     const empty = document.createElement("p");
     empty.className = "empty";
-    empty.textContent = "No messages yet. Send /help for a tour, or try a word count.";
+    empty.textContent = page?.model ? "No messages yet. Only the prompt you send goes to the model." : "No messages yet. Send /help for a tour, or try a word count.";
     transcript.append(empty);
   }
   for (const turn of nodes) {
@@ -92,6 +95,15 @@ function history(nodes: readonly UiNode[]) {
 
 function render() {
   if (!page || signal.aborted) return;
+  if (page.model) {
+    const other = byId("other") as HTMLAnchorElement;
+    other.hidden = false;
+    other.href = `${second ? "/" : "/?room=2"}#${token}`;
+    setText(other, `Open chat ${second ? 1 : 2}`);
+    setText(document.querySelector(".note")!, `Chat ${second ? 2 : 1} · Send shares only this message with ${page.model}`);
+    draft.placeholder = "Send one prompt…";
+    byId("inspect").hidden = !page.root;
+  }
   for (const node of view.render(project(page)).children!) {
     const el = byId(node.key);
     switch (node.type) {
@@ -120,7 +132,12 @@ function onEvent(event: UiEvent) {
     render();
     return;
   }
-  if (event.key === "send") {
+  if (event.key === "inspect" && page.root) {
+    if (!confirm(`Run once locally? No results sent to model.\nloop task list --root ${JSON.stringify(page.root)} --json`)) return;
+    intent = { kind: "inspect", root: page.root };
+    cursors.length = 0;
+    follow = true;
+  } else if (event.key === "send") {
     intent = { kind: "send", text: input };
     cursors.length = 0;
     follow = true;
@@ -147,16 +164,17 @@ async function pump() {
   const action = intent ?? (dirty && debounce === undefined && !composing ? { kind: "draft", text: input } as const : undefined);
   saving = !!action;
   try {
-    let response = await fetch(before && !action ? `/chat?before=${before}` : "/chat", {
+    const payload = action?.kind === "inspect" ? { approve_task_list: action.root } : action;
+    let response = await fetch(before && !action ? `${api}${second ? "&" : "?"}before=${before}` : api, {
       signal, method: action ? "POST" : "GET",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: action ? JSON.stringify({ ...action, revision: page!.revision }) : undefined,
+      body: action ? JSON.stringify({ ...payload, revision: page!.revision }) : undefined,
     });
     // A final tick can beat Stop without changing the edit revision. Re-read
     // once, never resubmit Stop (especially not against a different turn).
     const lateStop = action?.kind === "stop" && response.status === 409;
     if (lateStop) {
-      response = await fetch("/chat", { signal, headers: { Authorization: `Bearer ${token}` } });
+      response = await fetch(api, { signal, headers: { Authorization: `Bearer ${token}` } });
     }
     if (!response.ok) throw new Error(String(response.status));
     const next: Page = await response.json();
@@ -164,7 +182,7 @@ async function pump() {
     if ((!action || lateStop) && page && next.revision !== page.revision &&
         (dirty || composing || (intent && !lateStop))) throw new Error("409");
     if (action) byId("problem").textContent = lateStop ? "Stop arrived too late. Showing the current conversation." : "";
-    if (action && action.kind !== "stop" && input === action.text && !composing) dirty = false;
+    if (action && "text" in action && input === action.text && !composing) dirty = false;
     if (!dirty && !composing) input = next.draft;
     if (action === intent) intent = undefined;
     saving = false;

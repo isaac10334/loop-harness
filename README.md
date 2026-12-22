@@ -20,6 +20,20 @@ Open the **complete private URL** from the terminal in a trusted browser. Its fr
 
 SQLite stores prompts, replies and **acknowledged** drafts in plaintext in `local/chat.sqlite` by default. Do not enter secrets. A crash can lose unacknowledged keystrokes. To roll back, stop the service first, keep the database as a private backup and run the previous checkout. No migration of other applications or automatic downgrade occurs; unknown database formats are refused. A fresh `--db` starts empty.
 
+### Opt-in local model and workspace inspection
+
+Default startup stays offline. After building, set `LH_OLLAMA_PORT` and `LH_MODEL` for a trusted, already-running local Ollama server and an installed model. Start the built binary with a fresh private `--db` outside the workspace. Optional `LH_BEARER` is an explicit host-only credential for that server; supply it only to the service, never through browser settings or build scripts. No proxy, redirects or automatic credential discovery. Only Send transmits the current prompt to `http://127.0.0.1:PORT/api/generate`, not prior turns or workspace data. This is single-prompt inference, not multi-turn model context. Open chat 2 in a second tab; each chat has separate Stop, history and draft (second database suffix `.second`). Replies over 4096 bytes, invalid streams and timeouts interrupt rather than retry.
+
+Optionally set `LH_LOOP` to the absolute path of a trusted native Loop 0.3.0 executable and `LH_WORKSPACE` to a disposable, stable directory you control. Keep both outside the checkout and don't swap paths while running. With an empty draft choose **List tasks…** and inspect the exact arguments before approving. The host checks the version and selected root, runs only `loop task list --root <root> --json` without a shell, and stores the result locally in plaintext (4096-byte limit). Restart never resubmits. No model can request a tool. Clear the variables to return to offline mode.
+
+For fixture verification set `TEST_LOOP_BIN` to the trusted absolute Loop binary before `npm --prefix ui test` to include CLI coverage. **Separate live smoke**, only with your approved local endpoint and installed model, from the repo root after `npm --prefix ui test` (replace port/model as needed):
+
+```sh
+node ui/live.mjs 11434 llama3.2
+```
+
+This sends one fixed prompt, checks for a completed nonempty reply, leaves a temporary transcript and never invokes the CLI. A protocol fixture is not evidence of live inference.
+
 ### How it works and what to verify
 
 - [Chat storage](src/chat.rs) commits send and draft clearing atomically. Edits and cancellation use an expected conversation revision; a stop also identifies the exact turn. Stream ticks cannot revive a cancelled turn. One local owner, one conversation, one active turn.
