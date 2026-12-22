@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 mod backend;
 mod chat;
+mod strata;
 use backend::{Backend, Work};
 
 use axum::{
@@ -219,7 +220,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         |_| "Cannot open this chat database. Check its format and stop any other owner first.",
     )?;
     let db = Database(Arc::new(Mutex::new(chat)));
-    let backend = Backend::configure()?;
+    let (backend, mut managed) = Backend::configure().await?;
     let offline = backend.is_none();
     let mut rooms = vec![Room {
         db: db.clone(),
@@ -278,6 +279,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     tokio::select! {
         result = server => result?,
+        _ = async {if let Some(child)=&mut managed {let _=child.wait().await;}else{std::future::pending::<()>().await;} } => return Err("Managed RustingStrata stopped".into()),
         _ = async {
             loop {
                 ticks.tick().await;
