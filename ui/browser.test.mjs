@@ -16,7 +16,7 @@ import { mkdir, readdir } from "node:fs/promises";
 async function start(db, t, config = {}) {
   const env = { ...globalThis.process.env };
   for (const key of Object.keys(env)) if (/^LH_/i.test(key)) delete env[key];
-  const process = spawn(binary, ["--db", db], { env: Object.assign(env, config), stdio: ["ignore", "pipe", "inherit"] });
+  const process = spawn(binary, ["--db", db], { env: Object.assign(env, { LH_BACKEND: config.LH_OLLAMA_PORT ? "ollama" : "fixture" }, config), stdio: ["ignore", "pipe", "inherit"] });
   const done = once(process, "exit");
   const stop = async () => { if (process.exitCode === null) process.kill(); await done; };
   t.after(stop);
