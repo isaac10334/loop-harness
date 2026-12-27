@@ -34,7 +34,29 @@ Pin baseline, proposal identities, target, recipe, inputs and comparison conditi
 
 Record **A**, **B**, **neither** or **defer** as feedback on that exact comparison. Neither leaves the baseline active and the goal open; defer is not a vote. Preference is not approval. Promotion is a separate authorized operation against fresh pins, with evidence and rollback. A stale result stays inspectable but cannot be promoted. The accepted writer, not the preview host, advances shared history.
 
-## 5. Fixture acceptance and limits
+## 5. A desk that can explain and resume work
+
+Harness owns durable sessions, workflow, workspace policy, provider routing and layout. Loop Kit supplies reusable capability contracts, resource lifetimes, surface descriptions and adapters. A **desk** saves panel placement, queries and bindings, not private copies of assets. A **slot** specifies an interface; a panel instance binds a pinned implementation and scoped data. Two desks may inspect one run. A connector binding refers to a credential broker, never a credential.
+
+### One workday acceptance scenario
+
+1. **Work independently.** Start a planning conversation and a coding run in a workspace spanning two repositories. Distinguish streamed output from independently executing tools. Show what is running, awaiting approval, parked, unreachable or interrupted, including the last confirmed progress time. Losing contact is not evidence that work stopped.
+2. **Park a dependency.** Show the consumer failure, missing contract, owner and exact unblock condition. Release the worker. A substitute preview is visibly unverified. Reconcile missed or duplicate notifications against required evidence (for example, reviewed merge and compatible released artifact). Enqueue one continuation per satisfied condition, recheck grants and rerun the actual consumer.
+3. **Review one effect.** Place the diff beside the request, actor, operation, target, pinned base, content digest, expected effects, checks and required grants. Deny once. For this trial approve only an isolated patch, not merge or release. Changed inputs, target or authority invalidate approval. Independent work continues.
+4. **Reconnect safely.** Close the view mid-turn, resume from an authorized second view at the last acknowledged event cursor, then interrupt the host during a write. Reconcile durable intent and receipts against the target before resuming. Never replay an uncertain write. Moving execution requires a compatible checkpoint, fresh grants and fencing the prior attempt so it cannot also commit.
+5. **Replace a broken panel.** Ask for a read-only view of pending approvals. Build from an isolated draft with pinned inputs; retain immutable output and a build receipt. Preview with substitute data, refuse broader access, activate by digest locally without uploading, then simulate a failing update. Restore the last good binding and remove the panel using controls outside the extension. Release all handles and preserve underlying records.
+
+### Trust and observability
+
+A registry resolves identity and artifact metadata. A listing, signature, subscription, visible command or generated control never grants access. Separate local activation from publication, device authorization from workspace membership, and both from operation grants. Show outbound payload scope before sending. An agent-generated checklist should bind to a small catalog of host-validated actions; arbitrary generated code requires a separate isolated execution path.
+
+For consequential actions, follow one correlation ID from semantic input through the versioned transition, requested command, authorization decision and receipt to the affected view keys. Show a plain-language summary first and redacted evidence on demand, not private model reasoning. Preserve draft text, focus, selection and scroll during streaming. Test keyboard and screen-reader use, IME composition, long histories and reduced motion. A drawn surface alone does not supply accessibility semantics.
+
+### How to evaluate a renderer
+
+Use the same approval queue and event sequence for the recorded Loop UI surface and each browser experiment. Include a burst of updates during selection, a stale decision, cancellation, detach and restore. Compare lost input, navigation, trace completeness, update latency, memory and idle work. Measure tracing overhead separately. Ask a fresh contributor to add a state with the same acceptance checks and record repairs needed. Do not select a framework on a counter benchmark or a polished screenshot.
+
+## 6. Fixture acceptance and limits
 
 - Pin feedback on the lake, edit a goal and generate a plan. The goal and context should travel with the work. Reorder peers, defer a proposal and observe the dependent review stay blocked. A simulation must not schedule real prompts.
 - Preview alternatives without moving the player. Choose neither, inspect the captured response, and check that the baseline and generation survive. Changing generation must invalidate the pending review.

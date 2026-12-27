@@ -12,6 +12,12 @@ The designer tries warmer path lighting. The lead developer tries a clearer shor
 
 I return to the same spot. One control switches between the baseline and the two proposals without moving my camera. I choose **neither**: “The entrance is clear, but the first turn still disappears.” The team keeps the original goal, narrows the next experiment and leaves the active game alone. When I prefer a candidate, I see the exact change, evidence and remaining risks before deciding whether to promote it.
 
+## The first reason to switch
+
+I can leave two agents working, close my desk and come back from another authorized view. I can tell which change needs me, which work is blocked and which evidence is real. I can deny a request, approve one bounded patch and recover after a crash without repeating a write. If a provider goes offline or a custom panel breaks, I can still inspect the last known state and reach recovery controls.
+
+The first milestone is an ordinary working day without needing a second harness. Record each fallback and why it happened. A complete local path should require neither a managed account nor a network connection to review prior work.
+
 ## Design commitments
 
 1. **The workspace is the center, not the chat or checkout.** A Loop Kit workspace composes versioned objects, relationships, bindings, tasks and policies. A generation pins that composition. A directory can materialize one view. A game, editor and agent can use other views of the same objects. Hosts, not views, decide what can run.
