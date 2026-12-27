@@ -81,16 +81,6 @@ function makePlan() {
   reviewing = false;
 }
 makePlan();
-function paving(a, b, base) {
-  if (!look || stale()) return base;
-  if (look === 1)
-    return a === 0
-      ? ["#ffdd84", "#bf7048", "#a84d42"]
-      : ["#886383", "#775571", "#53415e"];
-  return a !== 0
-    ? ["#72edeb", "#3283ae", "#356487"]
-    : ["#474b78", "#313757", "#343353"];
-}
 function checkDirectionBase() {
   if (stale() && reviewing) {
     look = 0;

@@ -357,9 +357,11 @@ button:disabled {
   background: #53333f;
   color: #ffa7ab;
 }
-#railBody > .pad,
-#branches {
-  animation: arrive 0.15s ease-out;
+@media (prefers-reduced-motion: no-preference) {
+  #railBody > .pad,
+  #branches {
+    animation: arrive 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  }
 }
 @keyframes arrive {
   from {
@@ -448,6 +450,11 @@ button:disabled {
     left: 5%;
   }
 }
+dialog:has(path-lens) {
+  width: min(94vw, 850px, 108dvh);
+  padding: 14px;
+}
+dialog:has(path-lens) p { margin: 10px 0 0; color: var(--muted) }
 #floater.slice {
   width: min(385px, 94vw);
   max-height: 78vh;

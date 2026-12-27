@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Loop Harness · Component bench</title>
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/study.css" />
+    <link rel="stylesheet" href="../components/path-lens.css" />
+    <style>
+      main {
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 3vw;
+      }
+      aside {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 20px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+      p {
+        color: #b5bdd1;
+        line-height: 1.55;
+      }
+      label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      pre {
+        background: var(--base);
+        padding: 12px;
+        font: 13px/1.5 var(--mono);
+        color: #bcafff;
+        white-space: pre-wrap;
+      }
+      @media (max-width: 800px) {
+        main {
+          grid-template-columns: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong><img src="../assets/loop.svg" width="32" alt="" />Component bench</strong
+      ><a href="../index.html">Workbench ↗</a>
+    </header>
+    <main>
+      <article>
+        <div class="bar">Lakeshore / Path lens <small>900 × 600</small></div>
+        <path-lens></path-lens>
+      </article>
+      <aside>
+        <h1>Path lens</h1>
+        <p>Compare two renders of a pinned scene. Drag the divider or use arrows, Home and End.</p>
+        <label
+          >Fixture
+          <select>
+            <option>Approach</option>
+            <option>At the seal</option>
+            <option>High water</option>
+          </select></label
+        >
+        <pre aria-label="Current inputs"></pre>
+        <button>Reset preview</button>
+      </aside>
+    </main>
+    <footer>Local fixtures · no network<a href="../landing/index.html">See in context →</a></footer>
+    <script src="../assets/lakeshore.js"></script>
+    <script src="../components/path-lens.js"></script>
+    <script src="playground.js"></script>
+  </body>
+</html>

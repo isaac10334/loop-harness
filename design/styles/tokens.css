@@ -1,0 +1,11 @@
+:root {
+  color-scheme: dark;
+  --line: #2c303b;
+  --muted: #979fb3;
+  --accent: #a896ff;
+  --panel: #16191f;
+  --base: #111319;
+  --lift: #20242e;
+  --mono: Consolas, monospace;
+  color: #d9deea;
+}

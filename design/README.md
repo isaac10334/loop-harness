@@ -4,7 +4,10 @@
 
 | Location | What belongs here |
 | --- | --- |
-| [index.html](index.html) | Single launch point and ordered list of scripts and styles |
+| [index.html](index.html) | Canonical desk and ordered list of scripts and styles |
+| [Landing](landing/index.html) | Interactive path comparison and simulated preference |
+| [Playground](playground/index.html) | Inspect the same control against three repeatable fixtures |
+| [components](components/) | Reusable browser controls and offline SDK behavior |
 | [assets](assets/) | Reusable mark, icon paths and procedural illustrations |
 | [src](src/) | Workspace shell, panels, variants and interaction logic |
 | [styles](styles/) | Base, workbench, studio and planning styles, in cascade order |
@@ -12,9 +15,15 @@
 | [tools](tools/) | Packaging and offline checks |
 | `exports/` | Local-only portable build, previous builds and captures; never edit or commit |
 
-From the repository root, `node design/tools/pack.mjs` refreshes `design/exports/Loop Harness.html`. For a separate copy, append a new filename; existing custom paths are refused. The editable entry point always reflects the sources. Share the portable build, not a detached copy of the entry point.
+Open any entry directly. From the repository root, `node design/tools/pack.mjs` refreshes `Loop Harness.html`, `Landing.html` and `Playground.html` in `design/exports/`. Each renders alone; keep the three together for navigation. Append a new filename for a desk-only copy; existing custom paths are refused.
 
-Run `node design/tools/check.mjs` with Edge and the existing `ui` development dependencies installed to refresh the export and compare four views offline. Set `BROWSER_CHANNEL=chrome` to use Chrome instead.
+Run `node design/tools/check.mjs` with Edge and the existing `ui` development dependencies installed. It refreshes all three exports, exercises each source and portable page offline, and compares desktop and narrow screenshots with reduced motion. Set `CAPTURE=1` to keep images under `exports/` or `BROWSER_CHANNEL=chrome` to use Chrome.
+
+## Comparing paths
+
+- In Wizard Tower, move the player and choose **Compare**. On phones close the side panel first. Drag across the image or use arrows, Home and End. Switch between Amber and Glacier. Escape returns to the desk; the snapshot cannot vote, change the game or advance a plan. The landing page simulates a preference locally.
+- To iterate independently, open the playground and switch fixtures. `assets/lakeshore.js` paints a static 900 × 600 frame. Load it before `components/path-lens.js`, with `styles/tokens.css` and `components/path-lens.css`. Place `<path-lens></path-lens>` and call `lens.show({ seed: 72, water: 6, look: 2 })` after connection. Listen for `input`; read `dataset.provider` and the native range value (percent original). No animation or frame loop is needed.
+- In the asset drawer, arrow keys move between cards by screen position without activating them. `components/spatial.js` is the Apache-2.0 licensed, tree-shaken [UI SDK Core](https://ui-sdk.dev/docs/core/llms.txt) helper, not AI SDK. To refresh in a disposable directory, install `@ui-sdk/core@0.1.0-beta.26` and `esbuild@0.28.2`, bundle `import {nearestInDirection} from "@ui-sdk/core"; window.nearestInDirection = nearestInDirection;` as a browser IIFE, and prepend the package license and version in a comment. The checked-in script keeps file URLs usable without installing dependencies. No agent bridge, production framework or service changes.
 
 Use Git history for prior iterations. Keep screenshots and old standalone demos out of the source tree under `exports/history/`. Do not package personal guides, run histories or live workspace data.
 

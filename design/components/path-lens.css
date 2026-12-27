@@ -1,0 +1,142 @@
+path-lens {
+  display: block;
+  --tint: #ffca78;
+  font:
+    13px "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+path-lens[data-provider="Glacier"] {
+  --tint: #72edeb;
+}
+path-lens .proof {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 3/2;
+}
+path-lens .proof canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+}
+path-lens canvas + canvas {
+  clip-path: inset(0 0 0 var(--split));
+}
+path-lens .proof span {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 9px;
+  border-radius: 4px;
+  font:
+    12px Consolas,
+    monospace;
+  background: #10131eeb;
+  color: white;
+}
+path-lens .proof span + span {
+  left: auto;
+  right: 12px;
+  color: var(--tint);
+}
+path-lens .proof::after {
+  content: "‹ ›";
+  position: absolute;
+  top: 34%;
+  left: var(--split);
+  transform: translateX(-50%);
+  width: 28px;
+  text-align: center;
+  font: bold 16px/28px system-ui;
+  color: var(--base);
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px #1117;
+  pointer-events: none;
+}
+path-lens .proof::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 var(--split);
+  width: 2px;
+  background: white;
+  pointer-events: none;
+}
+path-lens .proof input {
+  appearance: none;
+  position: absolute;
+  inset: 0 -12px;
+  width: calc(100% + 24px);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+path-lens input::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+}
+path-lens .proof:has(:focus-visible) {
+  outline: 3px solid white;
+  outline-offset: -4px;
+}
+path-lens .providers {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--panel);
+  padding: 10px;
+  flex-wrap: wrap;
+}
+path-lens .providers button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: inherit;
+  cursor: pointer;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  background: var(--base);
+  color: inherit;
+  border-radius: 4px;
+}
+path-lens .providers button::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: #ffca78;
+  box-shadow:
+    inset 3px 0 #886383,
+    inset -3px 0 #886383;
+}
+path-lens .providers button + button::before {
+  background: #474b78;
+  box-shadow:
+    inset 3px 0 #72edeb,
+    inset -3px 0 #72edeb;
+}
+path-lens .providers button:hover {
+  background: var(--lift);
+}
+path-lens .providers [aria-pressed="true"] {
+  border-color: var(--tint);
+  color: var(--tint);
+}
+path-lens .providers button:focus-visible,
+#cards button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+path-lens output {
+  margin-inline: auto 4px;
+  color: #c6cddd;
+}

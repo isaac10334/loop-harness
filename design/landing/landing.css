@@ -1,0 +1,97 @@
+main {
+  grid-template-columns: 39fr 61fr;
+  position: relative;
+}
+main::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(#a896ff40 0.8px, transparent 1px) center/15px 15px;
+  mask-image: radial-gradient(ellipse at 70% 45%, black 30%, transparent 72%);
+}
+article {
+  box-shadow: 0 28px 75px #05051073;
+}
+.tag,
+cite {
+  font: 12px var(--mono);
+  color: var(--accent);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+h1 {
+  font-size: clamp(40px, 5.25vw, 82px);
+  color: #f3f3fc;
+  letter-spacing: -0.065em;
+  line-height: 1.04;
+  margin: 21px 0;
+}
+em {
+  color: #af9aff;
+  font-style: normal;
+}
+p {
+  font-size: clamp(17px, 1.55vw, 22px);
+  line-height: 1.48;
+  max-width: 34ch;
+  color: #b9c0d1;
+}
+blockquote {
+  margin: 38px 0 16px;
+  padding: 3px 0 3px 17px;
+  border-left: 2px solid var(--accent);
+  font-size: 18px;
+  font-weight: 600;
+}
+cite {
+  display: block;
+  margin-top: 7px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #a6aec2;
+}
+.guide {
+  font-size: 15px;
+  max-width: 41ch;
+}
+form {
+  font-size: 14px;
+}
+form button:first-child {
+  background: #b8a9ff;
+  color: #18132e;
+  font-weight: 600;
+}
+form button:first-child:hover {
+  background: #cdc2ff;
+}
+form output {
+  font: 12px var(--mono);
+  margin-left: auto;
+  color: #b6bdd0;
+}
+@media (max-width: 850px) {
+  main {
+    grid-template-columns: 100%;
+    padding: 26px 0;
+  }
+  h1 {
+    font-size: clamp(42px, 8vw, 58px);
+    margin: 12px 0;
+  }
+  p,
+  .guide {
+    max-width: 55ch;
+    margin: 10px 0;
+  }
+  blockquote {
+    margin: 20px 0 10px;
+  }
+  .guide {
+    margin: 0;
+  }
+  form output {
+    margin: 5px 0;
+  }
+}
