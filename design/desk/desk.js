@@ -72,6 +72,8 @@ function log(v, msg) {
   v.events.unshift(msg);
 }
 function go(i) {
+  towerOpen = false;
+  openRail("");
   editing = false;
   page = i;
   selected = null;

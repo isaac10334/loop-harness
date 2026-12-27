@@ -2,9 +2,16 @@
 
 Open [index.html](index.html) directly in a modern browser. Refresh to reset. To share a self-contained copy, run `node design/desk/pack.mjs Orbit.html` from the repository root with a new output filename. No dependencies, server, accounts or remote calls.
 
+## Studio walkthrough
+
+- Select Wizard Tower → Play. Move with WASD or the arrow keys and press E at the seal. The pop-out mirrors the same scene. Change water, pines or the seed. This is a tiny original browser study of the lakeshore interaction, not the native engine or a production World IR editor.
+- In Agents, pick a role or use @Mina in the team room. Try toggling relay. Ask for a checklist or click Session guide. Import a local guide with article, summary, details and pre elements. Imported content is read as text, not run. Inspect the check, copy or draft a prompt, and explicitly confirm verification to advance. Pin for this visit or dismiss. Never put sensitive data into a shared screenshot or clipboard.
+- Open Compact asset strip → Preview, then revert or apply locally. Each apply snapshots prior object values for restoration as drafts. The pencil opens Harness edit mode. Inspect a layer, float a widget, or edit a bounded JSON recipe. All drafts, chat, backups and grants reset on reload. These are UI fixtures, not real cross-workspace authority, durable variants, agent calls, or a general-purpose runtime.
+- Engine separates cloud selection, local projection, sync settings and simulated per-agent access. The Git adapter is configured there rather than a top-level tab.
+
 ## Workbench walkthrough
 
-- Expand `src → scenes`, open a file, edit it and jump through its outline. Use Git to stage or unstage changes. Tasks and Run open a simulated terminal. The editor buffers, staging and test results are in memory only; nothing touches a checkout or executes a command.
+- Expand `src → scenes`, open a file, edit it and jump through its outline. Under Engine, select Git to stage or unstage changes. Tasks and Run open a simulated terminal. The editor buffers, staging and test results are in memory only; nothing touches a checkout or executes a command.
 - In Explorer → Wiring, change Project files to Cloud snapshot. Use Show in asset browser to focus its provider, then Back to see the source-only tree. Git and Tasks have separate wiring. Try disconnecting a section, or setting Creative tools to Enabled forks after pinning a fork.
 - Close the drawer, then reveal a provider again. Click a provider card to inspect its wiring or edit a creative recipe. Select Images or Characters and filter the strip to preview an asset beside the editor.
 - `bench.js` owns the tree, feed selections and tab navigation; `surfaces.js` owns the editor, terminal and bottom drawer. `night.css` supplies dark workbench styling. The tree recurses over sample paths; this is a density study, not a performance test of large repositories.

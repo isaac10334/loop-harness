@@ -41,7 +41,7 @@ function stage(i) {
   if (isStaged(i)) staged.delete(i);
   else staged.set(i, texts[i]);
   sidebar();
-  if (editing) highlight();
+  if (editing && !towerOpen) highlight();
 }
 function preview() {
   const a = previewAsset;
@@ -127,7 +127,11 @@ function renderDock() {
   const panel = $("#dock");
   panel.hidden = !dock;
   if (!dock) return;
-  panel.innerHTML = `<div class="strip">${join(["Assets", "Terminal"], (t, i) => btn(t, i ? "terminal" : "grid", `showDock('${t}')`, dock === t ? "here" : ""))}<div class="space"></div>${dock === "Assets" ? `<label class="searchbar">${icon("search")}<input type="search" aria-label="Filter assets" placeholder="Filter assets" value="${esc(filter)}" oninput="filter=this.value;assets()"></label>` : ""}${btn("", "close", "showDock('')", "", "Close drawer")}</div>`;
+  panel.innerHTML = `<div class="strip">${join(["Assets", "Harness", "Terminal"], (t, i) => btn(t, ["grid", "box", "terminal"][i], `showDock('${t}')`, dock === t ? "here" : ""))}<div class="space"></div>${dock === "Assets" ? `<label class="searchbar">${icon("search")}<input type="search" aria-label="Filter assets" placeholder="Filter assets" value="${esc(filter)}" oninput="filter=this.value;assets()"></label>` : ""}${panelTools(2)}${btn("", "close", "showDock('')", "", "Close drawer")}</div>`;
+  if (dock === "Harness") {
+    harnessShelf(panel);
+    return;
+  }
   if (dock === "Terminal") {
     panel.insertAdjacentHTML(
       "beforeend",
@@ -148,7 +152,7 @@ function inspectFeed(i) {
   sidebar();
   if (innerWidth <= 780) toggle("nav");
   const article =
-    document.querySelectorAll("article")[feedsByTab[side].indexOf(i)];
+    document.querySelectorAll("nav article")[feedsByTab[side].indexOf(i)];
   article.querySelector("select").focus();
   assets();
 }
@@ -211,7 +215,12 @@ function assets() {
 }
 function pick(i) {
   previewAsset = files[i];
+  if (towerOpen) {
+    floatWidget(4);
+    return;
+  }
   if (editing) {
+    openRail("");
     preview();
     assets();
     document.body.classList.toggle("inspectOpen", innerWidth <= 1000);

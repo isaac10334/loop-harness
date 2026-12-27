@@ -1,0 +1,491 @@
+:root {
+  --side: 226px;
+}
+header .glyph,
+.glyph,
+.strip button.glyph {
+  padding: 5px;
+  flex: none;
+  color: #abb4c7;
+  height: auto;
+}
+header .quick {
+  width: min(17vw, 195px);
+}
+.workspace {
+  color: white;
+}
+.location {
+  color: var(--muted);
+}
+nav .strip button {
+  font-size: 11px;
+  padding: 0 5px;
+}
+nav .leaf,
+.branch > button {
+  height: var(--row);
+}
+.category > button {
+  padding-block: 4px;
+}
+.docs button {
+  padding-inline: 9px;
+}
+#syntax,
+#sourceText {
+  font-size: var(--font);
+}
+.mini {
+  width: var(--tile);
+}
+.withRail aside {
+  display: none;
+}
+#rail {
+  width: var(--room);
+  flex: none;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  min-height: 0;
+}
+#rail:not([hidden]),
+#railBody,
+#messages .proposal,
+.roster,
+.lineage,
+.pick,
+.engine label,
+.objects,
+#railBody .toolbar {
+  display: flex;
+}
+#rail,
+#railBody {
+  flex-direction: column;
+}
+#railBody {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+#rail .strip button {
+  padding-inline: 9px;
+}
+#rail .strip button:not(.glyph) {
+  font-size: 11.5px;
+  gap: 5px;
+}
+.roomTitle {
+  padding: 10px 13px 6px;
+  font-size: 14px;
+}
+.live {
+  background: #66d8aa;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+}
+.roster {
+  padding: 3px 10px 10px;
+  gap: 3px;
+  border-bottom: 1px solid var(--line);
+  overflow: auto;
+  flex: none;
+}
+.roster button {
+  padding: 5px;
+  gap: 5px;
+}
+.face {
+  width: var(--avatar);
+  height: var(--avatar);
+  object-fit: cover;
+  border-radius: 50%;
+  flex: none;
+}
+.me {
+  display: grid;
+  place-items: center;
+  background: #514392;
+}
+#messages {
+  overflow: auto;
+  flex: 1;
+  padding: 16px 15px;
+  min-height: 95px;
+}
+#messages section {
+  display: flex;
+  gap: 10px;
+  padding-bottom: 17px;
+  overflow-wrap: anywhere;
+}
+#messages small {
+  display: inline;
+  margin-left: 7px;
+  color: #919bb4;
+}
+#messages p {
+  line-height: 1.55;
+  font-size: 13px;
+  color: #c6cbd8;
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+#messages .proposal {
+  background: #25233b;
+  border: 1px solid #433b69;
+  color: #c1b4ff;
+  text-align: left;
+  padding: 10px;
+  width: 100%;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.proposal div {
+  flex: 1;
+}
+.proposal small {
+  display: block !important;
+  margin: 3px 0 0 !important;
+}
+.composer {
+  margin: 10px;
+  background: #1e222d;
+  border: 1px solid #394052;
+  border-radius: 10px;
+  padding: 8px;
+}
+.composer textarea {
+  margin: 0;
+  height: 57px;
+  font: 13px "Segoe UI";
+  border: 0;
+  background: none;
+  resize: none;
+}
+.composer .toolbar {
+  font-size: 11px;
+  color: #acb4ca;
+  gap: 5px;
+}
+.composer .glyph:last-child {
+  background: #7556de;
+  color: white;
+}
+.composer input {
+  vertical-align: middle;
+}
+.pad {
+  padding: 16px;
+}
+.pad .toolbar {
+  gap: 4px;
+}
+.child {
+  padding-left: 19px;
+}
+.engine {
+  padding: 5px;
+}
+.engine h4 {
+  margin-left: 0;
+}
+.engine label,
+.pick,
+.lineage {
+  align-items: center;
+  gap: 9px;
+  padding: 8px 2px;
+}
+.engine input {
+  margin-left: auto;
+}
+.engine select {
+  margin-top: 10px;
+}
+.engine .category {
+  margin-top: 10px;
+}
+.pad select,
+.change input {
+  padding: 7px;
+  background: #232631;
+  border: 1px solid #3d4051;
+  border-radius: 6px;
+  width: 100%;
+  margin-top: 10px;
+}
+.lineage svg {
+  color: var(--accent);
+}
+.change {
+  border-left: 2px solid var(--accent);
+  padding-left: 10px;
+  margin-top: 12px;
+}
+.change textarea {
+  height: 88px;
+  color: #b7d5ff;
+  margin-bottom: 0;
+}
+.actions {
+  margin-top: 10px;
+}
+.actions .primary,
+.pad .primary {
+  padding: 8px;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.objects {
+  overflow: auto;
+  gap: 8px;
+  padding: 9px;
+}
+.customizing .strip {
+  border-bottom-color: #8162db;
+}
+.customizing [aria-label="Exit edit mode"] {
+  background: #5e42c6;
+  color: white;
+}
+.candidate footer:before {
+  content: "PREVIEW";
+  color: #ffd383;
+  letter-spacing: 1px;
+  font-size: 10px;
+}
+.candidate #surface {
+  outline: 1px solid #d7a05d;
+  outline-offset: -1px;
+}
+#floater {
+  z-index: 8;
+  position: fixed;
+  left: 24%;
+  top: 22%;
+  width: min(var(--floating), 95vw);
+  border: 1px solid #494861;
+  border-radius: 10px;
+  box-shadow: 0 12px 50px #0008;
+  background: #1a1d27;
+  padding: 8px;
+}
+#floater .toolbar:first-child {
+  cursor: grab;
+  touch-action: none;
+  padding-left: 5px;
+}
+#hint {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  background: #333644;
+  color: #f5f4ff;
+  border: 1px solid #525566;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 11px;
+  transition:
+    opacity 0.1s ease,
+    transform 0.1s ease;
+  opacity: 0;
+  transform: translateY(4px);
+}
+#hint.show {
+  opacity: 1;
+  transition-delay: 0.24s;
+  transform: none;
+}
+.viewport {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #10121a;
+  overflow: hidden;
+}
+#world {
+  height: 100%;
+  width: 100%;
+  position: absolute;
+  object-fit: contain;
+  outline: none;
+}
+#objective {
+  position: absolute;
+  bottom: 10px;
+  padding: 6px 12px;
+  border-radius: 5px;
+  background: #121523dc;
+  color: #fff;
+  pointer-events: none;
+}
+.gamebar,
+.terrain {
+  padding: 6px 10px;
+  gap: 6px;
+  flex: none;
+}
+.terrain {
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+.terrain label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+.terrain input {
+  width: clamp(48px, 5vw, 90px);
+  height: 18px;
+}
+.terrain input[type="number"] {
+  background: #222733;
+  border: 1px solid #383f51;
+  color: white;
+  width: 55px;
+}
+.gamebar .active {
+  background: #53333f;
+  color: #ffa7ab;
+}
+#railBody > .pad,
+#branches {
+  animation: arrive 0.15s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.5;
+    transform: translateY(3px);
+  }
+}
+@media (max-width: 1170px) {
+  .location,
+  header .quick {
+    display: none;
+  }
+  #rail {
+    width: min(310px, var(--room));
+  }
+  .docs button {
+    padding-inline: 7px;
+  }
+  .terrain {
+    gap: 4px;
+  }
+  .gamebar small {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  #rail {
+    position: absolute;
+    right: 0;
+    inset-block: 0;
+    z-index: 3;
+    width: min(var(--room), 100vw);
+    box-shadow: -10px 0 35px #0006;
+  }
+  .brand {
+    font-size: 0;
+    padding: 0 6px;
+  }
+  .workspace {
+    font-size: 11px;
+  }
+  .strip.docs {
+    padding-right: 10px;
+  }
+}
+@media (max-width: 670px) {
+  header {
+    gap: 1px;
+  }
+  .workspace {
+    font-size: 0;
+    gap: 2px;
+  }
+  .brand {
+    display: none;
+  }
+  header .glyph {
+    padding: 5px;
+  }
+  #rail {
+    width: min(340px, 100vw);
+  }
+  .terrain strong,
+  .gamebar small {
+    display: none;
+  }
+  .gamebar {
+    font-size: 11px;
+  }
+  .strip.docs button {
+    font-size: 11px;
+  }
+  #dock .searchbar {
+    display: none;
+  }
+  .gamebar .space {
+    min-width: 0;
+  }
+  .terrain input[type="range"] {
+    width: 45px;
+  }
+  .gamebar .icon {
+    width: 13px;
+  }
+  #floater {
+    left: 5%;
+  }
+}
+#floater.slice {
+  width: min(385px, 94vw);
+  max-height: 78vh;
+  overflow: auto;
+  padding: 12px;
+}
+.slice textarea {
+  height: 95px;
+  font:
+    12px/1.5 Consolas,
+    monospace;
+  margin-bottom: 4px;
+}
+.slice summary {
+  cursor: pointer;
+  margin: 8px 0;
+}
+.slice progress {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 6px;
+}
+.slice .toolbar {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.slice .primary {
+  padding: 7px;
+}
+.slice details {
+  overflow-wrap: anywhere;
+}
+.slice label {
+  font-size: 12px;
+}
+.slice input[type="file"] {
+  width: 100%;
+}
+.slice select {
+  margin-bottom: 0;
+}

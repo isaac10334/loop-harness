@@ -70,7 +70,7 @@ let current = 0,
   ];
 const staged = new Map(),
   closed = new Set(["tests"]),
-  panels = ["Explorer", "Git", "Tasks"];
+  panels = ["Explorer", "Engine", "Tasks"];
 const feeds = [
   ["Project files", "folder", "fs.tree", "Local filesystem", "Cloud snapshot"],
   ["Collections", "stack", "workspace.view", "Loop Cloud", "Favorites only"],
@@ -81,7 +81,13 @@ const feeds = [
     "Creative registry",
     "Enabled forks",
   ],
-  ["Source control", "git", "git.status", "Local Git"],
+  [
+    "Workspace engine",
+    "stack",
+    "workspace.engine",
+    "Orbit Cloud",
+    "Local projection",
+  ],
   ["Automation", "bolt", "tasks.run", "Orbit runner"],
 ].map(([title, i, cap, ...choices]) => ({
   title,
@@ -128,7 +134,7 @@ function fileLine(i) {
     short(i),
     short(i).endsWith("ts") ? "code" : "file",
     `openDoc(${i})`,
-    editing && current === i,
+    editing && !towerOpen && current === i,
     modified(i) ? `<mark>${isStaged(i) ? "S" : "M"}</mark>` : "",
   );
 }
@@ -173,19 +179,32 @@ function feedBody(id) {
         ),
       );
     case 4:
-      return ["build", "test", "status"]
-        .map((task) => line(task, "play", `runFixture('${task}')`))
-        .join("");
+      return (
+        line("Session guide", "list", "workSlice()") +
+        ["build", "test", "status"]
+          .map((task) => line(task, "play", `runFixture('${task}')`))
+          .join("")
+      );
   }
 }
 function wiring(id) {
   const f = feeds[id];
-  return `<article><div class="toolbar">${icon(f.i)}<strong>${f.title}</strong><input type="checkbox" aria-label="Connect ${f.title}" ${f.on ? "checked" : ""} onchange="feeds[${id}].on=this.checked;sidebar();renderDock()"></div><code>${f.cap}</code><select aria-label="${f.title} provider" onchange="feeds[${id}].choice=+this.value;sidebar();renderDock()">${join(f.choices, (c, j) => `<option value="${j}" ${j === f.choice ? "selected" : ""}>${c}</option>`)}</select>${btn("Show in asset browser", "grid", `reveal(${id})`, "link")}</article>`;
+  return `<article><div class="toolbar">${glyph("locate", `reveal(${id})`, "Show in asset browser")}${icon(f.i)}<strong>${f.title}</strong><input type="checkbox" aria-label="Connect ${f.title}" ${f.on ? "checked" : ""} onchange="feeds[${id}].on=this.checked;sidebar();renderDock()"></div><code>${f.cap}</code><select aria-label="${f.title} provider" onchange="feeds[${id}].choice=+this.value;sidebar();renderDock()">${join(f.choices, (c, j) => `<option value="${j}" ${j === f.choice ? "selected" : ""}>${c}</option>`)}</select></article>`;
 }
 function sidebar() {
   const old = $("#branches")?.scrollTop || 0;
   $("nav").innerHTML =
-    `<div class="strip">${join(panels, (s, i) => btn(s, ["folder", "git", "bolt"][i], `side=${i};sidebar()`, side === i ? "here" : ""))}</div><div class="toolbar sideTitle"><strong>${reverse ? "Sidebar wiring" : panels[side]}</strong><div class="space"></div>${btn(reverse ? "Back" : "Wiring", reverse ? "sync" : "wire", "flip()", "wireBtn")}</div><section id="branches">${join(feedsByTab[side], (id) => (reverse ? wiring(id) : feeds[id].on ? group(feeds[id].title, "feed" + id, feedBody(id), true) : "")) || "<p>No sources connected. Open Wiring to reconnect.</p>"}</section><div class="foottools">${btn("Providers", "box", "providers()")}${btn("Provider IDE", "code", "studio(0)")}</div>`;
+    `<div class="strip">${join(panels, (s, i) => btn(s, ["folder", "stack", "bolt"][i], `side=${i};sidebar()`, side === i ? "here" : ""))}</div><div class="toolbar sideTitle"><strong>${reverse ? "Sidebar wiring" : panels[side]}</strong><div class="space"></div>${panelTools(0)}${glyph(reverse ? "sync" : "wire", "flip()", reverse ? "Back" : "Wiring")}</div><section id="branches">${side === 1 && !reverse ? enginePanel() : join(feedsByTab[side], (id) => (reverse ? wiring(id) : feeds[id].on ? group(feeds[id].title, "feed" + id, feedBody(id), true) : "")) || "<p>No sources connected. Open Wiring to reconnect.</p>"}</section><div class="foottools">${btn("Providers", "box", "providers()")}${btn("Provider IDE", "code", "studio(0)")}</div>`;
+  if (side === 0 && !reverse)
+    $("#branches").insertAdjacentHTML(
+      "afterbegin",
+      group(
+        "Hosted tools",
+        "hosted",
+        line("Wizard Tower", "box", "towerTab()", towerOpen) +
+          (pinned ? line("Session guide", "list", "workSlice()") : ""),
+      ),
+    );
   $("#branches").scrollTop = old;
 }
 function flip() {
@@ -202,21 +221,25 @@ function flip() {
 }
 function render() {
   $("header").innerHTML =
-    `${btn("", "menu", "toggle('nav')", "mobile", "Navigation")}<div class="brand"><img src="assets/loop.svg" alt="">Loop Harness</div><div class="crumb">${icon("stack")}Orbit Studio ${icon("right")} ${icon("git")}feature/scenes</div><div class="space"></div>${editing ? btn("Quick open", "search", "quick()", "quick") : `<label class="searchbar">${icon("search")}<input type="search" placeholder="Search this view" aria-label="Search this view" value="${esc(query)}" oninput="query=this.value;gallery()"></label>`}<div class="space"></div>${btn("Run", "play", "runFixture('build')", "run")}${btn("", "terminal", "showDock('Terminal')", "", "Terminal")}${btn("", "panel", "toggle('inspect')", "", "Toggle inspector")}`;
+    `${btn("", "menu", "toggle('nav')", "mobile", "Navigation")}<div class="brand"><img src="assets/loop.svg" alt="">Loop Harness</div>${workspaceBar()}<div class="space"></div>${editing ? btn("Quick open", "search", "quick()", "quick") : `<label class="searchbar">${icon("search")}<input type="search" placeholder="Search this view" aria-label="Search this view" value="${esc(query)}" oninput="query=this.value;gallery()"></label>`}<div class="space"></div>${glyph("play", "runFixture('build')", "Run")}${railTools()}${btn("", "terminal", "showDock('Terminal')", "", "Terminal")}${btn("", "panel", "inspector()", "", "Toggle inspector")}`;
   sidebar();
   $("main").className = editing ? "editor" : "";
-  if (editing) editor();
+  if (towerOpen) towerSurface();
+  else if (editing) editor();
   else renderGallery();
   $("main").insertAdjacentHTML(
     "afterbegin",
-    `<div class="strip docs">${join(opened, (i) => btn(short(i), "code", `openDoc(${i})`, editing && current === i ? "here" : ""))}${btn(folders[page], "stack", `go(${page})`, editing ? "" : "here")}</div>`,
+    `<div class="strip docs">${btn("Wizard Tower", "box", "towerTab()", towerOpen ? "here" : "")}${join(opened, (i) => btn(short(i), "code", `openDoc(${i})`, editing && !towerOpen && current === i ? "here" : ""))}${btn(folders[page], "stack", `go(${page})`, editing ? "" : "here")}<div class="space"></div>${panelTools(1)}</div>`,
   );
   $(".docs .here")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   renderDock();
+  renderRail();
   $("footer").innerHTML =
-    `${icon("git")}feature/scenes <span>·</span><em></em>${view().sync ? "Synced" : "Sync paused"}<div class="space"></div>${btn("Asset browser", "grid", "showDock('Assets')")}${icon("box")} ${active().length} providers <span>·</span> Offline prototype`;
+    `${icon("stack")} Orbit Studio · g${generation} <span>·</span><em></em>${view().sync ? "Synced" : "Sync paused"}<div class="space"></div>${btn("Asset browser", "grid", "showDock('Assets')")}${icon("box")} ${active().length} providers <span>·</span> Offline prototype`;
 }
 function openDoc(i) {
+  towerOpen = false;
+  if (!rail) openRail("Agents");
   current = i;
   editing = true;
   if (!opened.includes(i)) opened.push(i);
