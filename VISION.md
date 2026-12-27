@@ -2,7 +2,7 @@
 
 **Use the product to direct its development.** Tell the team what should be possible. Show it where the experience falls short. Spend review time on choices that need judgment, not on translating those choices into prompts or reconstructing what agents did.
 
-This is a product direction, not a list of shipped capabilities. See the [interaction spec](specs/harness.md) and [offline study](design/desk/README.md).
+This is a product direction, not a list of shipped capabilities. See the [interaction spec](specs/harness.md) and [offline study](design/README.md).
 
 ## A workday we want
 

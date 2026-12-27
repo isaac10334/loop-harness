@@ -1,6 +1,7 @@
 // Optional single-file handoff. No build is needed to open index.html.
-import { readFileSync, writeFileSync } from "node:fs";
-const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+const root = new URL("../", import.meta.url);
+const read = (name) => readFileSync(new URL(name, root), "utf8");
 const html = read("index.html")
   .replace(
     /<link rel="stylesheet" href="([^"]+)"\s*\/?>/g,
@@ -14,4 +15,9 @@ const html = read("index.html")
     "assets/loop.svg",
     `data:image/svg+xml;base64,${Buffer.from(read("assets/loop.svg")).toString("base64")}`,
   );
-writeFileSync(process.argv[2], html, { flag: "wx" });
+if (process.argv[2]) {
+  writeFileSync(process.argv[2], html, { flag: "wx" });
+} else {
+  mkdirSync(new URL("exports/", root), { recursive: true });
+  writeFileSync(new URL("exports/Loop Harness.html", root), html);
+}

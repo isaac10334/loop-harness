@@ -1,5 +1,6 @@
 /target/
 /local/
+/design/exports/
 .env
 .env.*
 *.sqlite*

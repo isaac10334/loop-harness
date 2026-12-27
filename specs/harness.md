@@ -1,6 +1,6 @@
 # Loop Harness · directing and reviewing work
 
-Proposed product behavior, not a Loop Kit wire format. See the [vision](../VISION.md), [interactive fixture](../design/desk/index.html) and Loop Kit's [derived workspace model](https://github.com/isaac10334/loop/blob/main/specs/derived-workspace-and-meta-graph.md) and [proposed variant protocol](https://github.com/isaac10334/loop/blob/main/specs/workspace/variant-protocol.md).
+Proposed product behavior, not a Loop Kit wire format. See the [vision](../VISION.md), [interactive fixture](../design/index.html) and Loop Kit's [derived workspace model](https://github.com/isaac10334/loop/blob/main/specs/derived-workspace-and-meta-graph.md) and [proposed variant protocol](https://github.com/isaac10334/loop/blob/main/specs/workspace/variant-protocol.md).
 
 ## 1. Shared identity, different surfaces
 

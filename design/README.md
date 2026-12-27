@@ -1,12 +1,28 @@
-# Orbit Studio · Loop Harness interaction study
+# Loop Harness design studio
 
-Open [index.html](index.html) directly in a modern browser. Refresh to reset. To share a self-contained copy, run `node design/desk/pack.mjs Orbit.html` from the repository root with a new output filename. No dependencies, server, accounts or remote calls.
+**[Open the current prototype](index.html)** directly in a modern browser. No build, server, account or installation. Refresh to reset. Orbit Studio is a fictional workspace, not a second app.
+
+| Location | What belongs here |
+| --- | --- |
+| [index.html](index.html) | Single launch point and ordered list of scripts and styles |
+| [assets](assets/) | Reusable mark, icon paths and procedural illustrations |
+| [src](src/) | Workspace shell, panels, variants and interaction logic |
+| [styles](styles/) | Base, workbench, studio and planning styles, in cascade order |
+| [plugins](plugins/) | Creative tools, hosted game and session widget fixtures |
+| [tools](tools/) | Packaging and offline checks |
+| `exports/` | Local-only portable build, previous builds and captures; never edit or commit |
+
+From the repository root, `node design/tools/pack.mjs` refreshes `design/exports/Loop Harness.html`. For a separate copy, append a new filename; existing custom paths are refused. The editable entry point always reflects the sources. Share the portable build, not a detached copy of the entry point.
+
+Run `node design/tools/check.mjs` with Edge and the existing `ui` development dependencies installed to refresh the export and compare four views offline. Set `BROWSER_CHANNEL=chrome` to use Chrome instead.
+
+Use Git history for prior iterations. Keep screenshots and old standalone demos out of the source tree under `exports/history/`. Do not package personal guides, run histories or live workspace data.
 
 ## Direction and review
 
 - Edit the goal or click the speech pin on the causeway. Use its crosshair to move it, write a short observation and draft a plan. This local scenario uses fixed planning templates; drafting again resets the four proposed tasks.
 - Expand a proposal to edit its instruction, inspect estimated reads, changes and creations, and set a local earliest start. Use arrows to reorder parallel proposals. Simulate verification of all three to release the comparison. No real prompts are sent or scheduled.
-- Switch between Original, Amber and Glacier in the same scene. Record a preference or neither. The simulation restores the original, leaves the goal open and keeps the reason for the next draft. Changing water or seed invalidates a comparison. See [vision](../../VISION.md) and [interaction spec](../../specs/harness.md).
+- Switch between Original, Amber and Glacier in the same scene. Record a preference or neither. The simulation restores the original, leaves the goal open and keeps the reason for the next draft. Changing water or seed invalidates a comparison. See [vision](../VISION.md) and [interaction spec](../specs/harness.md).
 
 ## Studio walkthrough
 
@@ -18,9 +34,9 @@ Open [index.html](index.html) directly in a modern browser. Refresh to reset. To
 ## Workbench walkthrough
 
 - Expand `src → scenes`, open a file, edit it and jump through its outline. Under Engine, select Git to stage or unstage changes. Tasks and Run open a simulated terminal. The editor buffers, staging and test results are in memory only; nothing touches a checkout or executes a command.
-- In Explorer → Wiring, change Project files to Cloud snapshot. Use Show in asset browser to focus its provider, then Back to see the source-only tree. Git and Tasks have separate wiring. Try disconnecting a section, or setting Creative tools to Enabled forks after pinning a fork.
+- In Explorer → Wiring, change Project files to Cloud snapshot. Use Show in asset browser to focus its provider, then Back to see the source-only tree. Engine and Tasks have separate wiring. Try disconnecting a section, or setting Creative tools to Enabled forks after pinning a fork.
 - Close the drawer, then reveal a provider again. Click a provider card to inspect its wiring or edit a creative recipe. Select Images or Characters and filter the strip to preview an asset beside the editor.
-- `bench.js` owns the tree, feed selections and tab navigation; `surfaces.js` owns the editor, terminal and bottom drawer. `night.css` supplies dark workbench styling. The tree recurses over sample paths; this is a density study, not a performance test of large repositories.
+- `src/bench.js` owns the tree, feed selections and tab navigation; `src/surfaces.js` owns the editor, terminal and bottom drawer. `styles/workbench.css` supplies dark workbench styling. The tree recurses over sample paths; this is a density study, not a performance test of large repositories.
 
 ## Creative workspace checks
 
