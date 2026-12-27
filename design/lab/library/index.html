@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asset library · Lakeshore</title>
+  <link rel="icon" href="../../assets/loop.svg">
+  <link rel="stylesheet" href="../../styles/tokens.css">
+  <link rel="stylesheet" href="library.css">
+</head>
+<body>
+  <header>
+    <a data-stable="lab" href="../index.html" target="_top"><i data-icon="back"></i>Lab</a>
+    <span class="studio"><img src="../../assets/loop.svg" alt="">Orbit Studio</span>
+    <i data-icon="right"></i><strong>Lakeshore</strong>
+    <nav id="tabs" aria-label="Open tabs" hidden><button data-library>Library</button><button data-tab></button></nav>
+    <span class="grow"></span><span class="local" title="Local fixtures reset on reload"><i data-icon="local"></i>Local preview</span>
+    <button data-stable="shortcuts" data-popup="keys" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"><i data-icon="keyboard"></i></button>
+  </header>
+  <main>
+    <div class="title">
+      <h1>Asset library</h1><output id="total"></output><span class="grow"></span>
+      <label><i data-icon="search"></i><input type="search" placeholder="Search assets" aria-label="Search assets"><kbd>/</kbd></label>
+      <button id="favorites" aria-pressed="false" title="Show starred assets"><i data-icon="star"></i><span>Starred</span></button>
+    </div>
+    <section id="pins" aria-label="Pinned assets"></section>
+    <div class="tools">
+      <nav aria-label="Views"></nav><span class="grow"></span>
+      <button data-popup="filter" title="Filter" aria-label="Filter"><i data-icon="filter"></i><span>Filter</span></button>
+      <button data-popup="group" title="Group" aria-label="Group"><i data-icon="stack"></i><span>Group</span></button>
+      <button data-popup="sort" title="Sort" aria-label="Sort"><i data-icon="sort"></i><span>Sort</span></button>
+      <button data-popup="layout" data-layout title="Layout settings" aria-label="Layout settings"><i data-icon="tune"></i></button>
+    </div>
+    <section id="grid" role="grid" aria-label="Assets" aria-multiselectable="true"></section>
+    <footer>
+      <div id="tips"><i data-icon="mouse"></i> Shift-click for a range <span>Drag to select</span><span><kbd>Space</kbd> Toggle</span><span><kbd>↵</kbd> Open</span></div>
+      <span id="touch-tip">Tap checkboxes to select multiple assets</span>
+      <div id="bulk" hidden>
+        <button data-clear title="Clear selection" aria-label="Clear selection"><i data-icon="close"></i></button><output id="count"></output>
+        <button data-browse><i data-icon="panel"></i>Open</button>
+        <button data-batch aria-label="Star selected"><i data-icon="star"></i><span>Star</span></button>
+        <button data-popup="status"><i data-icon="status"></i>Status<i data-icon="down"></i></button>
+      </div>
+      <span class="grow"></span><span id="summary"></span>
+    </footer>
+  </main>
+  <div id="veil"></div>
+  <aside id="peek" role="dialog" aria-labelledby="asset" inert>
+    <div class="bar">
+      <button data-step="-1" aria-label="Previous asset" title="Previous asset"><i data-icon="left"></i></button>
+      <small></small><button data-step="1" aria-label="Next asset" title="Next asset"><i data-icon="right"></i></button>
+      <span class="grow"></span><nav aria-label="Preview presentation"></nav>
+      <button data-close aria-label="Close preview" title="Close preview (Esc)"><i data-icon="close"></i></button>
+    </div>
+    <div class="detail"><canvas aria-label="Asset preview"></canvas><section></section></div>
+  </aside>
+  <div id="popup" inert></div><div id="marquee" hidden></div>
+  <script src="../../assets/icons.js"></script>
+  <script src="../../assets/prints.js"></script>
+  <script src="../../assets/lakeshore.js"></script>
+  <script src="../../components/spatial.js"></script>
+  <script src="library.js"></script>
+</body>
+</html>

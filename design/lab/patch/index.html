@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
+  <title>Patch · Loop Lab</title>
+  <link rel="stylesheet" href="patch.css">
+  <script src="graph.js" defer></script>
+  <script src="render.js" defer></script>
+  <script src="patch.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="mark" viewBox="0 0 32 32"><g stroke-width="2.1"><ellipse cx="16" cy="16" rx="7" ry="15" transform="rotate(45 16 16)"/><ellipse cx="16" cy="16" rx="7" ry="15" transform="rotate(-15 16 16)"/><ellipse cx="16" cy="16" rx="7" ry="15" transform="rotate(-75 16 16)"/></g></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="undo-icon" viewBox="0 0 24 24"><path d="M4 5v6h6 M4 11c4-7 16-6 16 2 0 4-3 6-7 6h-2"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="M9 3H7C4 3 9 12 3 12c6 0 1 9 4 9h2M15 3h2c3 0-2 9 4 9-6 0-1 9-4 9h-2"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8Z"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="play-icon" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor"/></symbol>
+    <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></symbol>
+    <symbol id="photo" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="nodes" viewBox="0 0 24 24"><rect x="2" y="3" width="7" height="6" rx="1.5"/><rect x="15" y="15" width="7" height="6" rx="1.5"/><path d="M9 6h6a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+    <symbol id="bind" viewBox="0 0 24 24"><path d="M8.5 14.5 15.5 7.5M13 5l1.5-1.5a4.24 4.24 0 0 1 6 6L17 13m-6 6-1.5 1.5a4.24 4.24 0 0 1-6-6L7 11"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12c4 0 3-8 6-8s4 16 8 16c3 0 3-8 6-8"/></symbol>
+    <symbol id="drift" viewBox="0 0 24 24"><path d="M2 15 7 5l8 14 6-12"/></symbol>
+    <symbol id="weave" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5.2" ry="10.5" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="5.2" ry="10.5" transform="rotate(-45 12 12)"/></symbol>
+    <symbol id="light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.5 2.5m11 11L20 20m-16 0 2.5-2.5m11-11L20 4"/></symbol>
+    <symbol id="knot" viewBox="0 0 32 24"><path d="M16 18C7 25-8 6 14 7S30 25 16 18C4 12 12 2 16 2s12 10 0 16Z"/></symbol>
+    <symbol id="halo" viewBox="0 0 32 24"><ellipse cx="16" cy="12" rx="13" ry="7" transform="rotate(-23 16 12)"/><ellipse cx="16" cy="12" rx="11" ry="8" transform="rotate(20 16 12)"/></symbol>
+    <symbol id="wave" viewBox="0 0 32 24"><path d="M2 12C8-12 24 36 30 12S8 36 2 12Z"/></symbol>
+    <symbol id="bloom" viewBox="0 0 32 24"><path d="M16 12c-17 6-17-6 0 0 6-13 12 1 0 0s-6 14 0 0c6 14 12 0 0 0s-6-13 0 0c17 6 17-6 0 0Z"/></symbol>
+  </svg>
+  <header class="bar">
+    <a href="../index.html" target="_top" class="lab"><svg><use href="#back"/></svg>Lab</a>
+    <h1><svg><use href="#mark"/></svg>Patch</h1>
+    <label class="presets"><select id="preset" aria-label="Load preset"></select><svg><use href="#down"/></svg></label>
+    <div class="actions">
+      <button id="undo" disabled title="Undo · Ctrl Z" aria-label="Undo"><svg><use href="#undo-icon"/></svg><span>Undo</span></button>
+      <button id="redo" disabled title="Redo · Ctrl Shift Z" aria-label="Redo"><svg><use href="#undo-icon"/></svg></button>
+      <button id="json" class="quiet" title="Edit or import JSON" aria-label="Edit or import JSON"><svg><use href="#code"/></svg><span>JSON</span></button>
+      <button id="export" class="solid" title="Export JSON" aria-label="Export JSON"><svg><use href="#save"/></svg><span>Export</span></button>
+    </div>
+  </header>
+  <main>
+    <section id="stage" aria-label="Visual output">
+      <canvas id="output" role="img" aria-label="Procedural light sculpture"></canvas>
+      <div class="monitor"><i></i><span id="status">Live</span></div>
+      <div class="stage-tools">
+        <button id="photo-save" aria-label="Save frame as PNG" title="Save frame as PNG"><svg><use href="#photo"/></svg></button>
+        <button id="focus" aria-label="Expand output" title="Expand output · F"><svg><use href="#expand"/></svg></button>
+      </div>
+      <div class="transport">
+        <button id="play" aria-label="Pause" title="Play / pause · Space"><svg><use href="#pause-icon"/></svg></button>
+        <button id="rewind" title="Restart clock" aria-label="Restart clock"><svg><use href="#reset-icon"/></svg></button>
+        <time id="clock">00:00.00</time>
+      </div>
+      <output id="resolution" aria-label="Frame resolution"></output>
+    </section>
+    <section id="graph" aria-labelledby="patchbay">
+      <header class="panel-title">
+        <h2 id="patchbay"><svg><use href="#nodes"/></svg>Patchbay</h2>
+        <span id="counts"></span>
+        <button id="layout" title="Reset node positions" aria-label="Reset node positions"><svg><use href="#reset-icon"/></svg><span>Reset layout</span></button>
+      </header>
+      <div id="board">
+        <svg id="wires" aria-hidden="true"></svg>
+        <div id="cards"></div>
+      </div>
+    </section>
+    <aside aria-labelledby="inspector">
+      <header class="panel-title">
+        <h2 id="inspector"><svg><use href="#sliders"/></svg>Inspector</h2>
+        <button id="reset" title="Restore this node's factory properties and bindings"><svg><use href="#reset-icon"/></svg>Reset</button>
+      </header>
+      <div id="parameters"></div>
+    </aside>
+  </main>
+  <dialog id="binding" aria-labelledby="binding-title">
+    <form id="binding-form">
+      <header><h2 id="binding-title"></h2><button type="button" class="close" aria-label="Close binding"><svg><use href="#close"/></svg></button></header>
+      <label>Source<select id="source"></select></label>
+      <div class="mapping">
+        <label>From<input type="number" id="from" required></label>
+        <label>To<input type="number" id="to" required></label>
+      </div>
+      <p id="explain"></p>
+      <p class="issue" id="bind-error" role="alert"></p>
+      <footer><button type="button" class="quiet" id="unlink">Unbind</button><button class="solid" id="apply-binding">Bind</button></footer>
+    </form>
+  </dialog>
+  <dialog id="codec" aria-labelledby="json-title">
+    <header><h2 id="json-title"><svg><use href="#code"/></svg>Patch JSON</h2><button id="close-json" class="close" aria-label="Close JSON"><svg><use href="#close"/></svg></button></header>
+    <textarea id="json-text" aria-label="JSON draft" spellcheck="false" autocapitalize="off"></textarea>
+    <p id="json-error" class="issue" role="alert"></p>
+    <footer>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <button class="quiet" id="load"><svg><use href="#folder"/></svg>Load file</button>
+      <button id="revert">Revert draft</button>
+      <button class="solid" id="apply-json">Apply JSON</button>
+    </footer>
+  </dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-motion="expressive">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Pulse · Loop Lab</title>
+  <link rel="stylesheet" href="pulse.css">
+  <script defer src="spectrum.js"></script>
+  <script defer src="pulse.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <a href="../index.html" target="_top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Lab</a>
+      <h1><svg class="mark" viewBox="0 0 30 26" aria-hidden="true">
+        <path stroke="#6ac9ff" d="M3 11v4"/><path stroke="#9184ff" d="M9 6v14"/><path stroke="#d68aff" d="M15 2v22"/><path stroke="#ff8db1" d="M21 8v10"/><path stroke="#ffbc80" d="M27 11v4"/>
+      </svg>Pulse</h1>
+    </div>
+    <div class="modes" role="radiogroup" aria-label="Motion">
+      <span id="mode-title">Motion</span>
+      <label><input type="radio" name="motion" value="restrained"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16h4C12 16 11 8 17 8h5"/></svg>Restrained</label>
+      <label><input type="radio" name="motion" value="expressive" checked><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16h2c5 0 4-12 9-12s2 8 7 8h2"/></svg>Expressive</label>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="Simulated audio render">
+      <div class="track">
+        <h2 id="song">Violet Hour</h2>
+        <p>WAV <span>·</span> Stereo <span>·</span> 48 kHz</p>
+      </div>
+      <div class="field" aria-hidden="true">
+        <canvas id="spectrum"></canvas>
+        <div id="scan"></div>
+      </div>
+      <div id="activity" data-state="idle" data-open="false">
+        <div class="plate" aria-hidden="true"></div>
+        <div id="transport" role="group" aria-label="Render toolbar">
+          <button data-stable="previous" title="Previous loop" aria-label="Previous loop"><svg class="filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1.25 1.25 0 0 1 2.5 0v14A1.25 1.25 0 0 1 4 19Zm4 8.5a1.75 1.75 0 0 1 0-3l10-6A1.75 1.75 0 0 1 20.7 6v12a1.75 1.75 0 0 1-2.7 1.5Z"/></svg></button>
+          <div class="capsule">
+            <button id="run" aria-label="Run render">
+              <svg class="action-icon" viewBox="0 0 28 28" aria-hidden="true">
+                <path class="play filled" d="M7 6.5Q7 3 10 4.7l13 7.5q3 1.8 0 3.6l-13 7.5q-3 1.7-3-1.8Z"/>
+                <g class="stop"><circle cx="14" cy="14" r="12" opacity=".2"/><circle id="ring" cx="14" cy="14" r="12" pathLength="1" transform="rotate(-90 14 14)"/><rect class="filled" x="9.5" y="9.5" width="9" height="9" rx="2.3"/></g>
+                <path class="again" d="M5 13a9 9 0 1 1 2 7M5 6v7h7"/>
+                <path class="tick" d="m5.5 14 5.5 5.5L23 7.7"/>
+              </svg>
+              <span id="run-label">Run render</span>
+            </button>
+            <button id="expand" aria-expanded="false" aria-controls="details" aria-label="Expand activity" title="Expand activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+          <button data-stable="next" title="Next loop" aria-label="Next loop"><svg class="filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5a1.25 1.25 0 0 0-2.5 0v14a1.25 1.25 0 0 0 2.5 0Zm-4 8.5a1.75 1.75 0 0 0 0-3l-10-6A1.75 1.75 0 0 0 3.3 6v12a1.75 1.75 0 0 0 2.7 1.5Z"/></svg></button>
+        </div>
+        <div id="details" inert>
+          <div class="readout"><strong id="file">Violet Hour.wav</strong><span id="elapsed">0.0 / 5.0 s</span></div>
+          <div id="preview" role="progressbar" aria-label="Render progress" aria-valuenow="0">
+            <canvas id="peaks"></canvas>
+            <div id="shade"></div>
+          </div>
+        </div>
+        <div id="result"><span id="status" role="status">Ready to render</span></div>
+      </div>
+    </section>
+
+    <section class="bench" aria-label="Motion tests">
+      <div class="simulation">
+        <span>5 s simulation</span>
+        <button id="fail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10.4 4.5-8 14A1.7 1.7 0 0 0 4 21h16a1.7 1.7 0 0 0 1.5-2.5l-8-14a1.8 1.8 0 0 0-3.1 0ZM12 10v4m0 3v.1"/></svg><span>Try failure</span></button>
+      </div>
+      <div id="shift" data-peak="0" data-now="0">
+        <div class="reading">
+          <h2 title="Largest movement of any edge of the previous and next buttons, in CSS pixels">Neighbor shift</h2>
+          <span id="verdict" role="status">Stable</span>
+          <div class="digits"><strong id="peak">0.00</strong> px peak <span id="now">0.00 px now</span></div>
+        </div>
+        <svg id="scope" viewBox="0 0 180 44" preserveAspectRatio="none" aria-label="Recent shift of the two track buttons" role="img">
+          <path class="grid" d="M0 6h180M0 22h180M0 38h180"/>
+          <path id="trace" d="M0 38H176"/><circle id="tip" cx="176" cy="38" r="3"/>
+        </svg>
+        <div class="probe-tools">
+          <button id="glitch" title="Briefly move both track buttons to test detection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Test glitch</button>
+          <button id="reset" aria-label="Reset shift meter" title="Reset shift meter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11a8.5 8.5 0 1 1 2 7M3.5 5v6h6"/></svg></button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

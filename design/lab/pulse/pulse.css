@@ -1,0 +1,254 @@
+:root {
+  color-scheme: dark;
+  --ink: #090b11;
+  --paper: #f5f6fa;
+  --dim: #a7a9bb;
+  --line: #ffffff20;
+  --mint: #73edc5;
+  --warn: #ff987f;
+  --ease-out: cubic-bezier(.16,1,.3,1);
+  --ease-morph: cubic-bezier(.32,.72,0,1);
+  --open: 320ms;
+  --close: 220ms;
+  --gutter: clamp(22px,4vw,72px);
+  background: var(--ink);
+  font: 15px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-motion="restrained"] { --open: 160ms; --close: 120ms; --ease-morph: var(--ease-out) }
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+body { min-height: 100svh; display: grid; grid-template-rows: auto 1fr }
+button, a, .modes label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+  background: none;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 10px;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+:focus-visible, .modes label:has(:focus-visible) { outline: 2px solid #97d9ff; outline-offset: 3px }
+svg { height: 19px; width: 19px; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round }
+.filled { stroke: none; fill: currentColor }
+
+/* The bench chrome stays outside the measured transport. */
+header, .brand, .modes, .simulation, .probe-tools, h1 { display: flex; align-items: center }
+header { padding: clamp(18px,3.6vh,44px) var(--gutter); justify-content: space-between; gap: 16px; flex-wrap: wrap }
+.brand { gap: 20px }
+.brand a { color: var(--dim); height: 40px; font-size: 15px; font-weight: 500 }
+.brand a:hover { color: white }
+h1 { font-size: 20px; font-weight: 630; letter-spacing: -.045em; gap: 10px }
+h1::before { content: ""; width: 1px; height: 19px; background: #ffffff32; margin-right: 10px; transform: rotate(14deg) }
+.mark { width: 27px; height: 26px; stroke-width: 3.4 }
+.modes { gap: 2px; position: relative; border-radius: 13px; padding: 4px; background: #ffffff06; box-shadow: inset 0 0 0 1px #ffffff13; font-size: 13px; font-weight: 550; color: var(--dim) }
+#mode-title { position: absolute; right: calc(100% + 15px); font-weight: 450; white-space: nowrap }
+.modes label { position: relative; padding: 0 14px; min-height: 35px; gap: 7px }
+.modes input { position: absolute; opacity: 0; width: 1px; height: 1px }
+.modes svg { width: 18px; stroke-width: 2.2 }
+.modes label:has(:checked) { color: white; background: #2b2d37; box-shadow: inset 0 1px #ffffff16, 0 2px 4px #0005 }
+.modes label:has(:checked) svg { color: #cdadff }
+
+main { display: grid; grid-template-rows: 1fr auto; min-width: 0 }
+.stage {
+  --axis: 49%;
+  --bar: 76px;
+  --detail: 97px;
+  --reach: clamp(112px, 25%, 192px);
+  min-height: 422px;
+  position: relative;
+  isolation: isolate;
+}
+.track { position: absolute; z-index: 1; top: calc(var(--axis) - var(--reach)); transform: translateY(-50%); text-align: center; width: 100% }
+.track h2 { font-size: clamp(32px, 4vw, 49px); font-weight: 550; letter-spacing: -.052em; line-height: 1.15 }
+.track p { color: var(--dim); margin-top: 10px; font-weight: 450; font-size: 14px }
+.track span { margin: 0 5px; color: #64677c }
+.field { position: absolute; inset-inline: 0; top: var(--axis); transform: translateY(-50%); height: min(94%,570px); overflow: hidden; pointer-events: none }
+canvas { width: 100%; height: 100%; display: block }
+#scan { position: absolute; height: 100%; width: 9%; left: -4.5%; top: 0; background: linear-gradient(90deg,transparent,#fff3 48%,#fffe 50%,#fff3 52%,transparent); mask-image: linear-gradient(transparent 12%,black 50%,transparent 88%); mix-blend-mode: overlay; opacity: 0 }
+:root[data-motion="expressive"] .stage:has([data-state="running"]) #scan { opacity: 1 }
+
+/* One fixed footprint. The hidden part of the plate is revealed below it. */
+#activity {
+  --face: #f7f8ff;
+  --text: #15141d;
+  --tone: #e8e8f3;
+  --progress: 0;
+  position: absolute;
+  width: min(354px,100% - 30px);
+  left: 50%;
+  top: calc(var(--axis) - var(--bar) / 2);
+  transform: translateX(-50%);
+  height: var(--bar);
+  border-radius: 36px;
+  box-shadow: 0 14px 28px #0009, 0 2px 4px #0009;
+}
+.plate, .plate::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 36px;
+  background: linear-gradient(#282832,#111117);
+  box-shadow: inset 0 0 0 1px #ffffff28, inset 0 2px 0 #ffffff0d, inset 0 -3px 0 #0006;
+}
+.plate { pointer-events: none }
+.plate::before {
+  content: "";
+  height: calc(var(--bar) + var(--detail));
+  clip-path: inset(0 0 var(--detail) 0 round 36px);
+  opacity: 0;
+  transition: clip-path var(--close) var(--ease-morph), opacity var(--close) ease;
+}
+#activity[data-open="true"] .plate::before { opacity: 1; clip-path: inset(0 0 0 0 round 36px); transition-duration: var(--open), 100ms }
+#transport { height: 100%; position: relative; display: grid; grid-template-columns: 1fr min(59%,202px) 1fr; align-items: center; padding-inline: 10px }
+[data-stable] { justify-self: start; width: 50px; height: 50px; color: #e0e1ef; border-radius: 50% }
+[data-stable] svg { width: 21px; height: 21px }
+[data-stable="next"] { justify-self: end }
+/* The only intentional layout fault. Keep the capsule centered while the tracks jump in. */
+#transport[data-fault] [data-stable] { margin-inline-start: 8px }
+#transport[data-fault] [data-stable="next"] { margin-inline: 0 8px }
+.capsule {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 47px;
+  height: 54px;
+  color: var(--text);
+  background: var(--face);
+  border-radius: 32px;
+  box-shadow: 0 2px 4px #0006, inset 0 -2px 3px #3b296823, inset 0 1px #fff6;
+  transition: background-color 180ms ease, color 150ms ease, transform 110ms ease;
+}
+.capsule button { border-radius: 28px; position: relative; font-size: 17px; font-weight: 630; letter-spacing: -.023em }
+.capsule button:focus-visible { outline-color: #8683ff; outline-offset: -4px }
+#run { padding-left: 6px; gap: 7px; font-variant-numeric: tabular-nums; white-space: nowrap }
+#expand::before { content: ""; width: 1px; height: 22px; background: currentColor; opacity: .18; position: absolute; left: 0 }
+#expand svg { stroke-width: 2.6; margin-right: 3px; transition: transform var(--close) var(--ease-morph) }
+#expand[aria-expanded="true"] svg { transform: rotate(180deg); transition-duration: var(--open) }
+.action-icon { width: 23px; height: 23px; stroke-width: 2.7; overflow: visible; flex: none }
+.action-icon > * { transform-origin: center; transform: scale(.76); opacity: 0; transition: opacity 100ms ease, transform var(--close) var(--ease-morph) }
+[data-state="idle"] .play, [data-state="running"] .stop, [data-state="success"] .tick, :is([data-state="failed"],[data-state="canceled"]) .again { opacity: 1; transform: scale(1) }
+#activity[data-state="running"] { --face: #26203b; --tone: #d0b5ff; --text: #e3d2ff }
+#activity[data-state="failed"] { --face: #ffd8d0; --tone: var(--warn) }
+#activity[data-state="success"] { --face: #a2f6d9; --tone: var(--mint) }
+[data-state="running"] .capsule { box-shadow: 0 1px #ffffff21,inset 0 1px 5px #0005, inset 0 0 0 1px #baa2ff26 }
+[data-state="running"] #run { font-size: 19px; gap: 12px }
+[data-state="running"] .action-icon { width: 28px; height: 28px }
+#ring { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--progress)); stroke: #c7a6ff }
+#details, #result { position: absolute; top: var(--bar); width: 100%; transition: transform var(--close) var(--ease-morph), opacity 110ms ease }
+#details { padding: 7px 26px 0; transform-origin: center top; font-variant-numeric: tabular-nums; font-size: 13px }
+#details[inert] { opacity: 0; transform: translateY(-12px) scale(.96); pointer-events: none }
+#details:not([inert]) { transition-duration: var(--open), 180ms }
+.readout { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; color: var(--dim) }
+.readout strong { color: var(--paper); font-weight: 530 }
+#preview { position: relative; margin-top: 10px; height: 38px; overflow: hidden }
+#shade { position: absolute; inset: 0; background: #14141bbf; transform: translateX(calc(var(--progress) * 100%)); border-left: 2px solid white }
+#result { margin-top: 21px; text-align: center; color: var(--tone); font-size: 14px; font-weight: 530; text-shadow: 0 1px 6px var(--ink); pointer-events: none }
+[data-open="true"] #result { transform: translateY(var(--detail)); transition-duration: var(--open) }
+[data-state="idle"] #result { color: #b9bbc9 }
+
+/* Geometry readout, not a simulated score. */
+.bench { width: min(760px,100% - 2 * var(--gutter)); justify-self: center; padding-bottom: clamp(24px,6vh,80px); font-size: 14px }
+.simulation { justify-content: center; color: var(--dim); gap: 18px; padding-bottom: clamp(22px,4vh,48px) }
+.simulation span:first-child { padding-right: 18px; border-right: 1px solid var(--line) }
+.bench button { min-height: 40px; font-weight: 530; font-size: 14px; color: #dcdeeb }
+#fail { color: #d5d6e2 }
+#fail svg { width: 16px; color: #ffa88d }
+#fail:hover { color: #ffa88d }
+#shift { --signal: var(--mint); display: flex; align-items: center; justify-content: space-between; gap: clamp(15px,4vw,55px); border-top: 1px solid var(--line); padding-top: clamp(22px,3.8vh,42px) }
+#shift[data-detected] { --signal: var(--warn) }
+.reading { white-space: nowrap; color: var(--dim); min-width: 207px }
+#fail { min-width: 89px }
+[data-state="running"] #run-label { min-width: 46px; text-align: left }
+.reading h2 { font-size: 15px; color: var(--paper); font-weight: 540; display: inline; letter-spacing: -.015em }
+#verdict { margin-left: 10px; color: var(--signal); font-size: 13px }
+#verdict::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; vertical-align: 2px; margin-right: 7px }
+.digits { font-variant-numeric: tabular-nums; font-size: 13px; margin-top: 3px }
+#peak { font-size: 24px; color: var(--paper); font-weight: 530; letter-spacing: -.035em; margin-right: 1px }
+#now { margin-left: 13px }
+#scope { flex: 1; min-width: 70px; height: 44px; color: var(--signal); stroke-width: 1.6 }
+#scope path { vector-effect: non-scaling-stroke }
+#scope .grid { stroke: #ffffff29; stroke-dasharray: 1 5; stroke-width: 1 }
+#tip { fill: currentColor; stroke: none }
+.probe-tools { gap: 8px }
+#glitch, #reset { border: 1px solid #ffffff20; background: #ffffff08; padding: 0 14px }
+#reset { padding: 0; width: 40px; color: var(--dim) }
+
+@media (hover: hover) {
+  .modes label:hover, #reset:hover { color: white }
+  [data-stable]:hover, #glitch:hover, #reset:hover { background-color: #ffffff10 }
+  .capsule button:hover { background-color: #64628114 }
+}
+[data-stable]:active, .bench button:active { color: white; background-color: #ffffff18 }
+[data-motion="expressive"] .capsule:has(button:active) { transform: scale(.975) }
+[data-motion="restrained"] #details[inert] { transform: none }
+[data-motion="restrained"] .action-icon > * { transform: none }
+@media (max-width: 670px) {
+  #mode-title { display: none }
+  #shift { display: grid; grid-template-columns: auto 1fr; gap: 14px 18px }
+  #scope { width: 100%; min-width: 0 }
+  .probe-tools { grid-column: 1 / -1 }
+  #glitch { flex: 1 }
+  .bench { width: min(420px,100% - 2 * var(--gutter)) }
+  .stage { --reach: clamp(112px,29%,150px) }
+  .field { height: min(100%,460px) }
+}
+@media (max-width: 520px) {
+  :root { --gutter: 18px }
+  header { gap: 12px; padding-block: 15px }
+  .brand { gap: 12px }
+  .brand a { gap: 5px; font-size: 14px }
+  h1 { font-size: 17px; gap: 6px }
+  h1::before { margin-right: 4px }
+  .mark { width: 21px }
+  .modes { font-size: 12px }
+  .modes svg { display: none }
+  .modes label { padding-inline: 10px; min-height: 32px }
+  .bench { padding-bottom: 22px }
+  #shift { padding-top: 16px }
+  .simulation { padding-bottom: 18px }
+  .stage { --axis: 47%; --bar: 70px; --detail: 94px; min-height: 388px }
+  .capsule { height: 50px }
+  #result { margin-top: 14px }
+}
+@media (max-width: 390px) {
+  .brand .mark { display: none }
+  .modes label { padding-inline: 7px }
+  .capsule { grid-template-columns: minmax(0,1fr) 40px }
+  .capsule button { font-size: 15px }
+  #run { padding-left: 2px; gap: 5px }
+  [data-stable] { width: 40px; height: 44px }
+  #transport { padding-inline: 8px; grid-template-columns: 1fr 61% 1fr }
+  #details { padding-inline: 21px }
+}
+@media (max-width: 350px) {
+  :root { --gutter: 12px }
+  .modes { font-size: 11px }
+  .capsule button { font-size: 14px }
+  .brand { gap: 8px }
+  .brand a svg { width: 15px }
+  .reading h2 { font-size: 14px }
+  #verdict { margin-left: 5px }
+  #shift { column-gap: 10px }
+}
+@media (max-height: 720px) {
+  header { padding-block: 12px }
+  .bench { padding-bottom: 16px }
+  #shift { padding-top: 14px }
+  .simulation { padding-bottom: 12px }
+  .stage { min-height: 376px; --axis: 45%; --reach: 108px }
+  #result { margin-top: 12px }
+  .track h2 { font-size: 34px }
+}
+:root[data-keyboard] * , :root[data-keyboard] *::before { transition-duration: 0s !important }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important }
+  #scan { display: none }
+}

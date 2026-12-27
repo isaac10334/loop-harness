@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Magnetic dock · Loop Lab</title>
+  <link rel="stylesheet" href="dock.css">
+  <link rel="stylesheet" href="sound.css">
+  <script defer src="../../assets/icons.js"></script>
+  <script defer src="dock.js"></script>
+  <script defer src="sound.js"></script>
+</head>
+<body>
+  <header>
+    <a href="../index.html" target="_top"><i data-icon="back"></i>Lab</a>
+    <h1><svg viewBox="0 0 34 30" aria-hidden="true" fill="currentColor"><path d="M0 25 6 5h7L7 25zm10 0 6-20h7l-6 20zm10 0 6-20h7l-6 20z"/></svg>Magnetic dock</h1>
+    <div class="transport">
+      <button id="play" title="Play loop (Space)" aria-label="Play loop"><i data-icon="play"></i></button>
+      <button id="stop" title="Stop and rewind" aria-label="Stop and rewind"><i data-icon="stop"></i></button>
+      <output id="clock" aria-label="Bar, beat, step" aria-live="off">01<span>.</span>01<span>.</span>01</output>
+      <label><input id="tempo" type="number" min="60" max="180" value="112" aria-label="Tempo in beats per minute">BPM</label>
+    </div>
+    <nav aria-label="Layout actions">
+      <button id="undo" title="Undo layout (Ctrl Z)" aria-label="Undo layout" disabled><i data-icon="undo"></i><span>Undo</span></button>
+      <button id="reset" title="Reset layout" aria-label="Reset layout"><i data-icon="reset"></i><span>Reset</span></button>
+      <button id="help" title="Dock guide" aria-label="Dock guide"><i data-icon="guide"></i><span>Dock guide</span></button>
+    </nav>
+  </header>
+  <main aria-label="Modular sound desk"><div id="bench"></div></main>
+  <footer>
+    <div id="hint"><i data-icon="move"></i>Drag a tab to split or stack<span> · Drag the grip to move a group</span></div>
+    <div id="rail"><i data-icon="float"></i>Drop here to float</div>
+    <div id="counts"></div>
+  </footer>
+  <div id="notice" class="sr" role="status"></div>
+  <div id="ghost" hidden></div>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog">
+      <h2 id="guide-title">Fit the pieces together</h2>
+      <p><i data-icon="move"></i><span><strong>Drag a tab</strong> to another panel. Aim for an edge to split or the center to stack. The striped outline is your new panel.</span></p>
+      <p><i data-icon="grip"></i><span><strong>Move a group</strong> by its dotted grip. Drag the seams to resize, or focus a seam and use the arrow keys.</span></p>
+      <p><i data-icon="float"></i><span><strong>Float a tab</strong> with the pop-out button or drop it on the bottom rail. Drag a floating grip to move the window; drag its tab or use Dock to return it.</span></p>
+      <p><i data-icon="arrange"></i><span><strong>No drag needed.</strong> Open a panel’s Arrange menu to place a tab or group. Arrow keys switch tabs. Press Esc to cancel or Ctrl Z to undo a layout change.</span></p>
+      <button class="primary">Got it</button>
+    </form>
+  </dialog>
+  <dialog id="arranger" aria-labelledby="move-title">
+    <h2 id="move-title">Arrange panels</h2>
+    <label>Move<select id="moving"></select></label>
+    <label>To<select id="destination"></select></label>
+    <div id="choices"></div>
+    <div class="actions"><button id="cancel">Cancel</button><button id="detach"><i data-icon="float"></i>Float</button></div>
+  </dialog>
+  <div id="rack" hidden>
+    <section id="presets">
+      <div class="bank"><label><i data-icon="search"></i><input type="search" id="query" placeholder="Search presets" aria-label="Search presets"></label><button id="stars" title="Favorites only" aria-label="Favorites only" aria-pressed="false"><i data-icon="star"></i></button></div>
+      <div id="patches"></div>
+    </section>
+    <section id="wave">
+      <div class="screen">
+        <canvas id="terrain" role="img" aria-label="Layered oscillator waveforms"></canvas>
+        <div class="patch-info"><div><small id="type"></small><h2 id="patch"></h2></div><button id="prev" aria-label="Previous preset"><i data-icon="left"></i></button><button id="next" aria-label="Next preset"><i data-icon="right"></i></button></div>
+        <div id="readout"><span>01</span><span>16</span><span>32</span><span>48</span><span>64</span></div>
+      </div>
+      <div class="wave-tools"><div id="shapes"></div><label>Scan<input type="range" id="scan" min="0" max="100"><output id="amount"></output></label></div>
+    </section>
+    <section id="phase"><canvas id="orbit" role="img" aria-label="Phase portrait of the active oscillator"></canvas><label>Phase offset<input type="range" min="0" max="180" value="64" id="shift"><output id="degrees">64°</output></label></section>
+    <section id="tone">
+      <div class="response"><svg viewBox="0 0 280 72" preserveAspectRatio="none" aria-label="Low-pass filter response"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#ff804b" stop-opacity=".36"/><stop offset="1" stop-color="#ff804b" stop-opacity=".02"/></linearGradient></defs><path id="fill" fill="url(#fade)"/><path id="curve" stroke="#ff935e" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/><circle id="point" fill="#ffa472" stroke="#512b1e" stroke-width="3" r="5"/></svg><small>20</small><small>200</small><small>2k</small><small>20k</small></div>
+      <div id="dials"></div>
+    </section>
+    <section id="seq">
+      <div class="seq-tools"><span>Pattern</span><div id="patterns"></div><button id="dice" aria-label="Randomize pattern" title="Randomize pattern"><i data-icon="dice"></i><span>Randomize</span></button><button id="clear" title="Clear pattern" aria-label="Clear pattern"><i data-icon="clear"></i><span>Clear</span></button></div>
+      <div class="matrix"><div id="steps"></div></div>
+    </section>
+    <section id="master">
+      <div id="meters"><div class="scale"><span>−48</span><span>−24</span><span>−12</span><span>−6</span><span>0</span></div><div>L<i></i></div><div>R<i></i></div></div>
+      <div class="level"><div><button id="mute" aria-label="Mute output" aria-pressed="false"><i data-icon="volume"></i></button>Volume<output id="db"></output></div><input type="range" id="volume" min="-48" max="0" value="-8" aria-label="Volume in decibels"></div>
+    </section>
+  </div>
+</body>
+</html>

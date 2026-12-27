@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loom · Lab</title>
+  <link rel="stylesheet" href="loom.css">
+  <script defer src="plot.js"></script>
+  <script defer src="loom.js"></script>
+</head>
+<body>
+  <nav><a href="../index.html" target="_top"><svg viewBox="0 0 24 24"><path d="m11 5-7 7 7 7M4 12h16"/></svg>Lab</a><span>Harmonic plotter</span></nav>
+  <main>
+    <div id="rack">
+      <section id="instrument" aria-label="Loom harmonic plotter">
+        <header>
+          <h1><svg viewBox="-18 -18 36 36" aria-hidden="true"><ellipse rx="16" ry="6"/><ellipse rx="16" ry="6" transform="rotate(45)"/><ellipse rx="16" ry="6" transform="rotate(90)"/><ellipse rx="16" ry="6" transform="rotate(135)"/></svg>Loom</h1>
+          <button id="variant" aria-controls="menu" aria-haspopup="dialog" title="Variant history"><i></i><span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button id="expand" data-stable="guide" aria-pressed="false" aria-label="Expand control guide" aria-keyshortcuts="F1"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg><kbd>F1</kbd></button>
+          <button id="options" data-stable="options" aria-label="Variant menu" aria-controls="menu" aria-haspopup="dialog" aria-expanded="false" title="Fork and edit variants"><svg viewBox="0 0 24 24"><path stroke-width="3.5" d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button>
+        </header>
+        <div id="field">
+          <canvas id="plot" aria-label="Harmonic drawing. Drag to change twist and spread or use the controls below."></canvas>
+          <span id="state"></span><span id="pattern"></span>
+          <span class="drag"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>Drag to shape</span>
+          <svg class="trace" viewBox="0 0 72 20"><path id="signal"/></svg>
+        </div>
+        <div class="deck">
+          <button id="play" data-stable="transport" aria-keyshortcuts="Space"><svg viewBox="0 0 24 24"><path/></svg></button>
+          <label class="dial" style="--ink:var(--gold)"><input type="range" id="twist" value="42" aria-label="Twist"><i></i>Twist<output for="twist"></output></label>
+          <label class="dial" style="--ink:var(--rose)"><input type="range" id="spread" value="63" aria-label="Spread"><i></i>Spread<output for="spread"></output></label>
+          <label class="dial" style="--ink:var(--ice)"><input type="range" id="rate" min="1" value="32" aria-label="Rate"><i></i>Rate<output for="rate"></output></label>
+          <button id="save" aria-label="Save drawing as PNG" title="Save drawing as PNG"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
+        </div>
+      </section>
+      <footer>
+        <button id="hint" aria-haspopup="dialog" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M6 4v11a4 4 0 0 0 4 4h6m-10-8h6a5 5 0 0 0 5-5V4"/><circle cx="6" cy="4" r="2"/><circle cx="17" cy="4" r="2"/><circle cx="18" cy="19" r="2"/></svg><span>Right-click to fork</span></button>
+        <button id="guide">Control guide <kbd>F1</kbd></button>
+      </footer>
+    </div>
+    <aside id="notes" aria-label="Control guide" hidden>
+      <article>
+        <h2>Fork the pattern</h2><p>Make an editable copy. Change its petals, thread count or palette without touching the original.</p>
+        <button data-jump="fork"><kbd>1</kbd> Fork editor</button>
+      </article>
+      <article>
+        <h2>Play the surface</h2><p>Drag across for twist, up for spread. Use the dial arrow keys for fine steps. Rate sets the pulse.</p>
+        <button data-jump="play"><kbd>Space</kbd> Play / pause</button>
+      </article>
+      <article>
+        <h2>Audition a change</h2><p>Toggle Preview to compare. Check the name and thread budget, then switch to keep the pattern.</p>
+        <button data-jump="preview"><kbd>2</kbd> Preview &amp; check</button>
+      </article>
+      <article>
+        <h2>Retrace a fork</h2><p>Pick a version by its parent number. Roll back to the previous one without losing a fork.</p>
+        <button data-jump="history"><kbd>3</kbd> Variant history</button>
+      </article>
+    </aside>
+  </main>
+  <dialog id="menu" aria-labelledby="title">
+    <header>
+      <h2 id="title">Variants</h2><button id="fork">+ Fork</button><button id="close" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div class="sample">
+      <div class="split">
+        <canvas id="mini" width="204" height="140" aria-label="Selected pattern"></canvas>
+        <canvas id="reference" width="204" height="140" hidden aria-label="Active pattern on left"></canvas>
+      </div>
+      <div><input id="name" aria-label="Variant name" autocomplete="off" maxlength="22"><div id="source"></div></div>
+    </div>
+    <fieldset id="recipe">
+      <label>Petals<input type="range" id="petals" aria-label="Petals" min="3" max="12"><output for="petals"></output></label>
+      <label>Threads<input type="range" id="threads" aria-label="Threads" min="12" max="96" step="2"><output for="threads"></output></label>
+      <div>Palette<div id="swatches"></div></div>
+    </fieldset>
+    <div class="actions"><button id="preview" aria-pressed="false">Preview</button><button id="check">Check</button><button id="switch">Switch</button></div>
+    <div id="result" role="status"></div>
+    <div class="recall"><h3>History</h3><button id="rollback"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Roll back</button></div>
+    <div id="history"></div>
+    <small>Local session · Reload to reset</small>
+  </dialog>
+</body>
+</html>
