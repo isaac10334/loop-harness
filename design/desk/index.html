@@ -5,13 +5,19 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Loop Harness · Orbit Studio</title>
     <link rel="stylesheet" href="desk.css" />
+    <link rel="stylesheet" href="night.css" />
   </head>
   <body>
     <header></header>
     <div id="desk">
       <nav></nav>
-      <main></main>
-      <aside></aside>
+      <div id="bench">
+        <div id="surface">
+          <main></main>
+          <aside></aside>
+        </div>
+        <section id="dock"></section>
+      </div>
     </div>
     <footer></footer>
     <dialog></dialog>
@@ -20,6 +26,8 @@
     <script src="desk.js"></script>
     <script src="plugins/image.js"></script>
     <script src="plugins/character.js"></script>
+    <script src="bench.js"></script>
+    <script src="surfaces.js"></script>
     <script>
       render();
     </script>

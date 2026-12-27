@@ -2,7 +2,14 @@
 
 Open [index.html](index.html) directly in a modern browser. Refresh to reset. To share a self-contained copy, run `node design/desk/pack.mjs Orbit.html` from the repository root with a new output filename. No dependencies, server, accounts or remote calls.
 
-## Walkthrough / acceptance checks
+## Workbench walkthrough
+
+- Expand `src → scenes`, open a file, edit it and jump through its outline. Use Git to stage or unstage changes. Tasks and Run open a simulated terminal. The editor buffers, staging and test results are in memory only; nothing touches a checkout or executes a command.
+- In Explorer → Wiring, change Project files to Cloud snapshot. Use Show in asset browser to focus its provider, then Back to see the source-only tree. Git and Tasks have separate wiring. Try disconnecting a section, or setting Creative tools to Enabled forks after pinning a fork.
+- Close the drawer, then reveal a provider again. Click a provider card to inspect its wiring or edit a creative recipe. Select Images or Characters and filter the strip to preview an asset beside the editor.
+- `bench.js` owns the tree, feed selections and tab navigation; `surfaces.js` owns the editor, terminal and bottom drawer. `night.css` supplies dark workbench styling. The tree recurses over sample paths; this is a density study, not a performance test of large repositories.
+
+## Creative workspace checks
 
 1. In Art direction, disconnect Loop Cloud. Nine items become six. Open Characters: it still has both people. Reconnect the cloud in Art direction and check Events. Pause sync to see the local state reflected in the footer.
 2. Enable `star(asset)` in Hooks. Create an image, choose a scene and add it. The same asset now appears in Environments and Starred. The prompt changes the seed, not the semantics. Create a character with a different silhouette and palette; select it to download a PNG.

@@ -72,6 +72,7 @@ function log(v, msg) {
   v.events.unshift(msg);
 }
 function go(i) {
+  editing = false;
   page = i;
   selected = null;
   query = "";
@@ -84,17 +85,11 @@ function toggle(which) {
   document.body.classList.toggle(which + "Open");
   document.body.classList.remove(which === "nav" ? "inspectOpen" : "navOpen");
 }
-function render() {
-  $("header").innerHTML =
-    `${btn("", "menu", "toggle('nav')", "mobile", "Navigation")}<div class="brand"><img src="assets/loop.svg" alt="">Loop Harness</div><div class="crumb">Orbit Studio ${icon("right")} <strong>${folders[page]}</strong></div><div class="space"></div><label class="searchbar">${icon("search")}<input type="search" placeholder="Search this view" aria-label="Search this view" value="${esc(query)}" oninput="query=this.value;gallery()"><kbd>/</kbd></label>${btn("", "panel", "toggle('inspect')", "", "Toggle inspector")}`;
-  $("nav").innerHTML =
-    `<div class="project"><b>O</b><div>Orbit Studio<small>Creative workspace</small></div></div><h4>Workspace</h4>${btn("Starred", "star", "go(3)", page === 3 ? "active" : "")}${btn("Art direction", "stack", "go(0)", !page ? "active" : "")}<div class="nested">${join([1, 2], (i) => btn(folders[i], "folder", `go(${i})`, page === i ? "active" : ""))}</div><h4>Creative tools</h4>${join(contributions, (p, i) => (p.enabled ? btn(esc(binding(p).title), p.icon, `openTool(${i})`, "plugin") : "")) || "<small>All tools disabled</small>"}<h4>Development</h4>${btn("Providers", "box", "providers()")}${btn("Provider IDE", "code", "studio(0)")}<div class="space"></div><div class="user"><b>OS</b>Orbit Studio <small>Local</small></div>`;
+function renderGallery() {
   $("main").innerHTML =
     `<section class="toolbar"><h1>${folders[page]}</h1><div class="space"></div>${active().length ? btn("Create", "plus", "create()", "primary") : ""}</section><section class="toolbar sub"><span id="count"></span><div class="space"></div>${btn(alpha ? "Name" : "Recent", "sort", "alpha=!alpha;render()", "", "Change sort order")}<div class="switch">${btn("", "grid", "list=false;render()", list ? "" : "chosen", "Grid")}${btn("", "list", "list=true;render()", list ? "chosen" : "", "List")}</div></section><div id="gallery"></div>`;
   gallery();
   inspect();
-  $("footer").innerHTML =
-    `<em></em> ${view().sync ? "Synced" : "Sync paused"} <span>·</span> Loop Cloud <div class="space"></div>${icon("box")} ${active().length} active providers <span>·</span> Offline prototype`;
 }
 const cache = new WeakMap();
 function gallery() {
@@ -284,6 +279,6 @@ document.addEventListener("keydown", (e) => {
     e.target.tagName !== "TEXTAREA"
   ) {
     e.preventDefault();
-    $(".searchbar input").focus();
+    $(".searchbar input")?.focus();
   }
 });

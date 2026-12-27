@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 const html = read("index.html")
   .replace(
-    /<link rel="stylesheet" href="([^"]+)"\s*\/?>/,
+    /<link rel="stylesheet" href="([^"]+)"\s*\/?>/g,
     (_, name) => `<style>${read(name)}</style>`,
   )
   .replace(
