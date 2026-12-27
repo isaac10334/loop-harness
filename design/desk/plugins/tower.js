@@ -20,6 +20,7 @@ function towerTab() {
 function towerSurface() {
   $("main").innerHTML =
     `<div class="toolbar gamebar">${icon("box")}Lakeshore <small>World IR study</small><div class="space"></div>${btn(playing ? "Stop" : "Play", "play", "playTower()", playing ? "active" : "run")}${glyph("float", "detachGame()", "Play in second window")}${glyph("wire", "forkObject(6)", "Fork terrain generator")}</div><div class="viewport"><canvas id="world" width="900" height="600" tabindex="0" aria-label="Wizard Tower playable scene"></canvas><div id="objective"></div></div><div class="toolbar terrain"><strong>PCG</strong><label>Seed <input aria-label="Seed" type="number" min="1" max="999" id="seed" value="${property(6)}" onchange="seedDraft(+this.value)"></label>${glyph("sync", "seedDraft(1+Math.floor(Math.random()*999))", "Regenerate terrain")}<label>Water<input type="range" min="0" max="6" value="${water}" oninput="water=+this.value;drawTower()"></label><label>Pines<input type="range" min="0" max="100" value="${forest}" oninput="forest=+this.value;drawTower()"></label></div>`;
+  mountFeedback();
   $("#world").onkeydown = moveTower;
   drawTower();
   if (playing) $("#world").focus();
@@ -93,6 +94,7 @@ function drawTower() {
   if (!canvas && (!popout || popout.closed)) return;
   const c = (canvas || popout.document.querySelector("canvas")).getContext(
     "2d",
+    { willReadFrequently: true },
   );
   let seed = property(6);
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -209,7 +211,7 @@ function drawTower() {
         rect("#fff0bb", x - 5, y + 18, 10, 10);
       }
       if (bridge) {
-        cube(x, y, 0, 24, 21, (a + b) % 2 === 0 ? stone : wall);
+        cube(x, y, 0, 24, 21, paving(a, b, (a + b) % 2 === 0 ? stone : wall));
         if (a !== 0 && b % 3 === 0) {
           cube(x, y - 20, 0, 9, 26, stone);
           cube(x, y - 30, 0, 7, 9, ["#fff9b7", "#ffba61", "#ff914b"]);
@@ -238,6 +240,7 @@ function drawTower() {
         ? "E · Break the blue seal"
         : "WASD / arrows · Reach the seal · " + step + " steps";
   if (canvas) {
+    checkDirectionBase();
     $("#objective").textContent = msg;
     $("#seed").value = property(6);
   }

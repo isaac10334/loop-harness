@@ -72,7 +72,7 @@ const face = (i) =>
     ? '<b class="face me">Y</b>'
     : `<img class="face" src="${faces[i]}" alt="">`;
 function workspaceBar() {
-  return `<button class="workspace" onclick="engine()" aria-label="Workspace engine">${icon("cloud")}Orbit Studio ${icon("down")}</button><button class="location" onclick="engine()">${icon(localView ? "local" : "cloud")}${localView ? "Local view" : "Cloud workspace"} · g${generation}</button>`;
+  return `<button class="workspace" onclick="engine()" aria-label="Workspace engine">${icon("cloud")}Orbit Studio ${icon("down")}</button><button class="location" onclick="engine()">${icon(localView ? "local" : "cloud")}${localView ? "Local view" : "Cloud view"} · g${generation}</button>`;
 }
 function engine() {
   side = 1;
@@ -87,7 +87,7 @@ function enginePanel() {
   return `<div class="engine"><h4>Loop Kit workspace</h4><strong>Orbit Studio</strong><small>Cloud authority · generation ${generation}</small><select aria-label="Active projection" onchange="localView=this.value==='local';feeds[0].choice=localView?0:1;render()"><option value="local" ${localView ? "selected" : ""}>Local view · this device</option><option value="cloud" ${!localView ? "selected" : ""}>Cloud workspace</option></select><small>${localView ? "Working projection · no inherited grants" : "Source roots · pinned cloud selection"}</small><hr>${line("Object variants", "fork", "openRail('Variants')")}${line("Workspace agents", "talk", "openRail('Agents')")}<hr><h4>Bidirectional sync</h4><select aria-label="Sync provider" onchange="gitMode=+this.value;sidebar()">${join(["Disconnected", "Git ↔ local repository", "GitHub ↔ orbit/studio"], (t, i) => `<option value="${i}" ${gitMode === i ? "selected" : ""}>${t}</option>`)}</select>${gitMode ? `<small>feature/scenes · simulated</small>${feedBody(3)}` : ""}<hr><h4>Cross-workspace access</h4><small>Allow read-only references to Atlas Library</small>${join(people, ([name], i) => `<label>${face(i)} ${name}<input aria-label="Allow ${name} to read Atlas" type="checkbox" ${grants[i] ? "checked" : ""} onchange="grants[${i}]=this.checked;renderRail()"></label>`)}</div>`;
 }
 function railTools() {
-  return `${glyph("talk", "openRail('Agents')", "Agent room")}${glyph("fork", "openRail('Variants')", "Object variants")}${glyph("layers", "openRail('Layers')", "Panel inspector")}${glyph("edit", "editMode()", customizing ? "Exit edit mode" : "Edit Harness")}`;
+  return `${glyph("list", "openRail('Plan')", "Plan & review")}${glyph("talk", "openRail('Agents')", "Agent room")}${glyph("fork", "openRail('Variants')", "Object variants")}${glyph("layers", "openRail('Layers')", "Panel inspector")}${glyph("edit", "editMode()", customizing ? "Exit edit mode" : "Edit Harness")}`;
 }
 function inspector() {
   if (towerOpen) return inspectLayer(6);
@@ -106,8 +106,9 @@ function renderRail() {
   el.hidden = !rail;
   document.body.classList.toggle("withRail", !!rail);
   if (!rail) return;
-  el.innerHTML = `<div class="strip">${join(["Agents", "Variants", "Layers"], (s, i) => btn(s, ["talk", "fork", "layers"][i], `openRail('${s}')`, s === rail ? "here" : ""))}<div class="space"></div>${glyph("close", "openRail('')", "Close side panel")}</div><div id="railBody"></div>`;
-  if (rail === "Agents") chat();
+  el.innerHTML = `<div class="strip">${join(["Plan", "Agents", "Variants", "Layers"], (s, i) => btn(s, ["list", "talk", "fork", "layers"][i], `openRail('${s}')`, s === rail ? "here" : ""))}<div class="space"></div>${glyph("close", "openRail('')", "Close side panel")}</div><div id="railBody"></div>`;
+  if (rail === "Plan") directionPanel();
+  else if (rail === "Agents") chat();
   else if (rail === "Layers") layers();
   else variants();
 }

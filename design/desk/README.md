@@ -2,6 +2,12 @@
 
 Open [index.html](index.html) directly in a modern browser. Refresh to reset. To share a self-contained copy, run `node design/desk/pack.mjs Orbit.html` from the repository root with a new output filename. No dependencies, server, accounts or remote calls.
 
+## Direction and review
+
+- Edit the goal or click the speech pin on the causeway. Use its crosshair to move it, write a short observation and draft a plan. This local scenario uses fixed planning templates; drafting again resets the four proposed tasks.
+- Expand a proposal to edit its instruction, inspect estimated reads, changes and creations, and set a local earliest start. Use arrows to reorder parallel proposals. Simulate verification of all three to release the comparison. No real prompts are sent or scheduled.
+- Switch between Original, Amber and Glacier in the same scene. Record a preference or neither. The simulation restores the original, leaves the goal open and keeps the reason for the next draft. Changing water or seed invalidates a comparison. See [vision](../../VISION.md) and [interaction spec](../../specs/harness.md).
+
 ## Studio walkthrough
 
 - Select Wizard Tower → Play. Move with WASD or the arrow keys and press E at the seal. The pop-out mirrors the same scene. Change water, pines or the seed. This is a tiny original browser study of the lakeshore interaction, not the native engine or a production World IR editor.

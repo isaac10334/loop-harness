@@ -180,6 +180,7 @@ function feedBody(id) {
       );
     case 4:
       return (
+        line("Plan & review", "fork", "openRail('Plan')") +
         line("Session guide", "list", "workSlice()") +
         ["build", "test", "status"]
           .map((task) => line(task, "play", `runFixture('${task}')`))

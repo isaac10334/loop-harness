@@ -1,0 +1,265 @@
+#rail .strip button:not(.glyph) {
+  padding-inline: 6px;
+  gap: 4px;
+}
+#rail .strip .icon {
+  width: 13px;
+}
+.viewport {
+  container-type: size;
+}
+#lens {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100cqw, 150cqh);
+  height: min(100cqh, 66.6667cqw);
+  pointer-events: none;
+}
+#lens > * {
+  pointer-events: auto;
+  position: absolute;
+}
+#lens .pin {
+  top: var(--py);
+  left: var(--px);
+  transform: translate(-50%, -100%);
+  background: #7654ee;
+  border: 2px solid white;
+  box-shadow: 0 3px 12px #21174388;
+  color: white;
+  border-radius: 16px 16px 16px 2px;
+  padding: 7px;
+}
+.placing canvas {
+  cursor: crosshair;
+}
+#lens .place,
+.switchLens {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: #151824f5;
+  box-shadow: 0 3px 16px #15162660;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.switchLens button {
+  font-size: 11px;
+}
+.switchLens .active {
+  background: #6653b6;
+  color: white;
+}
+.localNote {
+  width: min(264px, 94%);
+  left: clamp(3%, var(--px), max(3%, 97% - 264px));
+  top: clamp(2%, calc(var(--py) - 198px), max(2%, 98% - 176px));
+  max-height: 95%;
+  overflow: auto;
+  background: #1b1e28;
+  border: 1px solid #63528e;
+  padding: 10px;
+  border-radius: 11px;
+  box-shadow: 0 8px 32px #12132266;
+  animation: openNote 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: bottom left;
+}
+@keyframes openNote {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+}
+.localNote textarea,
+#planBody textarea {
+  font:
+    13px/1.4 "Segoe UI",
+    sans-serif;
+  resize: vertical;
+  height: 67px;
+  margin: 6px 0;
+}
+.localNote .primary,
+#planBody .primary {
+  padding: 6px 10px;
+}
+#planBody {
+  padding: 13px;
+}
+#planBody #intent {
+  background: transparent;
+  font-weight: 550;
+  font-size: 16px;
+  line-height: 21px;
+  resize: none;
+  padding: 3px 1px;
+  border: 1px solid transparent;
+  height: 53px;
+  margin: 4px 0;
+}
+#planBody #intent:hover,
+#planBody #intent:focus {
+  border-color: #4e4a69;
+  background: #1e212c;
+}
+.quote {
+  background: #242336;
+  color: #d7cdfd;
+  text-align: left;
+  align-items: start;
+  padding: 10px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.quote small {
+  font-size: 10px;
+}
+.quote span {
+  flex: 1;
+}
+.planActions {
+  margin-top: 9px;
+  justify-content: space-between;
+}
+.jobs {
+  border-left: 1px solid #524975;
+  margin: 10px 0 0 6px;
+  padding-left: 10px;
+}
+.job {
+  border: 1px solid #303440;
+  margin-bottom: 5px;
+  border-radius: 7px;
+  background: #1b1e27;
+  position: relative;
+}
+.jobs .job:before {
+  position: absolute;
+  content: "";
+  left: -12px;
+  top: 23px;
+  width: 11px;
+  border-top: 1px solid #645496;
+}
+.jobOpen {
+  text-align: left;
+  flex: 1;
+  padding: 8px;
+  gap: 8px;
+}
+.jobOpen b {
+  font: 11px Consolas;
+  color: #9188b6;
+}
+.jobOpen .face {
+  width: 24px;
+  height: 24px;
+}
+.ready .jobOpen small {
+  color: #7bcfb6;
+}
+.jobOpen small {
+  font-size: 10.5px;
+}
+.priority {
+  display: flex;
+  flex-direction: column;
+  padding-right: 3px;
+}
+.priority button.glyph {
+  padding: 2px 6px;
+}
+.priority .icon {
+  width: 13px;
+  height: 14px;
+}
+.jobDetail {
+  padding: 7px 10px 10px;
+  border-top: 1px solid var(--line);
+}
+#planBody .jobDetail textarea {
+  height: 103px;
+  font-size: 12px;
+}
+.jobDetail dl {
+  grid-template-columns: auto 1fr;
+  gap: 3px;
+  font-size: 11px;
+}
+.jobDetail label {
+  display: block;
+  margin: 9px 0 3px;
+  color: #a8aec0;
+  font-size: 11px;
+}
+.jobDetail input {
+  width: 100%;
+  padding: 5px;
+  margin-top: 4px;
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.joinLine {
+  border-left: 1px solid #524975;
+  margin: -5px 0 0 6px;
+  padding: 5px 12px;
+  font: 11px Consolas;
+  color: #b19bff;
+}
+.review {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.choices {
+  display: flex;
+  margin: 9px 0 5px;
+  gap: 3px;
+}
+.choices button {
+  flex: 1;
+  justify-content: center;
+  padding: 8px 1px;
+  white-space: nowrap;
+  font-size: 11px;
+  border: 1px solid #373849;
+}
+.choices button.active {
+  border-color: #9584ec;
+}
+.choices button:nth-child(2) {
+  color: #ffcb84;
+}
+.choices button:nth-child(3) {
+  color: #77e8e5;
+}
+.warn {
+  color: #fcbb76;
+}
+.record {
+  overflow-wrap: anywhere;
+}
+.record b {
+  color: #b49aff;
+}
+@media (max-width: 1170px) {
+  #rail .strip button:not(.glyph) {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+  #rail .strip button:not(.glyph) svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .localNote,
+  #railBody > .pad,
+  #branches {
+    animation: none;
+  }
+}
