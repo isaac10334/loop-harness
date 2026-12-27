@@ -20,18 +20,25 @@ function towerTab() {
 function towerSurface() {
   $("main").innerHTML =
     `<div class="toolbar gamebar">${icon("box")}Lakeshore <small>World IR study</small><div class="space"></div>${btn("Compare", "fork", "comparePaths()")}${btn(playing ? "Stop" : "Play", "play", "playTower()", playing ? "active" : "run")}${glyph("float", "detachGame()", "Play in second window")}${glyph("wire", "forkObject(6)", "Fork terrain generator")}</div><div class="viewport"><canvas id="world" width="900" height="600" tabindex="0" aria-label="Wizard Tower playable scene"></canvas><div id="objective"></div></div><div class="toolbar terrain"><strong>PCG</strong><label>Seed <input aria-label="Seed" type="number" min="1" max="999" id="seed" value="${property(6)}" onchange="seedDraft(+this.value)"></label>${glyph("sync", "seedDraft(1+Math.floor(Math.random()*999))", "Regenerate terrain")}<label>Water<input type="range" min="0" max="6" value="${water}" oninput="water=+this.value;drawTower()"></label><label>Pines<input type="range" min="0" max="100" value="${forest}" oninput="forest=+this.value;drawTower()"></label></div>`;
+  // Small screens start on the scene rather than behind an overlay rail.
+  $(".viewport").insertAdjacentHTML("beforebegin", `
+    <button class="pocketGoal" onclick="openRail('Plan')">
+      <span><small>Plan & review</small><strong></strong></span>${icon("right")}
+    </button>`);
+  if (playing) {
+    $(".viewport").insertAdjacentHTML("afterend", `
+      <div class="stepPad" role="group" aria-label="Move on the causeway">
+        ${btn("", "right", "takeStep('a')", "left", "Move left")}
+        ${btn("", "down", "takeStep('s')", "", "Step back")}
+        ${btn("", "up", "takeStep('w')", "", "Step forward")}
+        ${btn("", "right", "takeStep('d')", "", "Move right")}
+        ${btn("Seal", "bolt", "takeStep('e')", "seal", "Open seal")}
+      </div>`);
+  }
   mountFeedback();
   $("#world").onkeydown = moveTower;
   drawTower();
   if (playing) $("#world").focus();
-}
-function comparePaths() {
-  const frame = lakeFrame();
-  modal(`Path study · seed ${frame.seed}`, '<p>Drag the split or use arrow keys. This snapshot leaves the game unchanged.</p>');
-  const lens = document.createElement('path-lens');
-  lens.frame = frame;
-  dialog.querySelector('p').before(lens);
-  lens.querySelector('input').focus();
 }
 function seedDraft(v) {
   if (!Number.isInteger(v) || v < 1 || v > 999) {
@@ -71,7 +78,10 @@ function moveTower(e) {
   )
     return;
   e.preventDefault();
-  const k = e.key.toLowerCase();
+  takeStep(e.key.toLowerCase());
+}
+function takeStep(k) {
+  if (!playing) return;
   if (k === "w" || k === "arrowup") step = Math.max(0, step - 1);
   if (k === "s" || k === "arrowdown") step = Math.min(10, step + 1);
   if (k === "a" || k === "arrowleft") lane = Math.max(-1, lane - 1);
@@ -122,7 +132,12 @@ function drawTower() {
         : "WASD / arrows · Reach the seal · " + step + " steps";
   if (canvas) {
     checkDirectionBase();
-    $("#objective").textContent = msg;
+    $(".pocketGoal strong").textContent = intent;
+    const seal = $(".stepPad .seal");
+    if (seal) seal.disabled = step !== 0 || unsealed;
+    $("#objective").textContent = playing && !unsealed && innerWidth <= 670
+      ? (step ? `Reach the seal · ${remaining(step)}` : "Tap Seal to open the door")
+      : msg;
     $("#seed").value = property(6);
   }
   if (popout && !popout.closed) {

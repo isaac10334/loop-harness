@@ -326,6 +326,66 @@ button:disabled {
   color: #fff;
   pointer-events: none;
 }
+.pocketGoal,
+.stepPad {
+  display: none;
+}
+@media (max-width: 670px) and (min-height: 690px) {
+  .pocketGoal {
+    display: flex;
+    flex: none;
+    padding: 10px 14px 14px;
+    text-align: left;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: #e4e0ff;
+    white-space: normal;
+    line-height: 1.35;
+    background: var(--base);
+  }
+  .pocketGoal small {
+    display: block;
+    color: var(--accent);
+    margin-bottom: 3px;
+  }
+  .pocketGoal strong {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 670px), (pointer: coarse) {
+  .stepPad {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .stepPad button {
+    background: var(--lift);
+    border: 1px solid #393d4c;
+    justify-content: center;
+    min-width: 44px;
+    height: 40px;
+    touch-action: manipulation;
+  }
+  .stepPad button:active {
+    background: #483d7d;
+  }
+  .stepPad .left svg {
+    transform: rotate(180deg);
+  }
+  .stepPad .seal {
+    color: #ffdc9b;
+  }
+  .stepPad button:disabled {
+    opacity: .55;
+  }
+}
 .gamebar,
 .terrain {
   padding: 6px 10px;
@@ -407,6 +467,12 @@ button:disabled {
     padding-right: 10px;
   }
 }
+@media (max-width: 360px) {
+  .toolbar.gamebar {
+    gap: 2px;
+    padding-inline: 6px;
+  }
+}
 @media (max-width: 670px) {
   header {
     gap: 1px;
@@ -450,11 +516,6 @@ button:disabled {
     left: 5%;
   }
 }
-dialog:has(path-lens) {
-  width: min(94vw, 850px, 108dvh);
-  padding: 14px;
-}
-dialog:has(path-lens) p { margin: 10px 0 0; color: var(--muted) }
 #floater.slice {
   width: min(385px, 94vw);
   max-height: 78vh;

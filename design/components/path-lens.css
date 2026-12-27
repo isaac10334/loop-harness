@@ -1,5 +1,6 @@
 path-lens {
   display: block;
+  container-type: inline-size;
   --tint: #ffca78;
   font:
     13px "Segoe UI",
@@ -80,7 +81,7 @@ path-lens .proof input {
   cursor: ew-resize;
   touch-action: pan-y;
 }
-path-lens input::-webkit-slider-thumb {
+path-lens .proof input::-webkit-slider-thumb {
   appearance: none;
   width: 24px;
   height: 24px;
@@ -109,7 +110,7 @@ path-lens .providers button {
   color: inherit;
   border-radius: 4px;
 }
-path-lens .providers button::before {
+path-lens .providers button:not(.detail)::before {
   content: "";
   width: 9px;
   height: 9px;
@@ -118,7 +119,7 @@ path-lens .providers button::before {
     inset 3px 0 #886383,
     inset -3px 0 #886383;
 }
-path-lens .providers button + button::before {
+path-lens .providers button + button:not(.detail)::before {
   background: #474b78;
   box-shadow:
     inset 3px 0 #72edeb,
@@ -136,7 +137,34 @@ path-lens .providers button:focus-visible,
   outline: 2px solid white;
   outline-offset: -3px;
 }
-path-lens output {
-  margin-inline: auto 4px;
+path-lens .providers output {
+  margin-inline: auto 8px;
   color: #c6cddd;
+}
+path-lens .detail[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+path-lens[zoomed] .detail path:last-child {
+  display: none;
+}
+/* A fixed crop keeps the whole causeway in view. The split stays in screen space. */
+path-lens[zoomed] .proof canvas {
+  transform: scale(2);
+  transform-origin: 22% 80%;
+}
+path-lens[zoomed] canvas + canvas {
+  clip-path: inset(0 0 0 calc(11% + var(--split) / 2));
+}
+@container (max-width: 380px) {
+  path-lens .providers output {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  path-lens .providers .detail {
+    margin-left: auto;
+  }
 }

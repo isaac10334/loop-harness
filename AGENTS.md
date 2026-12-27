@@ -12,10 +12,10 @@ Start with [README.md](README.md) for what runs, [VISION.md](VISION.md) for the 
 | `design/` | [Offline prototype](design/index.html) and [guide](design/README.md). Open directly in a browser; fixtures reset on reload. Not connected to the service. |
 | `design/src/`, `design/styles/` | Desk shell, panel interactions, variants, planning and ordered CSS. `design/index.html` declares load order. |
 | `design/landing/`, `design/playground/` | Interactive introduction and isolated component bench; open either `index.html` directly. |
-| `design/components/` | Shared controls and offline UI SDK behavior. See the design guide for provenance. |
+| `design/components/` | Path lens, route playback and offline UI SDK behavior. The desk connects snapshots to Plan in `design/src/replay.js`. See the design guide for provenance. |
 | `design/plugins/` | Trusted demo tools and widgets, not a sandbox or proof of Wasm execution. |
 | `design/assets/` | Shared artwork, icon paths, mark and editable print recipes. |
-| `design/tools/` | `pack.mjs` builds the standalone desk; `check.mjs` compares packaged and editable views offline. |
+| `design/tools/` | `pack.mjs` builds all three standalone pages; `check.mjs` compares packaged and editable views offline. |
 | `design/exports/`, `local/`, `target/` | Ignored local exports/history, service data and build artifacts respectively. Never use them as source. |
 
 ## Design sessions
