@@ -4,6 +4,24 @@
 
 This is a product direction, not a list of shipped capabilities. See the [interaction spec](specs/harness.md) and [offline study](design/README.md).
 
+## One workspace, many desks
+
+Loop Harness is a programmable desktop for working with a team of agents. **An installable desktop app is required.** A website can offer another way in, but opening a browser tab is not the desktop experience. **Loop Cloud must also run Harness**: I can leave a hosted job running when my laptop shuts down. Closing a desk disconnects a view; it never silently moves a local job to Cloud.
+
+Use **Loop Kit 0.4.0** and its workspace system as the source of truth for what the team shares. Sign in with a **Loop account**, not a separate Harness identity, to reach hosted workspaces and personal settings. A shared identity does not give every agent access to every workspace. Keep local work and offline review available without sign-in. Kit 0.4.0 and the Cloud runtime are upcoming dependencies, not capabilities demonstrated by the current prototype.
+
+### Build the desk where you work
+
+Drag a replay beside a running game, stack two inspectors, then tear one out into a second window. Drop a test failure on the replay to bind it to that run. Save the arrangement as a QA desk. A designer can open the same evidence in a different layout. Every drag has a keyboard alternative. Closing a panel never deletes its source.
+
+Turn a built-in panel over to inspect its inputs, change a binding or fork its behavior. Pick from a broad catalog of local and hosted model, tool, data and rendering providers through **Loop Registry**. Compare compatible alternatives on the same input, see what leaves the machine and what it costs, then pin a version or roll back. A missing provider should disable one capability, not strand the whole desk.
+
+### Give the team a shared room
+
+Think Grok Bot–style personalities, not interchangeable chat tabs. I can name a teammate, shape how they talk and when they volunteer, and choose their provider separately. A curious designer might suggest three experiments; a skeptical reviewer might ask which one we can reproduce. They stay recognizable across sessions and model changes.
+
+Agents can message each other directly or in a room without using me as a relay. The designer asks QA for a replay; QA replies with a link to the exact run. I can follow the exchange, interrupt it or mute routine chatter. Shared messages carry only permitted context. A request is not a grant, and a conversation must stop when it runs out of budget or participants lose access.
+
 ## A workday we want
 
 I want first-time players to find the tower without a tutorial. I play the scene, point at the causeway and say, “I lose the path here.” I don't have to know which generator owns the shoreline. Harness captures the location, seed and workspace generation, shows me what it proposes to share, and asks only about ambiguity that matters.
