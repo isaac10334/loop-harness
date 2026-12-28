@@ -27,6 +27,16 @@ Start with [README.md](README.md) for what runs, [VISION.md](VISION.md) for the 
 - For parallel design work, assign non-overlapping paths. One integrator owns entry points, shared tokens and packaging. Keep framework trials isolated from the service client and the no-build desk. No new production dependency or runtime decision is implied by a prototype.
 - For desk changes, run `node design/tools/check.mjs` after installing the existing UI dependencies as documented. Exercise the changed interaction, keyboard navigation, narrow widths and reduced motion separately. Use public-safe sample data and distinguish simulated behavior from live tests.
 
+## Planning
+
+[TASKS.tsv](TASKS.tsv) is the sole authoritative LH plan. Read and edit relevant rows directly; no Taskboard tools, plugin or server are needed. Prefer GridCraft interactively; ordinary TSV tools and scripts work independently. Filter rather than split the sheet. Git history tracks changes. Recheck the file before saving, reconcile concurrent edits, preserve unrelated rows and columns, and verify the parsed diff.
+
+- Allocate `LH-` plus the maximum numeric suffix + 1. Never renumber or reuse IDs. Keep numeric order, UTF-8 tabs and one physical line per task. Use ⏎ for embedded breaks, no literal tabs in cells, double quotes per CSV rules and prefix formula-like text (`=`, `+`, `-`, `@`) with an apostrophe.
+- Maintain scope, non-goals, Acceptance, Priority, Labels and BlockedBy IDs. Record parent/related links and unresolved decisions in Notes. File cross-project gaps in the owning project's spreadsheet when authorized; link only public-safe context here.
+- Check dependencies and ownership first. Update Owner and Status together (backlog, todo, in_progress, blocked, in_review, done, canceled); clear inactive owners. Keep dates current, including Updated (UTC). Document blockers and next actions in Notes. Before review, record verification evidence and limits in Notes, set Verified and maintain PR, Branch, Base, Commit and StackedOn. Require acceptance checks and human approval before done.
+
+## Engineering
+
 Keep the repository public-safe. Do not commit provider payloads, private paths, credentials, databases or personal run history. Use disposable workspace fixtures. Never run an agent against the checkout serving that same agent.
 
 Use Loop Kit public APIs, not sibling source imports. Prefer Rust for the service and Loop UI for the work surface. A trusted adapter is not a guest permission. Keep provider-specific types out of the shared protocol. Test denial, cancellation, restart and disposal alongside successful effects.
