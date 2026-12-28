@@ -10,9 +10,9 @@ const [port, model] = process.argv.slice(2);
 if (!/^\d+$/.test(port) || !model) throw Error("Pass a trusted local Ollama port and installed model name");
 const db = join(await mkdtemp(join(tmpdir(), "loop-smoke-")), "chat.sqlite");
 const binary = resolve(process.env.CARGO_TARGET_DIR ?? "target", "debug", process.platform === "win32" ? "loop-harness.exe" : "loop-harness");
-const env = { ...process.env, LH_BACKEND: "ollama", LH_OLLAMA_PORT: port, LH_MODEL: model };
-delete env.LH_LOOP;
-delete env.LH_WORKSPACE;
+// This manual smoke selects its own recipient, never an ambient credential.
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^LH_/i.test(key)));
+Object.assign(env, { LH_BACKEND: "ollama", LH_OLLAMA_PORT: port, LH_MODEL: model });
 const child = spawn(binary, ["--db", db], { env, stdio: ["ignore", "pipe", "inherit"] });
 const exited = once(child, "exit");
 try {

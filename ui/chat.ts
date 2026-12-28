@@ -1,12 +1,14 @@
 import { h, type UiEvent, type UiNode } from "@loop-kit/ui";
 import { surface } from "./surface";
 import { diagnostics } from "./diagnostics";
+import { brief, type Brief } from "./brief";
 
-type Turn = { id: number; prompt: string; reply: string; status: string };
+type Usage = { input: number; output: number; cached: number | null };
+type Turn = { id: number; prompt: string; reply: string; status: string; usage: Usage | null };
 const second = location.search === "?room=2";
 const api = second ? "/chat?room=2" : "/chat";
-type Page = { model: string | null; root: string | null; turns: Turn[]; older: boolean; draft: string; revision: number; active: number | null };
-type Action = { kind: "inspect"; root: string } | { kind: "send" | "draft"; text: string } | { kind: "stop"; turn: number };
+type Page = { model: string | null; root: string | null; brief: Brief; turns: Turn[]; older: boolean; draft: string; revision: number; active: number | null };
+type Action = { kind: "brief"; brief: Brief } | { kind: "inspect"; root: string } | { kind: "send" | "draft"; text: string } | { kind: "stop"; turn: number };
 const byId = (key: string) => document.getElementById(key)!;
 const draft = byId("draft") as HTMLTextAreaElement;
 const transcript = byId("history");
@@ -28,6 +30,34 @@ let refresh = false;
 let debounce: number | undefined;
 let timer: number | undefined;
 
+const compact = matchMedia("(max-width: 820px)");
+let folded = compact.matches;
+const panel = byId("brief-panel");
+const toggle = byId("toggle-brief");
+const editor = brief(value => {
+  intent = { kind: "brief", brief: value };
+  render();
+  void pump();
+}, render);
+compact.addEventListener("change", () => { folded = compact.matches; render(); }, { signal });
+toggle.addEventListener("click", () => void view.emit(toggle.id), { signal });
+panel.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !event.isComposing) { folded = true; render(); toggle.focus(); }
+}, { signal });
+
+function decision(page: Page) {
+  if (failed) return "Contact lost. Copy unconfirmed edits before reopening.";
+  if (editor.dirty()) return "Save or discard the brief before sending.";
+  if (page.active) return "Reply in progress. Stop keeps the partial text.";
+  if (cursors.length) return "Jump to latest to review the current result.";
+  switch (page.turns.at(-1)?.status) {
+    case "interrupted": return "Review the partial result. Nothing was retried.";
+    case "cancelled": return "Stopped. Review the partial result before continuing.";
+    case "complete": return "Review the result. Correct the brief for your next message.";
+    default: return "Choose what to share with this chat.";
+  }
+}
+
 function button(key: string, label: string, disabled: boolean) {
   return h("button", { key, label, text: label, disabled: disabled || failed });
 }
@@ -35,22 +65,24 @@ function button(key: string, label: string, disabled: boolean) {
 function project(current: Page) {
   const last = current.turns.at(-1);
   const state = current.active ? "Streaming" : last && !cursors.length ? last.status : "Ready";
+  const usage = last?.usage;
   return h("column", { key: "chat" },
+    h("text", { key: "connection", text: failed ? "Offline" : "Connected" }),
+    h("button", { key: "toggle-brief", label: "Work brief", text: `${folded ? "Open" : "Fold"} brief${editor.dirty() ? " *" : ""}` }),
+    h("text", { key: "decision", text: decision(current) }),
+    h("text", { key: "workspace", text: current.root ? `Local only · ${current.root}` : "No folder selected" }),
+    h("text", { key: "usage", text: cursors.length ? "Viewing history" : usage
+      ? `${usage.input} input · ${usage.output} output tokens${usage.cached === null ? "" : ` · ${usage.cached} cached input`}`
+      : "Token usage unavailable" }),
     h("text", { key: "state", text: failed ? "Disconnected" : state }),
     button("older", "Earlier", !current.older), button("newer", "Newer", !cursors.length),
     button("latest", "Jump to latest", false),
-    h("column", { key: "history", label: "Transcript" }, current.turns.map(turn => {
-      const key = `turn-${turn.id}`;
-      return h("column", { key },
-        h("text", { key: `${key}-user`, label: `You · ${turn.id}`, text: turn.prompt }),
-        h("text", { key: `${key}-reply`, label: `Local · ${turn.status}`, text: turn.reply }),
-      );
-    })),
+    h("column", { key: "history", label: "Transcript" }),
     h("input", { key: "draft", label: "Message", value: input }),
     h("text", { key: "saved", text: failed ? "Check draft" : composing || dirty || saving ? "Not saved" : "Saved" }),
     button("inspect", "List tasks…", !current.root || !!current.active || !!intent || composing || dirty || saving || !!input),
     button("stop", "Stop", !current.active || !!intent),
-    button("send", "Send", !!current.active || !!intent || composing || !input.trim()),
+    button("send", "Send", !!current.active || !!intent || composing || editor.dirty() || !input.trim()),
   );
 }
 
@@ -60,7 +92,17 @@ function setText(node: Element, value: string) {
 
 // Preserve the actual text nodes, focus and selection. Only the growing reply
 // gets appendData; paging replaces the bounded window, not the editor.
-function history(nodes: readonly UiNode[]) {
+const transcriptView = surface(() => {});
+function history(turns: Turn[]) {
+  // An eight-turn window can exceed the frame budget after JSON escaping.
+  // Validate one read-only turn at a time, independent of the composer frame.
+  const nodes = turns.map(turn => {
+    const key = `turn-${turn.id}`;
+    return transcriptView.render(h("column", { key },
+      h("text", { key: `${key}-user`, label: `You · ${turn.id}`, text: turn.prompt }),
+      h("text", { key: `${key}-reply`, label: `Local · ${turn.status}`, text: turn.reply }),
+    ));
+  });
   const keep = new Set(nodes.map(node => node.key));
   for (const row of Array.from(transcript.children)) {
     if (!keep.has(row.id)) row.remove();
@@ -68,7 +110,7 @@ function history(nodes: readonly UiNode[]) {
   if (!nodes.length) {
     const empty = document.createElement("p");
     empty.className = "empty";
-    empty.textContent = page?.model ? "No messages yet. Only the prompt you send goes to the model." : "No messages yet. Send /help for a tour, or try a word count.";
+    empty.textContent = page?.model ? "Start with a message or set a reusable work brief." : "No messages yet. Send /help for a tour, or try a word count.";
     transcript.append(empty);
   }
   for (const turn of nodes) {
@@ -97,19 +139,24 @@ function history(nodes: readonly UiNode[]) {
 
 function render() {
   if (!page || signal.aborted) return;
+  toggle.hidden = !page.model;
+  panel.hidden = folded || !page.model;
+  toggle.setAttribute("aria-expanded", String(!panel.hidden));
   if (page.model) {
+    editor.render(page.brief, !!intent, failed);
     const other = byId("other") as HTMLAnchorElement;
     other.hidden = false;
     other.href = `${second ? "/" : "/?room=2"}#${token}`;
     setText(other, `Open chat ${second ? 1 : 2}`);
-    setText(document.querySelector(".note")!, `Chat ${second ? 2 : 1} · Send shares only this message with ${page.model}`);
+    const scope = page.brief.intent || page.brief.context ? "Message + saved brief" : "Message only";
+    setText(document.querySelector(".note")!, `Chat ${second ? 2 : 1} · ${scope} to ${page.model}`);
     draft.placeholder = "Send one prompt…";
     byId("inspect").hidden = !page.root;
   }
   for (const node of view.render(project(page)).children!) {
     const el = byId(node.key);
     switch (node.type) {
-      case "column": history(node.children ?? []); break;
+      case "column": history(page.turns); break;
       case "text": setText(el, node.text!); break;
       case "button":
         setText(el, node.text!);
@@ -125,6 +172,12 @@ function render() {
 }
 
 function onEvent(event: UiEvent) {
+  if (event.key === "toggle-brief") {
+    folded = !folded;
+    render();
+    if (!folded) byId("brief-intent").focus({ preventScroll: true });
+    return;
+  }
   if (failed || !page) return;
   if (event.key === "draft") {
     input = String(event.value);
@@ -140,6 +193,7 @@ function onEvent(event: UiEvent) {
     cursors.length = 0;
     follow = true;
   } else if (event.key === "send") {
+    if (editor.dirty()) return;
     intent = { kind: "send", text: input };
     cursors.length = 0;
     follow = true;
@@ -168,7 +222,7 @@ async function pump() {
   try {
     const payload = action?.kind === "inspect" ? { approve_task_list: action.root } : action;
     let response = await fetch(before && !action ? `${api}${second ? "&" : "?"}before=${before}` : api, {
-      signal, method: action ? "POST" : "GET",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]), method: action ? "POST" : "GET",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: action ? JSON.stringify({ ...payload, revision: page!.revision }) : undefined,
     });
@@ -176,16 +230,24 @@ async function pump() {
     // once, never resubmit Stop (especially not against a different turn).
     const lateStop = action?.kind === "stop" && response.status === 409;
     if (lateStop) {
-      response = await fetch(api, { signal, headers: { Authorization: `Bearer ${token}` } });
+      response = await fetch(api, { signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]), headers: { Authorization: `Bearer ${token}` } });
     }
     if (!response.ok) throw new Error(String(response.status));
     const next: Page = await response.json();
     if (signal.aborted) return;
     if ((!action || lateStop) && page && next.revision !== page.revision &&
-        (dirty || composing || (intent && !lateStop))) throw new Error("409");
-    if (action) byId("problem").textContent = lateStop ? "Stop arrived too late. Showing the current conversation." : "";
+        (dirty || editor.dirty() || composing || (intent && !lateStop))) throw new Error("409");
+    if (action) byId("problem").textContent = !lateStop ? "" : next.active === action.turn
+      ? "Conversation changed. The turn is still running. Choose Stop again to cancel."
+      : "Stop arrived too late. Showing the current conversation.";
+    if (page && action?.kind !== "brief" &&
+        (next.brief.intent !== page.brief.intent || next.brief.context !== page.brief.context)) {
+      folded = false;
+      byId("problem").textContent += " The brief changed in another view. Review it before sending.";
+    }
     if (action && "text" in action && input === action.text && !composing) dirty = false;
     if (!dirty && !composing) input = next.draft;
+    if (action?.kind === "brief") editor.acknowledge(next.brief);
     if (action === intent) intent = undefined;
     saving = false;
     // A mutation returns the live tail. Keep the current older window and
@@ -196,6 +258,7 @@ async function pump() {
   } catch (error) {
     if (signal.aborted) return;
     failed = true;
+    if (!page) setText(byId("connection"), "Offline");
     const cause = error instanceof Error && error.message === "409" ? "Conversation changed." : "Cannot confirm the last state.";
     byId("problem").textContent = `${cause} Copy any unsaved text and reopen the private URL. Commands are not retried.`;
     render();

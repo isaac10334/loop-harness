@@ -7,7 +7,7 @@ Start with [README.md](README.md) for what runs, [VISION.md](VISION.md) for the 
 | Path | Responsibility |
 | --- | --- |
 | `src/`, `Cargo.toml`, `Cargo.lock` | Rust service, local chat state, backend adapters and tests. The host owns effects and recovery. |
-| `ui/` | Runnable TypeScript client and browser tests. `ui/surface.ts` adapts Loop Kit frames and events; `ui/index.html` is the service client, not a design mockup. |
+| `ui/` | Runnable TypeScript client and browser tests. `ui/surface.ts` adapts Loop Kit frames and events; `ui/index.html` is the service client, `ui/brief.ts` edits the per-room brief. `npm --prefix ui run package` embeds the built UI in the release binary. |
 | `specs/` | Public product contracts, decisions and acceptance criteria. Link to Kit definitions; do not duplicate the SDK or import private briefs verbatim. |
 | `design/` | [Offline prototype](design/index.html) and [guide](design/README.md). Open directly in a browser; fixtures reset on reload. Not connected to the service. |
 | `design/src/`, `design/styles/` | Desk shell, panel interactions, variants, planning and ordered CSS. `design/index.html` declares load order. |

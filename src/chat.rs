@@ -22,9 +22,43 @@ impl From<rusqlite::Error> for Error {
     }
 }
 
+#[derive(Debug, Deserialize, Serialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct Brief {
+    intent: String,
+    context: String,
+}
+
+impl Brief {
+    fn prompt(&self, text: String) -> String {
+        if self.intent.is_empty() && self.context.is_empty() {
+            return text;
+        }
+        format!(
+            "Task intent:\n{}\n\nReviewed context:\n{}\n\nMessage:\n{text}",
+            self.intent, self.context
+        )
+    }
+}
+
+#[derive(Debug, Serialize, Clone, Copy)]
+pub struct Usage {
+    pub input: u32,
+    pub output: u32,
+    pub cached: Option<u32>,
+}
+
+fn valid(text: &str, limit: usize) -> bool {
+    text.encode_utf16().count() <= limit
+        && !text
+            .chars()
+            .any(|c| c.is_control() && !matches!(c, '\n' | '\t'))
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Command {
+    Brief { revision: i64, brief: Brief },
     Draft { revision: i64, text: String },
     Send { revision: i64, text: String },
     Stop { revision: i64, turn: i64 },
@@ -34,6 +68,7 @@ pub enum Command {
 pub struct Page {
     revision: i64,
     draft: String,
+    brief: Brief,
     pub active: Option<i64>,
     pub model: Option<String>,
     pub root: Option<String>,
@@ -47,6 +82,7 @@ struct Turn {
     prompt: String,
     reply: String,
     status: String,
+    usage: Option<Usage>,
 }
 
 impl Chat {
@@ -75,10 +111,20 @@ impl Chat {
                      PRAGMA user_version=1;",
                 )?;
             }
-            (APPLICATION, 1 | 2) => (),
+            (APPLICATION, 1..=3) => (),
             _ => return Err(rusqlite::Error::InvalidQuery),
         }
         diagnostics::migrate(&tx, version)?;
+        if version < 3 {
+            tx.execute_batch(
+                "ALTER TABLE conversation ADD COLUMN intent TEXT NOT NULL DEFAULT '';
+                ALTER TABLE conversation ADD COLUMN context TEXT NOT NULL DEFAULT '';
+                ALTER TABLE turn ADD COLUMN input_tokens INTEGER;
+                ALTER TABLE turn ADD COLUMN output_tokens INTEGER;
+                ALTER TABLE turn ADD COLUMN cached_tokens INTEGER;
+                PRAGMA user_version=3;",
+            )?;
+        }
         tx.execute(
             "UPDATE turn SET status='interrupted' WHERE status='streaming'",
             [],
@@ -88,19 +134,31 @@ impl Chat {
     }
 
     pub fn page(&self, before: Option<i64>) -> Result<Page, Error> {
-        let (revision, draft) =
-            self.0
-                .query_row("SELECT revision,draft FROM conversation", [], |r| {
-                    Ok((r.get(0)?, r.get(1)?))
-                })?;
-        let active = self
-            .0
+        Self::snapshot(&self.0, before)
+    }
+
+    fn snapshot(db: &Connection, before: Option<i64>) -> Result<Page, Error> {
+        let (revision, draft, brief) = db.query_row(
+            "SELECT revision,draft,intent,context FROM conversation",
+            [],
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    Brief {
+                        intent: r.get(2)?,
+                        context: r.get(3)?,
+                    },
+                ))
+            },
+        )?;
+        let active = db
             .query_row("SELECT id FROM turn WHERE status='streaming'", [], |r| {
                 r.get(0)
             })
             .optional()?;
-        let mut query = self.0.prepare_cached(
-            "SELECT id,prompt,reply,status FROM turn WHERE id < ? ORDER BY id DESC LIMIT ?",
+        let mut query = db.prepare_cached(
+            "SELECT id,prompt,reply,status,input_tokens,output_tokens,cached_tokens FROM turn WHERE id < ? ORDER BY id DESC LIMIT ?",
         )?;
         let mut turns = query
             .query_map(
@@ -111,6 +169,14 @@ impl Chat {
                         prompt: r.get(1)?,
                         reply: r.get(2)?,
                         status: r.get(3)?,
+                        usage: match (r.get(4)?, r.get(5)?) {
+                            (Some(input), Some(output)) => Some(Usage {
+                                input,
+                                output,
+                                cached: r.get(6)?,
+                            }),
+                            _ => None,
+                        },
                     })
                 },
             )?
@@ -121,6 +187,7 @@ impl Chat {
         Ok(Page {
             revision,
             draft,
+            brief,
             active,
             turns,
             older,
@@ -130,9 +197,19 @@ impl Chat {
     }
 
     pub fn append(&self, id: i64, text: String, status: &str) -> Result<(), Error> {
+        self.append_with_usage(id, text, status, None)
+    }
+
+    pub fn append_with_usage(
+        &self,
+        id: i64,
+        text: String,
+        status: &str,
+        usage: Option<Usage>,
+    ) -> Result<(), Error> {
         if self.0.execute(
-            "UPDATE turn SET reply=reply || ?, status=? WHERE id=? AND status='streaming'",
-            params![text, status, id],
+            "UPDATE turn SET reply=reply || ?, status=?, input_tokens=?,output_tokens=?,cached_tokens=? WHERE id=? AND status='streaming'",
+            params![text, status, usage.map(|u|u.input), usage.map(|u|u.output), usage.and_then(|u|u.cached), id],
         )? != 1
         {
             return Err(Error::Conflict);
@@ -140,17 +217,31 @@ impl Chat {
         Ok(())
     }
 
+    #[cfg(test)]
     pub fn apply(&mut self, command: Command) -> Result<(), Error> {
+        self.commit(command, false).map(|_| ())
+    }
+
+    // Compose under the same revision fence that clears the draft. Neither
+    // an inspection nor the offline fixture can cause context to be sent.
+    pub fn commit(
+        &mut self,
+        command: Command,
+        model: bool,
+    ) -> Result<(Page, Option<String>), Error> {
+        let mut outbound = None;
         let tx = self.0.transaction()?;
         // Stream progress never invalidates an edit. All view mutations do.
         let revision = match &command {
             Command::Draft { revision, text } | Command::Send { revision, text } => {
                 // Bound escaped JSON too, so even a full page fits one Loop UI frame.
-                if text.encode_utf16().count() > 1024
-                    || text
-                        .chars()
-                        .any(|c| c.is_control() && !matches!(c, '\n' | '\t'))
-                {
+                if !valid(text, 1024) {
+                    return Err(Error::Invalid);
+                }
+                revision
+            }
+            Command::Brief { revision, brief } => {
+                if !valid(&brief.intent, 160) || !valid(&brief.context, 1024) {
                     return Err(Error::Invalid);
                 }
                 revision
@@ -165,6 +256,12 @@ impl Chat {
             return Err(Error::Conflict);
         }
         match command {
+            Command::Brief { brief, .. } => {
+                tx.execute(
+                    "UPDATE conversation SET intent=?,context=?",
+                    params![brief.intent, brief.context],
+                )?;
+            }
             Command::Draft { text, .. } => {
                 tx.execute("UPDATE conversation SET draft=?", [text])?;
             }
@@ -178,9 +275,19 @@ impl Chat {
                 {
                     return Err(Error::Conflict);
                 }
+                if model {
+                    let brief =
+                        tx.query_row("SELECT intent,context FROM conversation", [], |r| {
+                            Ok(Brief {
+                                intent: r.get(0)?,
+                                context: r.get(1)?,
+                            })
+                        })?;
+                    outbound = Some(brief.prompt(text.clone()));
+                }
                 tx.execute(
                     "INSERT INTO turn(prompt,reply,status) VALUES (?, '', 'streaming')",
-                    [text],
+                    [outbound.as_ref().unwrap_or(&text)],
                 )?;
                 tx.execute("UPDATE conversation SET draft=''", [])?;
             }
@@ -194,8 +301,10 @@ impl Chat {
                 }
             }
         }
+        // A failed projection must not commit a Stop or Send without dispatch.
+        let page = Self::snapshot(&tx, None)?;
         tx.commit()?;
-        Ok(())
+        Ok((page, outbound))
     }
 
     // No detached producer, unbounded queue or pending callback: each tick

@@ -1,5 +1,5 @@
 //! Opt-in loopback LocalModel transport. No transcript, tool results or ambient provider credentials.
-use super::{Database, Error};
+use super::{Database, Error, chat::Usage};
 use serde::Deserialize;
 use std::{env, path::PathBuf, time::Duration};
 use tokio::process::Command;
@@ -31,7 +31,17 @@ struct Frame {
     done: bool,
 }
 
-fn decode(line: &[u8], stopped: &mut bool) -> Result<Option<Frame>, Error> {
+#[derive(Default)]
+struct Stream {
+    stopped: bool,
+    usage: Option<Usage>,
+}
+
+fn count(value: &serde_json::Value) -> Option<u32> {
+    value.as_u64()?.try_into().ok()
+}
+
+fn decode(line: &[u8], stream: &mut Stream) -> Result<Option<Frame>, Error> {
     let line = std::str::from_utf8(line)
         .map_err(|_| Error::Invalid)?
         .trim();
@@ -40,7 +50,7 @@ fn decode(line: &[u8], stopped: &mut bool) -> Result<Option<Frame>, Error> {
     }
     let data = line.strip_prefix("data:").ok_or(Error::Invalid)?.trim();
     if data == "[DONE]" {
-        if !*stopped {
+        if !stream.stopped {
             return Err(Error::Invalid);
         }
         return Ok(Some(Frame {
@@ -52,6 +62,20 @@ fn decode(line: &[u8], stopped: &mut bool) -> Result<Option<Frame>, Error> {
     if event.get("error").is_some() {
         return Err(Error::Invalid);
     }
+    let usage = &event["usage"];
+    if let (Some(input), Some(output)) = (
+        count(&usage["prompt_tokens"]),
+        count(&usage["completion_tokens"]),
+    ) {
+        let cached =
+            count(&usage["prompt_tokens_details"]["cached_tokens"]).filter(|n| *n <= input);
+        // Providers send snapshots, not deltas. Publish only with a completed reply.
+        stream.usage = Some(Usage {
+            input,
+            output,
+            cached,
+        });
+    }
     let choices = event["choices"].as_array().ok_or(Error::Invalid)?;
     if choices.is_empty() && event["usage"].is_object() {
         return Ok(None);
@@ -60,7 +84,7 @@ fn decode(line: &[u8], stopped: &mut bool) -> Result<Option<Frame>, Error> {
         return Err(Error::Invalid);
     };
     let delta = &choice["delta"];
-    if *stopped
+    if stream.stopped
         || !delta.is_object()
         || !delta["tool_calls"].is_null()
         || !delta["function_call"].is_null()
@@ -68,7 +92,7 @@ fn decode(line: &[u8], stopped: &mut bool) -> Result<Option<Frame>, Error> {
     {
         return Err(Error::Invalid);
     }
-    *stopped = match &choice["finish_reason"] {
+    stream.stopped = match &choice["finish_reason"] {
         serde_json::Value::Null => false,
         reason if reason == "stop" => true,
         _ => return Err(Error::Invalid),
@@ -121,7 +145,10 @@ impl Backend {
                 let executable = PathBuf::from(bin);
                 if !executable.is_absolute()
                     || !executable.is_file()
-                    || (cfg!(windows) && executable.extension() != Some("exe".as_ref()))
+                    || (cfg!(windows)
+                        && !executable
+                            .extension()
+                            .is_some_and(|e| e.eq_ignore_ascii_case("exe")))
                 {
                     return Err("Select an absolute native Loop executable");
                 }
@@ -165,7 +192,7 @@ impl LocalModel {
             .map_err(|_| Error::Invalid)?;
         let sse = self.endpoint.path() == "/v1/chat/completions";
         let payload = if sse {
-            serde_json::json!({"model":self.model,"messages":[{"role":"user","content":prompt}],"stream":true,"max_tokens":512,"chat_template_kwargs":{"enable_thinking":false}})
+            serde_json::json!({"model":self.model,"messages":[{"role":"user","content":prompt}],"stream":true,"stream_options":{"include_usage":true},"max_tokens":512,"chat_template_kwargs":{"enable_thinking":false}})
         } else {
             serde_json::json!({"model":self.model,"prompt":prompt,"stream":true,"options":{"num_predict":512}})
         };
@@ -179,7 +206,7 @@ impl LocalModel {
         }
         let mut line = Vec::new();
         let mut total = 0;
-        let mut stopped = false;
+        let mut stream = Stream::default();
         while let Some(chunk) = response.chunk().await.map_err(|_| Error::Invalid)? {
             for byte in chunk {
                 if byte != b'\n' {
@@ -193,7 +220,7 @@ impl LocalModel {
                     continue;
                 }
                 let frame = if sse {
-                    decode(&line, &mut stopped)?
+                    decode(&line, &mut stream)?
                 } else {
                     Some(serde_json::from_slice(&line).map_err(|_| Error::Invalid)?)
                 };
@@ -206,7 +233,8 @@ impl LocalModel {
                     return Err(Error::Invalid);
                 }
                 let status = if frame.done { "complete" } else { "streaming" };
-                db.run(move |chat| chat.append(id, frame.response, status))
+                let usage = if frame.done { stream.usage } else { None };
+                db.run(move |chat| chat.append_with_usage(id, frame.response, status, usage))
                     .await?;
                 if frame.done {
                     return Ok(());
@@ -219,33 +247,33 @@ impl LocalModel {
 
 #[test]
 fn strata_frames() {
-    let mut stopped = false;
+    let mut stream = Stream::default();
     assert!(
         decode(
             br#"data: {"choices":[{"delta":{"reasoning_content":"private"}}]}"#,
-            &mut stopped
+            &mut stream
         )
         .unwrap()
         .is_none()
     );
-    assert!(decode(b"data: [DONE]", &mut stopped).is_err());
+    assert!(decode(b"data: [DONE]", &mut stream).is_err());
     for bad in [
         r#"{"choices":[{"delta":{"content":42}}]}"#,
         r#"{"choices":[{"delta":{},"finish_reason":"length"}]}"#,
         "broken",
     ] {
-        assert!(decode(format!("data: {bad}").as_bytes(), &mut stopped).is_err());
+        assert!(decode(format!("data: {bad}").as_bytes(), &mut stream).is_err());
     }
     assert!(
         decode(
             br#"data: {"choices":[{"delta":{},"finish_reason":"stop"}]}"#,
-            &mut stopped
+            &mut stream
         )
         .unwrap()
         .is_none()
     );
     assert!(
-        decode(b"data: [DONE]\r", &mut stopped)
+        decode(b"data: [DONE]\r", &mut stream)
             .unwrap()
             .unwrap()
             .done

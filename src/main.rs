@@ -107,16 +107,11 @@ async fn change(
     let db = desk.room(&c)?.db.clone();
     db.run(move |chat| {
         let room = desk.room(&c)?;
-        let (command, work) = match intent {
-            Intent::Chat(cmd) => {
-                let work = match &cmd {
-                    Command::Send { text, .. } if desk.backend.is_some() => {
-                        Some(Work::Prompt(text.clone()))
-                    }
-                    _ => None,
-                };
-                (cmd, work)
+        let (command, inspect) = match intent {
+            Intent::Chat(Command::Brief { .. }) if desk.backend.is_none() => {
+                return Err(Error::Invalid);
             }
+            Intent::Chat(cmd) => (cmd, false),
             Intent::Tool(a) => {
                 let tool = desk
                     .backend
@@ -131,14 +126,18 @@ async fn change(
                         revision: a.revision,
                         text: format!("Approved: loop task list --root {:?} --json", tool.root),
                     },
-                    Some(Work::Inspect),
+                    true,
                 )
             }
         };
         let stop = matches!(command, Command::Stop { .. });
         let mut worker = room.worker.lock().map_err(|_| Error::Storage)?;
-        chat.apply(command)?;
-        let page = chat.page(None)?;
+        let (page, prompt) = chat.commit(command, !inspect && desk.backend.is_some())?;
+        let work = if inspect {
+            Some(Work::Inspect)
+        } else {
+            prompt.map(Work::Prompt)
+        };
         if stop && let Some(handle) = worker.take() {
             handle.abort()
         }
@@ -206,8 +205,12 @@ async fn protect(State(access): State<Access>, request: Request, next: Next) -> 
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(not(feature = "packaged"))]
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let path = match std::env::args_os().skip(1).collect::<Vec<_>>().as_slice() {
+        #[cfg(feature = "packaged")]
+        [] => return Err("Choose a private database: loop-harness --db PATH".into()),
+        #[cfg(not(feature = "packaged"))]
         [] => {
             std::fs::create_dir_all(root.join("local"))?;
             root.join("local/chat.sqlite")
@@ -215,6 +218,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         [flag, path] if flag == "--db" => PathBuf::from(path),
         _ => return Err("usage: loop-harness [--db PATH]".into()),
     };
+    #[cfg(feature = "packaged")]
+    let script = include_str!("../ui/dist/chat.js");
+    #[cfg(not(feature = "packaged"))]
     let script = std::fs::read_to_string(root.join("ui/dist/chat.js"))
         .map_err(|_| "Build the trusted browser adapter first: npm --prefix ui run build")?;
     let chat = Chat::open(&path).map_err(

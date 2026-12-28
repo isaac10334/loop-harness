@@ -6,8 +6,9 @@
 <link rel="stylesheet" href="/chat.css">
 <script type="module" src="/chat.js"></script>
 <body>
-<header><b>Loop Harness</b><a id="other" target="_blank" rel="noopener" hidden></a><span>Local only</span></header>
+<header><b>Loop Harness</b><span id="connection">Connecting…</span><a id="other" target="_blank" rel="noopener" hidden></a><button id="toggle-brief" aria-controls="brief-panel" aria-expanded="false" hidden>Brief</button></header>
 <main>
+<div id="conversation">
   <div class="heading"><h1>Conversation</h1><span id="state" role="status">Connecting…</span></div>
   <p class="note">Deterministic replies · No model, tools or file access</p>
   <nav aria-label="Conversation history">
@@ -29,6 +30,13 @@
   </div>
   <p id="problem" role="alert"></p>
   <button id="show-diagnostics" aria-haspopup="dialog">Session diagnostics</button>
+</div>
+  <aside id="brief-panel" aria-label="Work brief" hidden>
+    <div class="dock-title">Work brief<span aria-hidden="true"></span></div>
+    <div id="decision"></div>
+    <div id="brief-controls"></div>
+    <div class="readout"><strong>Last turn</strong><p id="usage"></p><strong>Workspace</strong><p id="workspace"></p></div>
+  </aside>
   <dialog id="diagnostics" aria-labelledby="report-title">
     <div class="heading"><h1 id="report-title">Session diagnostics</h1><button id="hide">Close</button></div>
     <div id="report"></div>

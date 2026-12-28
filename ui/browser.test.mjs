@@ -130,7 +130,7 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
     p.setDefaultTimeout(6000);
     p.on("pageerror", error => errors.push(error.message));
     await p.goto(service.url);
-    await p.waitForFunction(() => !document.querySelector("textarea").disabled);
+    await p.waitForFunction(() => !document.querySelector("#draft").disabled);
     return p;
   };
   const first = await start(db, t);
@@ -175,7 +175,7 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
   const restarted = await start(db, t);
   assert.equal((await fetch(restarted.origin + "/chat", { headers: first.headers })).status, 403);
   const recovered = await open(restarted);
-  assert.equal(await recovered.locator("textarea").inputValue(), "restore this draft");
+  assert.equal(await recovered.locator("#draft").inputValue(), "restore this draft");
   assert.deepEqual((await restarted.read()).turns.map(t => t.status), ["cancelled", "interrupted"]);
   await recovered.close();
   await restarted.stop();
@@ -195,7 +195,7 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
   await p.getByRole("button", { name: "Jump to latest" }).click();
   await p.getByText("Example 5000", { exact: true }).waitFor();
   assert.deepEqual(await rowIds(), windowOf(4995));
-  const draft = p.locator("textarea");
+  const draft = p.locator("#draft");
   await draft.fill("/count red blue");
   await draft.press("Control+Enter");
   await p.getByText(/I counted 2 words/).waitFor();
@@ -264,6 +264,21 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
   assert.deepEqual(errors, []);
   await p.close();
   await long.stop();
+  // Each individual text fits Loop UI, but the escaped window exceeds one frame.
+  const large = new DatabaseSync(db);
+  const insert = large.prepare("INSERT INTO turn(prompt,reply,status) VALUES (?,?,'complete')");
+  for (let i = 0; i < 8; i++) insert.run('"'.repeat(2208), '"'.repeat(4096));
+  large.close();
+  const full = await start(db, t);
+  const wide = await open(full);
+  assert.equal(await wide.locator("article").count(), 8);
+  assert.equal((await wide.locator("article p").last().textContent()).length, 4096);
+  await wide.fill("#draft", "/help");
+  await wide.click("#send");
+  await wide.click("#stop");
+  await wide.locator("#state").getByText("cancelled").waitFor();
+  await wide.close();
+  await full.stop();
   await rm(dir, { recursive: true }); // only the unique directory created by mkdtemp above
 });
 
@@ -305,6 +320,18 @@ test("loopback NDJSON: isolated Stop, scoped inspection and recovery", { timeout
   await a.getByText("partial", { exact: true }).waitFor();
   await send(b, "second");
   await b.getByText("partial", { exact: true }).waitFor();
+  // A stale Stop can lose a revision race while the same turn is still active.
+  let stops = 0;
+  await a.route("**/chat", route => {
+    if (route.request().postDataJSON()?.kind === "stop" && ++stops === 1) {
+      return route.fulfill({ status: 409 });
+    }
+    return route.continue();
+  });
+  await a.click("#stop");
+  await a.locator("#problem").getByText(/still running/).waitFor();
+  assert.equal(stops, 1);
+  assert.ok((await service.read()).active);
   await a.click("#stop");
   await a.locator("#state").getByText("cancelled").waitFor();
   survivor.end('{"response":" result","done":true}\n');
