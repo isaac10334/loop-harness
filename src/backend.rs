@@ -1,10 +1,10 @@
-//! Opt-in loopback Ollama transport. No transcript, tool results or ambient provider credentials.
+//! Opt-in loopback LocalModel transport. No transcript, tool results or ambient provider credentials.
 use super::{Database, Error};
 use serde::Deserialize;
 use std::{env, path::PathBuf, time::Duration};
 use tokio::process::Command;
 
-pub struct Ollama {
+pub struct LocalModel {
     endpoint: reqwest::Url,
     model: String,
     bearer: Option<String>,
@@ -16,7 +16,7 @@ pub struct Inspection {
 }
 
 pub struct Backend {
-    model: Ollama,
+    model: LocalModel,
     pub tool: Option<Inspection>,
 }
 
@@ -31,17 +31,73 @@ struct Frame {
     done: bool,
 }
 
+fn decode(line: &[u8], stopped: &mut bool) -> Result<Option<Frame>, Error> {
+    let line = std::str::from_utf8(line)
+        .map_err(|_| Error::Invalid)?
+        .trim();
+    if line.is_empty() || line.starts_with(':') {
+        return Ok(None);
+    }
+    let data = line.strip_prefix("data:").ok_or(Error::Invalid)?.trim();
+    if data == "[DONE]" {
+        if !*stopped {
+            return Err(Error::Invalid);
+        }
+        return Ok(Some(Frame {
+            response: String::new(),
+            done: true,
+        }));
+    }
+    let event: serde_json::Value = serde_json::from_str(data).map_err(|_| Error::Invalid)?;
+    if event.get("error").is_some() {
+        return Err(Error::Invalid);
+    }
+    let choices = event["choices"].as_array().ok_or(Error::Invalid)?;
+    if choices.is_empty() && event["usage"].is_object() {
+        return Ok(None);
+    }
+    let [choice] = choices.as_slice() else {
+        return Err(Error::Invalid);
+    };
+    let delta = &choice["delta"];
+    if *stopped
+        || !delta.is_object()
+        || !delta["tool_calls"].is_null()
+        || !delta["function_call"].is_null()
+        || !(delta["content"].is_null() || delta["content"].is_string())
+    {
+        return Err(Error::Invalid);
+    }
+    *stopped = match &choice["finish_reason"] {
+        serde_json::Value::Null => false,
+        reason if reason == "stop" => true,
+        _ => return Err(Error::Invalid),
+    };
+    Ok(delta["content"]
+        .as_str()
+        .filter(|v| !v.is_empty())
+        .map(|s| Frame {
+            response: s.to_owned(),
+            done: false,
+        }))
+}
+
 impl Backend {
     pub fn configure() -> Result<Option<Self>, &'static str> {
-        let Some(port) = env::var_os("LH_OLLAMA_PORT") else {
-            return Ok(None);
+        let choice = env::var_os("LH_BACKEND");
+        let (port_key, path) = match choice.as_ref().map(|s| s.to_str()) {
+            Some(Some("fixture")) => return Ok(None),
+            None if env::var_os("LH_OLLAMA_PORT").is_none() => return Ok(None),
+            None | Some(Some("ollama")) => ("LH_OLLAMA_PORT", "/api/generate"),
+            Some(Some("rustingstrata")) => ("LH_STRATA_PORT", "/v1/chat/completions"),
+            _ => return Err("Choose rustingstrata, fixture or ollama"),
         };
-        let port = port
-            .to_str()
+        let port = env::var(port_key)
+            .ok()
             .and_then(|s| s.parse::<u16>().ok())
             .filter(|p| *p != 0)
-            .ok_or("Invalid LH_OLLAMA_PORT")?;
-        let endpoint = format!("http://127.0.0.1:{port}/api/generate")
+            .ok_or("Set a valid local model port")?;
+        let endpoint = format!("http://127.0.0.1:{port}{path}")
             .parse()
             .map_err(|_| "Bad endpoint")?;
         let model = env::var("LH_MODEL")
@@ -51,6 +107,14 @@ impl Backend {
         let bearer = env::var_os("LH_BEARER")
             .map(|v| v.into_string().map_err(|_| "Invalid credential"))
             .transpose()?;
+        if port_key == "LH_STRATA_PORT" && bearer.as_deref().is_none_or(|v| v.trim().is_empty()) {
+            return Err("Configure an authenticated RustingStrata endpoint and LH_BEARER");
+        }
+        let local = LocalModel {
+            endpoint,
+            model,
+            bearer,
+        };
         let tool = match (env::var_os("LH_LOOP"), env::var_os("LH_WORKSPACE")) {
             (None, None) => None,
             (Some(bin), Some(path)) => {
@@ -75,14 +139,7 @@ impl Backend {
             }
             _ => return Err("Set both LH_LOOP and LH_WORKSPACE"),
         };
-        Ok(Some(Self {
-            model: Ollama {
-                endpoint,
-                model,
-                bearer,
-            },
-            tool,
-        }))
+        Ok(Some(Self { model: local, tool }))
     }
     pub fn label(&self) -> String {
         format!("{} · {}", self.model.model, self.model.endpoint)
@@ -98,7 +155,7 @@ impl Backend {
     }
 }
 
-impl Ollama {
+impl LocalModel {
     async fn stream(&self, prompt: String, db: &Database, id: i64) -> Result<(), Error> {
         let client = reqwest::Client::builder()
             .no_proxy()
@@ -106,7 +163,13 @@ impl Ollama {
             .timeout(Duration::from_secs(120))
             .build()
             .map_err(|_| Error::Invalid)?;
-        let mut request=client.post(self.endpoint.clone()).json(&serde_json::json!({"model":self.model,"prompt":prompt,"stream":true,"options":{"num_predict":512}}));
+        let sse = self.endpoint.path() == "/v1/chat/completions";
+        let payload = if sse {
+            serde_json::json!({"model":self.model,"messages":[{"role":"user","content":prompt}],"stream":true,"max_tokens":512,"chat_template_kwargs":{"enable_thinking":false}})
+        } else {
+            serde_json::json!({"model":self.model,"prompt":prompt,"stream":true,"options":{"num_predict":512}})
+        };
+        let mut request = client.post(self.endpoint.clone()).json(&payload);
         if let Some(token) = &self.bearer {
             request = request.bearer_auth(token)
         }
@@ -116,6 +179,7 @@ impl Ollama {
         }
         let mut line = Vec::new();
         let mut total = 0;
+        let mut stopped = false;
         while let Some(chunk) = response.chunk().await.map_err(|_| Error::Invalid)? {
             for byte in chunk {
                 if byte != b'\n' {
@@ -128,8 +192,15 @@ impl Ollama {
                 if line.is_empty() {
                     continue;
                 }
-                let frame: Frame = serde_json::from_slice(&line).map_err(|_| Error::Invalid)?;
+                let frame = if sse {
+                    decode(&line, &mut stopped)?
+                } else {
+                    Some(serde_json::from_slice(&line).map_err(|_| Error::Invalid)?)
+                };
                 line.clear();
+                let Some(frame): Option<Frame> = frame else {
+                    continue;
+                };
                 total += frame.response.len();
                 if total > 4096 || (frame.done && total == 0) {
                     return Err(Error::Invalid);
@@ -144,6 +215,41 @@ impl Ollama {
         }
         Err(Error::Invalid)
     }
+}
+
+#[test]
+fn strata_frames() {
+    let mut stopped = false;
+    assert!(
+        decode(
+            br#"data: {"choices":[{"delta":{"reasoning_content":"private"}}]}"#,
+            &mut stopped
+        )
+        .unwrap()
+        .is_none()
+    );
+    assert!(decode(b"data: [DONE]", &mut stopped).is_err());
+    for bad in [
+        r#"{"choices":[{"delta":{"content":42}}]}"#,
+        r#"{"choices":[{"delta":{},"finish_reason":"length"}]}"#,
+        "broken",
+    ] {
+        assert!(decode(format!("data: {bad}").as_bytes(), &mut stopped).is_err());
+    }
+    assert!(
+        decode(
+            br#"data: {"choices":[{"delta":{},"finish_reason":"stop"}]}"#,
+            &mut stopped
+        )
+        .unwrap()
+        .is_none()
+    );
+    assert!(
+        decode(b"data: [DONE]\r", &mut stopped)
+            .unwrap()
+            .unwrap()
+            .done
+    );
 }
 
 impl Inspection {
