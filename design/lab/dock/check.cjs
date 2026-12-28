@@ -80,7 +80,7 @@ const path = require('node:path');
     const leftCut=await point('#seam1'),rightCut=await point('#seam3');
     const along=async dx=>{const [x,y]=await point('#seam1');await drag('#seam1',[x+dx,y]);};
     const across=async dy=>{const [x,y]=await point('#seam3');await page.keyboard.down('Shift');await drag('#seam3',[x,y+dy]);await up();await page.keyboard.up('Shift');};
-    await along(48);assert.equal(await page.locator('#cut-guide[data-ready]').count(),0);
+    await along(48);assert.equal(await page.locator('#cut-guide[data-ready]').count(),1);
     assert.equal(await page.textContent('.cut-target'),'Link rows');
     await hover(...await point('.cut-target'));assert.equal(await page.locator('#cut-guide[data-ready]').count(),1);
     assert.deepEqual(await point('#seam1'),leftCut);await cancel();assert(await page.isDisabled('#undo'));

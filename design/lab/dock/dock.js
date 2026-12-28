@@ -32,6 +32,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   const zones = {top:'Above', west:'Left', stack:'Stack', east:'Right', bottom:'Below'};
   const bench = $('bench'), viewport = bench.parentElement, history = [], future = [], gap = 18;
   Object.assign(paths, {
+    views:'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5',
     fold:'M4 16h16v4H4zM7 5l5 5 5-5',
     swap:'M4 8h16l-5-5m5 13H4l5 5',
   });
@@ -59,9 +60,15 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   };
   let state = initial(), grid, drag, menu, suppress = false;
   const physics = dockKinetics(bench,viewport);
+  const stacks=dockStacks((id,mode)=>{
+    const n=byId(state,id);
+    if (!n || drag || plans.open || (n.view || 'tabs')===mode) return;
+    const next=structuredClone(state);byId(next,id).view=mode;
+    commit(next,n.active,'Stack view: '+mode);
+  });
   const plans = dockBlueprints(bench,names,workspace,()=>{
     if (drag) return false;
-    physics.stop();
+    stacks.reset();physics.stop();
     if (plans.open) position();
     return true;
   });
@@ -141,7 +148,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       const parent=pair?.parent;
       if (joint || branches.length) {
         el.dataset.end='both';
-        el.title=parent?.linked?'Drag either end to the dot to separate · Enter':pair?'Drag either end to a dot to link · Enter or Shift+Enter':joint?'Drag either end to a dot to extend · Enter or Shift+Enter':'Pull either end inward to shorten · Enter or Shift+Enter';
+        el.title=parent?.linked?'Pull either end to separate · Enter':pair?'Pull either end to snap dividers together · Enter or Shift+Enter':joint?'Pull either end to extend · Enter or Shift+Enter':'Pull either end inward to shorten · Enter or Shift+Enter';
       } else {delete el.dataset.end;el.title='Drag to resize · Double-click to equalize';}
       el.setAttribute('aria-description',el.title);
       el.toggleAttribute('data-linked',!!parent?.linked);
@@ -153,14 +160,15 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     else window.dockPaint?.();
   }
   function render(focus) {
-    physics.stop();
+    stacks.reset();physics.stop();
     // Park the instruments instead of reinitializing sound, scroll or controls.
     workspace.park(new Set([...groups(state),...state.folded].flatMap(n=>n.tabs)));
     bench.innerHTML = groups(state).map(n => {
       const tabs = n.tabs.map(k => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-label="${names[k]}" aria-controls="${k}" aria-selected="${k===n.active}" tabindex="${k===n.active?0:-1}" aria-keyshortcuts="Control+Shift+ArrowLeft Control+Shift+ArrowRight" title="Drag ${names[k]} or reorder with Ctrl+Shift+←/→"><span class="voice">${icon(k)}</span><span class="name">${names[k]}</span></button>`).join('');
-      return `<article id="p-${n.id}" data-group="${n.id}" data-count="${n.tabs.length}" data-voice="${n.active}" class="panel${n.rect?' floating':''}"><div class="bar">
-        <div role="tablist" aria-label="${names[n.active]} group">${tabs}</div>
-        <span class="grip" title="${n.rect?'Move window':'Drag group'}" aria-hidden="true"></span>${tag('fold','Fold group')}${n.rect?tag('dock','Dock group'):tag('float','Float '+names[n.active])}${tag('arrange','Arrange '+names[n.active])}</div>
+      const multi=n.tabs.length>1, view=multi && n.view || 'tabs', reel=view==='fan' || view==='drum';
+      return `<article id="p-${n.id}" data-group="${n.id}" data-count="${n.tabs.length}" data-voice="${n.active}" data-view="${view}" class="panel${n.rect?' floating':''}"><div class="bar">
+        ${reel?tag('prev','Previous instrument','left'):''}<div role="tablist" aria-label="${names[n.active]} group">${tabs}</div>${reel?tag('next','Next instrument','left'):''}
+        <span class="grip" title="${n.rect?'Move window':'Drag group'}" aria-hidden="true"></span>${multi?tag('views','Stack view: '+view):''}${tag('fold','Fold group')}${n.rect?tag('dock','Dock group'):tag('float','Float '+names[n.active])}${tag('arrange','Arrange '+names[n.active])}</div>
         ${n.rect?'<button class="sizer" aria-label="Resize window with arrow keys"></button>':''}</article>`;
     }).join('')+leaves(state.root).slice(1).map((n,i) => `
       <div role="separator" aria-label="Resize split ${i+1}" data-seam="${i}" id="seam${i}" tabindex="0"><i data-tip="near" aria-hidden="true"></i><i data-tip="far" aria-hidden="true"></i></div>`).join('');
@@ -255,6 +263,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       } else {
         [src.tabs,dest.tabs]=[dest.tabs,src.tabs];
         [src.active,dest.active]=[dest.active,src.active];
+        [src.view,dest.view]=[dest.view,src.view];
       }
       return {s,id:to,active,next:geometry(s),zone};
     }
@@ -274,6 +283,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     }
     const join=zone==='stack' || zone==='insert';
     const piece = {id:whole || join ? from : 'g'+(++s.next),tabs:moving,active};
+    if (whole && src.view) piece.view=src.view;
     let id=piece.id;
     if (zone==='fold' || zone==='float') {
       piece.home=whole ? src.home || origin(state.root,from) : {group:from,slot:byId(state,from).tabs.indexOf(key)};
@@ -355,13 +365,15 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const result=p.zone==='insert'?'Tab '+(byId(p.s,p.id).tabs.indexOf(p.active)+1):zones[p.zone] || ({restore:'Docked',swap:'Swapped',float:'Floating',splice:'Spliced'})[p.zone];
     commit(p.s,p.active,names[p.active]+': '+result,animate && p.zone!=='insert');
   }
-  function activate(n,k) {
+  function activate(n,k,turn=0) {
     if (n.active===k) return;
     // Change one bay only. Other tabs, scroll positions and form controls
     // stay mounted, including a sequencer playing in another group.
     physics.stop();
     const el=pane(n), prior=$('tab-'+n.active), next=$('tab-'+k);
-    dockMove($('rack'),$(n.active));
+    stacks.stop(el);
+    const outgoing=$(n.active);
+    dockMove($('rack'),outgoing);
     n.active=el.dataset.voice=k;
     prior.tabIndex=-1;prior.ariaSelected='false';
     next.tabIndex=0;next.ariaSelected='true';
@@ -376,7 +388,11 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const strip=next.parentElement;
     if (next.offsetLeft<strip.scrollLeft || next.offsetLeft+next.offsetWidth>strip.scrollLeft+strip.clientWidth) strip.scrollLeft=next.offsetLeft;
     next.focus({preventScroll:true});
+    if (turn && !reduced.matches) stacks.turn(el,outgoing,active,turn);
     window.dockPaint();
+  }
+  function cycle(n,step,animate) {
+    activate(n,n.tabs[(n.tabs.indexOf(n.active)+n.tabs.length+step)%n.tabs.length],animate?step:0);
   }
   function openInstrument(key) {
     if (drag || plans.open) return;
@@ -450,8 +466,14 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const btn=e.target.closest('button'), article=btn?.closest('article');
     if (suppress || drag || !article) return;
     const n=byId(state,article.dataset.group);
-    if (btn.dataset.tab) activate(n,btn.dataset.tab);
-    if (btn.dataset.act==='arrange') arrange(n);
+    const {act,tab}=btn.dataset;
+    if (tab) activate(n,tab,e.detail?Math.sign(n.tabs.indexOf(tab)-n.tabs.indexOf(n.active)):0);
+    if (act==='views') stacks.choose(article,btn);
+    if (act==='prev' || act==='next') {
+      cycle(n,act==='next'?1:-1,e.detail);
+      btn.focus({preventScroll:true});
+    }
+    if (act==='arrange') arrange(n);
     if (btn.dataset.act==='float') apply(propose(n.id,n.active,null,'float'),!!e.detail);
     if (btn.dataset.act==='dock') apply(restore(n),true);
     if (btn.dataset.act==='fold') apply(propose(n.id,null,null,'fold'));
@@ -545,7 +567,10 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       const change=pair ? link(seam,other) : turn(seam,dir,other);
       if (!change) continue;
       const center=(x?change.r.x:change.r.y)+gap/2;
-      if (pair && center===targets[0]?.center) continue;
+      if (pair && !linked) {
+        const chosen=other ? grid.seams.find(v=>v.pair===pair && v!==seam) : seam;
+        if (center!==(x?chosen.r.x:chosen.r.y)+gap/2 || center===targets[0]?.center) continue;
+      }
       const bank=(toward>0)!==other ? (x?'top':'left') : (x?'bottom':'right');
       targets.push({change,center,action:pair?'keep '+bank:'grow '+change.name});
     }
@@ -578,15 +603,23 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     d.hint.style.left=(x ? across+(right?1:-1)*72 : clamp(mid,margin,width-margin))+'px';
     d.hint.style.top=clamp(x ? mid : center+(below?1:-1)*104,top+60,bottom-60)+'px';
     if (x) d.hint.dataset.side=right?'right':'left';
-    if (!targets.length) d.prompt='No connection fits here';
-    else if (linked) d.prompt='Drag to the dot to separate';
-    else if (pair) d.prompt=targets.length===1 ? 'Drag to the dot to link' : 'Drag to a dot to align the dividers';
-    else d.prompt=shorten ? 'Drag to a dot to shorten the divider' : 'Drag to a dot to grow a panel';
+    d.prompt=targets.length?'Release to cancel':'No connection fits here';
     return targets;
   }
   function aim(d,e) {
     const x=e.clientX-d.bounds.left, y=e.clientY-d.bounds.top;
-    const best=d.targets.find(t=>Math.hypot(x-t.x,y-t.y)<=(t===d.selected?34:26));
+    // The fork contains only feasible edits. Divide the plane between its
+    // dots, keeping the current branch on a tie even far past the fork.
+    const travel=Math.hypot(e.clientX-d.x,e.clientY-d.y);
+    if (travel>24) d.departed=true;
+    let best;
+    if (travel>=(d.departed?11:5)) {
+      const distance=t=>(x-t.x)**2+(y-t.y)**2;
+      best=d.selected || d.targets[0];
+      for (const t of d.targets) {
+        if (distance(t)<distance(best)) best=t;
+      }
+    }
     if (best!==d.selected) {
       d.selected=best;
       for (const t of d.targets) {
@@ -715,7 +748,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     if (el.dataset.tab && dx && e.ctrlKey && e.shiftKey) {
       const index=n.tabs.indexOf(el.dataset.tab)+dx;
       if (index>=0 && index<n.tabs.length) apply(propose(n.id,el.dataset.tab,n.id,'insert',index+(dx>0)));
-    } else if (el.dataset.tab && dx) activate(n,n.tabs[(n.tabs.indexOf(n.active)+n.tabs.length+dx)%n.tabs.length]);
+    } else if (el.dataset.tab && (dx || n.view==='drum' && dy)) cycle(n,dx || dy,false);
     else if (el.matches('.seam')) {
       const seam=grid.seams[el.dataset.seam], delta=(seam.x?dx:dy)*14;
       if (!delta) return;
@@ -753,6 +786,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   function begin(e) {
     if (e.button===1 && e.target.closest('[data-tab]')) e.preventDefault();
     if (drag || e.button!==0 || !e.isPrimary || (plans.open && !e.target.closest('.seam,.sizer'))) return;
+    if (e.target.closest('.bar,.seam,.sizer,[data-shelf]') && !e.target.closest('[data-act]')) stacks.stop();
     const shelf=e.target.closest('[data-shelf]');
     const n=byId(state,shelf?.dataset.shelf || e.target.closest('article')?.dataset.group);elevate(n);
     const el=shelf || e.target.closest('.bar,.sizer,.seam'); if (!el || e.target.closest('[data-act]')) return;
@@ -821,6 +855,10 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     }
   },true);
   document.addEventListener('wheel',e=>{
+    if (!drag && !plans.open && !e.ctrlKey && e.target.closest('.bar')) {
+      const panel=e.target.closest('.panel');
+      if (panel && stacks.scroll(panel,e,step=>cycle(byId(state,panel.dataset.group),step,true))) return;
+    }
     if (!drag?.navigation) return;
     e.preventDefault(); drag.navigation.spin(e.deltaY);schedule(drag);
   },{passive:false});
@@ -971,7 +1009,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   let narrow=innerWidth<730;
   window.addEventListener('resize',()=>{
     finish(false);
-    physics.stop();
+    stacks.reset();physics.stop();
     if (!workspace.nested && narrow!==(innerWidth<730) && !history.length && !future.length) {
       const active=byId(state,'wave').active;
       state=initial(); byId(state,'wave').active=active; render();

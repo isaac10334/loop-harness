@@ -31,6 +31,17 @@
 #overlay #preview[data-rim][data-zone] { color:#ffbf58; border-radius:10px; border:2px solid currentColor; background:var(--dock-glaze),#ffbf5824 }
 #overlay:has(#preview[data-rim]) #intent { background:#ffca74; color:#241601 }
 #overlay #preview[data-zone=stack] { border:2px solid var(--mint); background:color-mix(in srgb,var(--mint) 7%,transparent) }
+/* Keep the landing rectangle measurable. Only the little edge key paints. */
+#overlay #preview[data-zone][data-cue] { border-color:transparent; background:none; box-shadow:none }
+#preview[data-cue]::before { content:none }
+#overlay #intent[data-edge] {
+  z-index:25; padding:5px 10px; line-height:16px; color:#062137; background:#a6e6ff;
+  box-shadow:0 0 0 1px #07162299,0 2px 6px #04091266,inset 0 1px #ffffff80;
+}
+#intent[data-edge=west] { translate:0 -50%; border-radius:0 8px 8px 0 }
+#intent[data-edge=east] { translate:-100% -50%; border-radius:8px 0 0 8px }
+#intent[data-edge=top] { translate:-50% 0; border-radius:0 0 8px 8px }
+#intent[data-edge=bottom] { translate:-50% -100%; border-radius:8px 8px 0 0 }
 #shelf { display:flex; gap:5px; overflow-x:auto; padding:2px; scrollbar-width:none; margin-right:auto; min-width:0 }
 #shelf:empty,body[data-drag=dock] #shelf,body:has(#shelf:not(:empty)) #hint { display:none }
 #shelf button { flex:none; height:28px; padding:0 10px; font-size:12px; color:var(--ink); touch-action:none; cursor:grab; background:color-mix(in srgb,var(--mint) 10%,#191b24); border:1px solid color-mix(in srgb,var(--mint) 26%,#262831) }

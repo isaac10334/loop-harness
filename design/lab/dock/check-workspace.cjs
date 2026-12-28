@@ -49,7 +49,7 @@ const {pathToFileURL}=require('node:url');
     await grab('#tab-dock');await move('#p-seq',.12);
     await p.waitForSelector('#preview[data-zone=west]');
     assert.ok((await box('#tab-carry')).width<170);assert.equal(await p.locator('.held').count(),0);
-    assert.ok(await p.locator('#projected-cuts i').count());
+    assert.equal(await p.locator('#projected-cuts i').count(),0);
     await m.up();await settle();
     assert.equal(await child.locator('#tab-foil').getAttribute('aria-selected'),'true','splitting must not reload the child');
     await p.click('#undo');await child.locator('#finish').click();await child.locator('#inherit').click();

@@ -72,8 +72,8 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
           (dot.right<h.left || dot.left>h.right || dot.bottom<h.top || dot.top>h.bottom);
       })));
     };
-    // Either end accepts a diagonal pickup. The path, hit area and result
-    // must agree without a long straight pull picking a bank by accident.
+    // Either endpoint selects immediately. Crossing the fork switches banks
+    // without hitting a port, and a tie retains the last selection.
     const grip=await box('#seam2');
     assert.equal(await p.getByRole('separator',{name:'Resize split 3'}).locator('[data-tip]:visible').count(),2);
     move=await grab('#seam2 [data-tip=near]');await move(10,8);
@@ -82,7 +82,10 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
     const target=await box('.cut-target:last-child'), origin=await box('#seam2 [data-tip=near]');
     const reach=target.y+target.height/2-origin.y-origin.height/2;
     await move(0,reach);
-    assert.equal(await p.locator('.cut-target[data-selected],#cut-guide[data-ready]').count(),0);
+    assert.equal(await p.textContent('.cut-target[data-selected]'),'Grow Wavetable');
+    await move(-8,reach+170);assert.equal(await p.textContent('.cut-target[data-selected]'),'Grow Presets');
+    await move(0,reach+170);assert.equal(await p.textContent('.cut-target[data-selected]'),'Grow Presets');
+    await move(8,reach+170);assert.equal(await p.textContent('.cut-target[data-selected]'),'Grow Wavetable');
     await pointAt('Grow Presets');
     const guide=await box('#cut-guide');
     assert.equal(guide.height,(await box('#bench')).height);
@@ -97,7 +100,7 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
     assert(await p.evaluate(()=>tile===document.querySelector('.cut-tiles i')));
     assert.deepEqual(await box('#p-presets'),before);
     await move(38,grip.height-30);
-    assert.equal(await p.locator('#cut-guide[data-ready]').count(),0,'past the dot must not select it');
+    assert.equal(await p.textContent('.cut-target[data-selected]'),'Grow Wavetable','keep snapping past the dot');
     await pointAt('Grow Wavetable');await move(0,10);await m.up();assert(await p.isDisabled('#undo'));
     assert.equal(await p.locator('.cut-layer').count(),0);
     move=await grab('#seam2 [data-tip=far]');await move(-10,8);
@@ -130,6 +133,17 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
     await p.dblclick('#seam2');assert.notDeepEqual(await box('#p-presets'),before);
     await k.press('Control+z');assert.deepEqual(await box('#p-presets'),before);
 
+    // Sequencer's height stop makes the upper row position on the right
+    // unreachable. Crossing onto that bank must not offer an invalid join.
+    await start();move=await grab('#seam3');await move(0,-112);await m.up();
+    const allowed=await box('#seam1');
+    move=await grab('#seam3 [data-tip=near]');await move(-18,-50);
+    assert.equal(await p.locator('.cut-target').count(),1);
+    assert.equal(await p.locator('.cut-target[data-selected]').count(),1);
+    assert.equal((await box('#cut-guide')).y+1,allowed.y+allowed.height/2);
+    await move(120,-180);await m.up();
+    assert.equal((await box('#seam3')).y,allowed.y);
+
     // Offset cuts can meet at either height. Retarget without moving either
     // bank, then release on the peer and undo the join in one step.
     await start();await k.press('i');await p.selectOption('#p-seq .limit','');await k.press('Escape');
@@ -137,7 +151,9 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
     const left=await box('#seam1'), right=await box('#seam3');
     move=await grab('#seam1');await move(14,0);
     assert.deepEqual(await p.locator('.cut-target').allTextContents(),['Keep right','Keep left']);
-    await checkFork();await pointAt('Keep left');await pointAt('Keep right');
+    await checkFork();await move(20,8);assert.equal(await p.textContent('.cut-target[data-selected]'),'Keep left');
+    await move(20,-8);assert.equal(await p.textContent('.cut-target[data-selected]'),'Keep right');
+    if (process.env.CAPTURE_DIR) await p.screenshot({path:path.join(process.env.CAPTURE_DIR,'divider-snap.png')});
     assert.deepEqual(await box('#seam1'),left);assert.deepEqual(await box('#seam3'),right);
     assert.equal((await box('#cut-guide')).y+1,right.y+right.height/2);
     await m.up();assert.equal((await box('#seam1')).y,right.y);
@@ -149,7 +165,7 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
     await k.press('Control+z');assert.deepEqual(await box('#seam1'),left);
     const unlinked=await box('#p-presets');
     move=await grab('#seam2');await move(0,14);await pointAt('Grow Wavetable');
-    await m.move(40,740);await frame();assert.equal(await p.locator('[data-selected],#cut-guide[data-ready]').count(),0);
+    await m.move(40,740);await frame();assert.equal(await p.textContent('.cut-target[data-selected]'),'Grow Presets');
     await pointAt('Grow Presets');await cancel();assert.deepEqual(await box('#p-presets'),unlinked);
     assert.equal(await p.locator('.cut-layer').count(),0);
 

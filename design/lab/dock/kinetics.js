@@ -31,7 +31,8 @@ window.dockKinetics = function (bench,viewport) {
   function fitKeys(el,w) {
     const n=Number(el.dataset.count);
     if (!n || el.classList.contains('held')) return;
-    const room=w-(el.classList.contains('floating') ? 30 : 0);
+    const buttons=n===1 ? 0 : ['fan','drum'].includes(el.dataset.view) ? 92 : 31;
+    const room=w-buttons-(el.classList.contains('floating') ? 30 : 0);
     const density=n===1 || room>=118*n+140 ? 'full' :
       room>=118+32*(n-1)+140 ? 'spares' :
       room>=118+32*(n-1)+70 ? 'strip' :

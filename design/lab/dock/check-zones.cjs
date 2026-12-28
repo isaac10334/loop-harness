@@ -19,8 +19,30 @@ const path=require('node:path');
     const drop=async()=>{await m.up();await p.waitForFunction(()=>!document.querySelector('#bench[data-settling]'));};
     const shot=async name=>{if(process.env.CAPTURE_DIR)await p.screenshot({path:path.join(process.env.CAPTURE_DIR,name+'.png')});};
     const desk=await rect('main'), wave=await rect('#p-wave');
+    async function cue(side,seat) {
+      const label={west:'Left',east:'Right',top:'Above',bottom:'Below'}[side];
+      assert.equal(await p.innerText('#intent'),(seat?'':'Desk · ')+label);
+      seat ??= await rect('main');
+      const edge=await rect(`#intent[data-edge=${side}]`);
+      assert.ok(edge.width<110 && edge.height<34);
+      const at=r=>({west:r.x,east:r.x+r.width,top:r.y,bottom:r.y+r.height})[side];
+      assert.equal(at(edge),at(seat),'cue must sit flush against the resting edge');
+      const chip=await p.isVisible('#tab-carry') && await rect('#tab-carry');
+      if (chip) assert.ok(edge.x+edge.width<=chip.x || chip.x+chip.width<=edge.x ||
+        edge.y+edge.height<=chip.y || chip.y+chip.height<=edge.y,'cue must not cover the carried tab');
+      assert.equal(await p.locator('#projected-cuts i').count(),0);
+      assert.ok(await p.locator('#preview[data-cue]').evaluate(el=>{
+        const s=getComputedStyle(el);
+        return s.backgroundImage==='none' && s.backgroundColor==='rgba(0, 0, 0, 0)' &&
+          s.borderColor==='rgba(0, 0, 0, 0)' && s.boxShadow==='none' && getComputedStyle(el,'::before').content==='none';
+      }));
+      return p.locator('#intent').evaluate(el=>getComputedStyle(el).backgroundColor);
+    }
     await pick('#tab-seq');await move(wave,.11);await p.waitForSelector('#preview[data-zone=west]:not([data-rim])');
+    const localColor=await cue('west',wave), exact=await rect('#preview');
     await k.press('z');await p.waitForSelector('#zones [data-hit=wave-west].hit');
+    assert.deepEqual(await rect('#preview'),exact);assert.equal(await p.locator('#preview[data-cue]').count(),0);
+    assert.ok(await p.locator('#projected-cuts i').count());
     await shot('split');assert.deepEqual(await rect('#p-wave'),wave);
     await move(await rect('#p-wave'));await p.waitForSelector('#zones [data-hit=wave-stack].hit');
     assert.equal(await p.getAttribute('#preview','data-zone'),'stack');
@@ -37,10 +59,11 @@ const path=require('node:path');
       await drop();assert.deepEqual(await rect('article:has(#tab-phase)'),before);
       assert.equal(await p.locator('#zones').count(),0);await p.click('#undo');
     }
+    await k.press('z');
     for (const [side,x,y] of [['west',1,380],['east',1111,380],['top',480,1],['bottom',480,756]]) {
       await pick('#tab-phase');await m.move(x,y);await frame();
       await p.waitForSelector(`#preview[data-rim][data-zone=${side}]`);
-      assert.match(await p.innerText('#intent'),/^Desk · /);
+      assert.notEqual(await cue(side),localColor);
       assert.equal(await p.locator('#rail.armed,#return-strip.armed').count(),0);
       const seat=await rect('#preview');
       await drop();assert.deepEqual(await rect('article:has(#tab-phase)'),seat);await p.click('#undo');
@@ -50,7 +73,7 @@ const path=require('node:path');
       await m.move(desk.x+desk.width-inset,desk.y+desk.height*.4);await frame();
       assert.equal(await p.locator('#preview[data-rim]').count(),Number(deskEdge));
     }
-    await k.press('Escape');await m.up();
+    await k.press('Escape');await m.up();await k.press('z');
     // Recreate Phase over Presets. The left band inside the gold rim must
     // not cut a full-height column, and no other panel should move on hover.
     const presets=await rect('#p-presets');
@@ -82,7 +105,7 @@ const path=require('node:path');
     await p.waitForSelector('#preview[data-zone=east]:not([data-rim])');await shot('local-before-drop');
     const slot=await rect('#preview');
     assert.deepEqual([slot.y,slot.height,slot.x+slot.width],[lower.y,lower.height,lower.x+lower.width]);
-    assert.equal(await p.locator('#projected-cuts i').count(),1);
+    await cue('east',lower);
     assert.equal(await p.locator('#lift-seat').isVisible(),false);
     await drop();assert.deepEqual(await rect('#p-presets'),upper);
     assert.deepEqual(await rect('article:has(#tab-presets)'),slot);await shot('local-after-drop');
@@ -93,6 +116,9 @@ const path=require('node:path');
     await pick('#tab-seq');await move(lower,.9,.55);
     const inactive=await rect('#preview');
     assert.deepEqual([inactive.y,inactive.height],[lower.y,lower.height]);
+    await k.press('1');await frame();
+    assert.match(await p.innerText('#intent'),/^Right · \d+%$/);
+    assert.equal(await p.locator('#preview[data-cue],#intent[data-edge]').count(),0);
     await k.press('Escape');await m.up();
     await pick('#p-wave .grip');await move(upper,.82,.5);
     await p.waitForSelector('.held[data-glass-carry]');await shot('jello-carry');
@@ -109,6 +135,7 @@ const path=require('node:path');
     assert.equal(await p.locator('.panel[data-glass-carry],.panel[style*="clip-path"]').count(),0);
     await pick('#tab-presets');await m.move(1087,330);await frame();
     await p.waitForSelector('#preview[data-zone=east][data-rim]');await shot('desk-right');
+    await cue('east');
     const full=await rect('#preview');await drop();
     assert.deepEqual(await rect('article:has(#tab-presets)'),full);
     assert.equal((await rect('#p-wave')).y,lower.y,'a new column does not require changing the row height');

@@ -6,7 +6,15 @@ type Workspace = {
   nested:boolean;
   lab:boolean;
 };
+type StackControls = {
+  choose(panel:HTMLElement,trigger:HTMLButtonElement):void;
+  reset():void;
+  stop(panel?:HTMLElement):void;
+  turn(panel:HTMLElement,old:HTMLElement,current:HTMLElement,direction:number):void;
+  scroll(panel:HTMLElement,event:WheelEvent,cycle:(direction:number)=>void):boolean;
+};
 interface Window {
+  dockStacks(change:(id:string,mode:string)=>void):StackControls;
   dockWorkspace(names:Record<string,string>, open:(key:string)=>void):Workspace;
 }
 declare const studies:Record<string,[string,string,string,string]>;
