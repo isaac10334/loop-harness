@@ -151,7 +151,8 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
         el.title=parent?.linked?'Pull either end to separate · Enter':pair?'Pull either end to snap dividers together · Enter or Shift+Enter':joint?'Pull either end to extend · Enter or Shift+Enter':'Pull either end inward to shorten · Enter or Shift+Enter';
       } else {delete el.dataset.end;el.title='Drag to resize · Double-click to equalize';}
       el.setAttribute('aria-description',el.title);
-      el.toggleAttribute('data-linked',!!parent?.linked);
+      if (parent?.linked) el.dataset.linked=parent.a===n?'far':'near';
+      else delete el.dataset.linked;
       el.setAttribute('aria-orientation',x?'vertical':'horizontal');
     });
     // Motion already runs inside RAF. Draw the finish against these boxes
@@ -510,6 +511,8 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const next=geometry(s), cut=next.seams[index];
     if (cut.pair?.parent!==bank || cut.x!==seam.x) return;
     const peer=next.seams.find(v=>v.pair===cut.pair && v!==cut);
+    // A clamped third position is not either of the two existing endpoints.
+    if (bank.linked && (cut.size!==anchor.size || peer.size!==anchor.size)) return;
     const [a,b]=bank.a===cut.n ? [cut.r,peer.r] : [peer.r,cut.r];
     const r=!bank.linked ? cut.r : cut.x ? box(a.x,a.y,gap,b.y+b.h-a.y) : box(a.x,a.y,b.x+b.w-a.x,gap);
     return {s,index,r,tiles:[],label:bank.linked?'Link dividers':'Separate dividers'};
@@ -546,70 +549,66 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     $('seam'+change.index).focus({preventScroll:true});
     $('notice').textContent=change.label;
   }
-  // Keep the fork local to either handhold. Its direction can flip at a
-  // viewport edge without changing which bank an extension will grow.
+  // Anchor choices to the resting cuts, not the first few pixels of travel.
+  // Read each physical handle once; pointer moves only compare cached points.
   function connections(d,travel) {
     const {seam}=d, {x,n,r,joint,pair,branches}=seam;
-    const across=(x?r.x:r.y)+gap/2, toward=joint?.n.a===n ? 1 : -1;
-    const inward=d.tip==='near' ? 1 : -1, linked=pair?.parent.linked;
-    let along=x ? d.y-d.bounds.top : d.x-d.bounds.left;
-    if (d.tip) {
-      const tip=d.grip.querySelector(`[data-tip=${d.tip}]`).getBoundingClientRect();
-      along=x ? tip.top+tip.height/2-d.bounds.top : tip.left+tip.width/2-d.bounds.left;
-    }
-    let dir=toward;
-    if (!joint) dir=d.tip ? inward : Math.sign(travel);
-    else if (linked || (!pair && branches.length && travel*toward<0)) dir=-toward;
-    const shorten=!pair && (!joint || dir!==toward);
+    const toward=joint?.n.a===n ? 1 : -1;
+    const endpoint=(cut,dir)=>{
+      const el=$('seam'+grid.seams.indexOf(cut));
+      const tip=el.querySelector(`[data-tip=${dir>0?'far':'near'}]`).getBoundingClientRect();
+      return {x:tip.left+tip.width/2-d.bounds.left,y:tip.top+tip.height/2-d.bounds.top};
+    };
     const targets=[];
-    for (const other of [false,true]) {
-      if (other && (linked || (shorten && branches.length<2))) break;
-      const change=pair ? link(seam,other) : turn(seam,dir,other);
-      if (!change) continue;
-      const center=(x?change.r.x:change.r.y)+gap/2;
-      if (pair && !linked) {
-        const chosen=other ? grid.seams.find(v=>v.pair===pair && v!==seam) : seam;
-        if (center!==(x?chosen.r.x:chosen.r.y)+gap/2 || center===targets[0]?.center) continue;
+    if (pair) {
+      const peer=grid.seams.find(v=>v.pair===pair && v!==seam);
+      if (pair.parent.linked) d.bridge=$('seam'+grid.seams.indexOf(toward>0?seam:peer));
+      // Equal cuts have one destination: the facing tip on the other bank.
+      // Offset cuts can each be the stationary end of a valid join.
+      for (const anchor of [peer,seam]) {
+        if (anchor===seam && (pair.parent.linked || peer.size===seam.size)) break;
+        const change=link(seam,anchor===peer);
+        if (!change) continue;
+        const dir=anchor===seam?toward:-toward;
+        const bank=dir>0 ? (x?'top':'left') : (x?'bottom':'right');
+        targets.push({...endpoint(anchor,dir),change,action:'keep '+bank});
       }
-      const bank=(toward>0)!==other ? (x?'top':'left') : (x?'bottom':'right');
-      targets.push({change,center,action:pair?'keep '+bank:'grow '+change.name});
+      if (targets.length===1) targets[0].action=pair.parent.linked?'separate dividers':x?'link columns':'link rows';
+      targets.sort((a,b)=>x?a.x-b.x:a.y-b.y);
+    } else {
+      const inward=d.tip==='near'?1:-1;
+      const dir=!joint ? (d.tip?inward:Math.sign(travel)) : branches.length && travel*toward<0 ? -toward : toward;
+      const extend=joint && dir===toward;
+      for (const other of [false,true]) {
+        if (other && !extend && branches.length<2) break;
+        const change=turn(seam,dir,other);
+        if (!change) continue;
+        let point;
+        if (extend) {
+          // Either shoulder of the actual T grows its adjoining panel.
+          const along=(x?r.y:r.x)+(toward>0?(x?r.h:r.w)+gap/2:-gap/2);
+          const across=(x?r.x:r.y)+gap/2+(other?1:-1)*gap*1.5;
+          point=x?{x:across,y:along}:{x:along,y:across};
+        } else {
+          const branch=branches[other?1:0];
+          point=endpoint(grid.seams.find(v=>v.n===branch),branch===n.a?1:-1);
+        }
+        targets.push({...point,change,action:'grow '+change.name});
+      }
     }
-    if (pair && targets.length===1) targets[0].action=linked?'separate dividers':x?'link columns':'link rows';
-    if (pair) targets.sort((a,b)=>a.center-b.center);
-    const top=d.startScroll, bottom=top+viewport.clientHeight, width=grid.frame.w;
-    const lo=(x?top:0)+24, hi=(x?bottom:width)-24;
-    const pull=d.tip ? Math.sign(travel) || inward : dir;
-    const reach=linked || shorten ? 70 : 100;
-    const side=(pull>0 ? hi-along : along-lo)<60 ? -pull : pull;
-    const end=clamp(along+side*reach,lo,hi), mid=(along+end)/2;
-    const center=clamp(across,(x?0:top)+62,(x?width:bottom)-62);
-    const point=(a,b)=>x ? `${b},${a}` : `${a},${b}`;
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.classList.add('cut-path');d.layer.append(svg);
-    targets.forEach((t,i)=>{
-      const cross=center+(targets.length===1 ? 0 : i ? 38 : -38);
-      t.x=x?cross:end;t.y=x?end:cross;
-      const path=document.createElementNS(svg.namespaceURI,'path');
-      path.setAttribute('d',`M${point(along,across)} C${point(mid,across)} ${point(mid,cross)} ${point(end,cross)}`);
-      svg.append(path);t.path=path;
+    for (const t of targets) {
       const port=document.createElement('div'), label=document.createElement('span');
       port.className='cut-target';label.className='sr';
       label.textContent=t.action[0].toUpperCase()+t.action.slice(1);
       place(port,box(t.x-24,t.y-24,48,48));port.append(label);
       d.layer.append(port);t.port=port;
-    });
-    const right=across<width/2, below=across<(top+bottom)/2;
-    const margin=Math.min(140,width/2);
-    d.hint.style.left=(x ? across+(right?1:-1)*72 : clamp(mid,margin,width-margin))+'px';
-    d.hint.style.top=clamp(x ? mid : center+(below?1:-1)*104,top+60,bottom-60)+'px';
-    if (x) d.hint.dataset.side=right?'right':'left';
+    }
     d.prompt=targets.length?'Release to cancel':'No connection fits here';
     return targets;
   }
   function aim(d,e) {
     const x=e.clientX-d.bounds.left, y=e.clientY-d.bounds.top;
-    // The fork contains only feasible edits. Divide the plane between its
-    // dots, keeping the current branch on a tie even far past the fork.
+    // Retain the current endpoint on an exact tie.
     const travel=Math.hypot(e.clientX-d.x,e.clientY-d.y);
     if (travel>24) d.departed=true;
     let best;
@@ -624,7 +623,6 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       d.selected=best;
       for (const t of d.targets) {
         t.port.toggleAttribute('data-selected',t===best);
-        t.path.toggleAttribute('data-selected',t===best);
       }
     }
     return best?.change;
@@ -637,13 +635,15 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       d.line=document.createElement('div');d.line.id='cut-guide';
       d.hint=document.createElement('div');d.hint.id='cut-hint';
       d.tiles=document.createElement('div');d.tiles.className='cut-tiles';
-      d.layer.append(d.tiles,d.line,d.hint);
+      document.querySelector('footer').append(d.hint);
+      d.layer.append(d.tiles,d.line);
       d.targets=connections(d,travel);
       bench.append(d.layer);
     }
     const change=aim(d,e);
     if (change!==d.turn) {
       d.turn=change;
+      d.bridge?.toggleAttribute('data-separating',!!change);
       const rects=change ? change.tiles : [];
       while (d.tiles.children.length<rects.length) d.tiles.append(document.createElement('i'));
       Array.from(d.tiles.children).forEach((tile,i)=>{
@@ -738,7 +738,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     if (e.key==='Enter' && e.target.matches('.seam[data-end]')) {
       e.preventDefault();
       const seam=grid.seams[e.target.dataset.seam];
-      if (seam.pair) applyTurn(link(seam,e.shiftKey));
+      if (seam.pair) applyTurn(link(seam,e.shiftKey) || link(seam,!e.shiftKey));
       else applyTurn(turn(seam,seam.joint ? (seam.joint.n.a===seam.n?1:-1) : (e.shiftKey?1:-1),e.shiftKey));
       return;
     }
@@ -945,7 +945,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     d.xGuide?.el.remove();d.yGuide?.el.remove();
     $('return-strip').hidden=true; $('return-strip').classList.remove('armed'); d.ribbon?.remove();
     if (d.mode==='extend') {
-      d.layer.remove();
+      d.layer.remove();d.hint.remove();d.bridge?.removeAttribute('data-separating');
       if (ok && d.turn) applyTurn(d.turn);
     } else if (d.seam) {
       // A canceled resize only restores ratios, never the panel tree.

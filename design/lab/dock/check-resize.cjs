@@ -55,31 +55,30 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
       const t=await p.locator('.cut-target',{hasText:name}).boundingBox();
       await m.move(t.x+t.width/2,t.y+t.height/2);await frame();
       assert.equal(await p.textContent('.cut-target[data-selected]'),name);
-      assert.equal(await p.locator('.cut-path path[data-selected]').count(),1);
+      assert.equal(await p.locator('#cut-guide[data-ready]').count(),1);
       assert.match(await p.textContent('#cut-hint'),/^Release to /);
     };
-    const checkFork=async()=>{
-      const hint=await box('#cut-hint'), bench=await box('#bench');
-      assert(hint.x>=bench.x && hint.x+hint.width<=bench.x+bench.width);
-      assert(hint.y>=bench.y && hint.y+hint.height<=bench.y+bench.height);
+    const center=r=>[r.x+r.width/2,r.y+r.height/2];
+    const snappedTo=async s=>assert.deepEqual(center(await box('.cut-target[data-selected]')),center(await box(s)));
+    const checkTargets=async()=>{
+      const hint=await box('#cut-hint'), footer=await box('footer');
+      assert(hint.y>=footer.y && hint.y+hint.height<=footer.y+footer.height);
       assert(await p.locator('#cut-hint').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=14 && el.scrollWidth<=el.clientWidth));
-      assert(await p.evaluate(()=>[...document.querySelectorAll('.cut-target')].every((t,i)=>{
-        const path=document.querySelectorAll('.cut-path path')[i], dot=t.getBoundingClientRect();
-        const tip=path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM());
-        const h=document.querySelector('#cut-hint').getBoundingClientRect();
-        return Math.hypot(tip.x-dot.x-dot.width/2,tip.y-dot.y-dot.height/2)<1 &&
-          dot.width===dot.height && dot.width>=44 && t.querySelector('.sr') &&
-          (dot.right<h.left || dot.left>h.right || dot.bottom<h.top || dot.top>h.bottom);
+      assert.equal(await p.locator('.cut-target[data-selected]').count(),1);
+      assert(await p.evaluate(()=>[...document.querySelectorAll('.cut-target')].every(t=>{
+        const dot=t.getBoundingClientRect();
+        return dot.width===dot.height && dot.width>=44 && t.querySelector('.sr');
       })));
     };
-    // Either endpoint selects immediately. Crossing the fork switches banks
+    // Either endpoint selects immediately. Crossing the T switches banks
     // without hitting a port, and a tie retains the last selection.
     const grip=await box('#seam2');
     assert.equal(await p.getByRole('separator',{name:'Resize split 3'}).locator('[data-tip]:visible').count(),2);
     move=await grab('#seam2 [data-tip=near]');await move(10,8);
     assert.deepEqual(await p.locator('.cut-target').allTextContents(),['Grow Presets','Grow Wavetable']);
-    await checkFork();
+    await checkTargets();
     const target=await box('.cut-target:last-child'), origin=await box('#seam2 [data-tip=near]');
+    assert.equal(center(target)[1],center(await box('#seam1'))[1]);
     const reach=target.y+target.height/2-origin.y-origin.height/2;
     await move(0,reach);
     assert.equal(await p.textContent('.cut-target[data-selected]'),'Grow Wavetable');
@@ -95,7 +94,7 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
       assert.match(await p.textContent('#cut-hint'),/Presets/);
       assert.deepEqual(await box('#cut-guide'),guide);
     }
-    await pointAt('Grow Wavetable');await checkFork();
+    await pointAt('Grow Wavetable');await checkTargets();
     assert.match(await p.textContent('#cut-hint'),/Wavetable/);
     assert(await p.evaluate(()=>tile===document.querySelector('.cut-tiles i')));
     assert.deepEqual(await box('#p-presets'),before);
@@ -104,7 +103,7 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
     await pointAt('Grow Wavetable');await move(0,10);await m.up();assert(await p.isDisabled('#undo'));
     assert.equal(await p.locator('.cut-layer').count(),0);
     move=await grab('#seam2 [data-tip=far]');await move(-10,8);
-    await checkFork();await pointAt('Grow Presets');await m.up();
+    await checkTargets();await pointAt('Grow Presets');await m.up();
     assert.equal((await box('#p-presets')).height,guide.height);
     move=await grab('#seam1');await move(0,-48);await m.up();
     assert.deepEqual(await box('#p-presets'),before);assert(await continuous());
@@ -113,6 +112,11 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
     move=await grab('#seam1');await move(100,0);await move(90,0);await m.up();
     assert.equal(await p.locator('[data-linked]').count(),2);
     const row=await box('#seam1');
+    const rule=await p.locator('#seam1').evaluate(el=>{
+      const style=getComputedStyle(el,'::before');
+      return el.getBoundingClientRect().left+parseFloat(style.left)+parseFloat(style.width);
+    });
+    assert.equal(rule,center(await box('#seam3 [data-tip=near]'))[0],'linked divider should reach its peer');
     move=await grab('#seam3');await k.down('Shift');await move(0,-38);
     assert.equal(await p.locator('[data-resizing]').count(),2);
     const limited=await box('#seam1');
@@ -120,16 +124,34 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
     assert.equal((await box('#seam3')).y,limited.y);
     await cancel();await k.up('Shift');assert(await continuous());assert.deepEqual(await box('#seam1'),row);
     move=await grab('#seam3 [data-tip=far]');await move(-10,8);
-    await checkFork();await pointAt('Separate dividers');await m.up();
+    await checkTargets();await snappedTo('#seam1 [data-tip=far]');
+    assert.equal(await p.locator('#seam1[data-separating]').count(),1);
+    await cancel();assert.equal(await p.locator('[data-separating]').count(),0);
+    assert.equal(await p.locator('[data-linked]').count(),2);
+    move=await grab('#seam3 [data-tip=far]');await move(-10,8);
+    await pointAt('Separate dividers');await m.up();
     assert.equal(await p.locator('[data-linked]').count(),0);
     await k.press('Control+z');assert.equal(await p.locator('[data-linked]').count(),2);
     await p.locator('#seam1').press('Enter');assert.equal(await p.locator('[data-linked]').count(),0);
-    for (const tip of ['near','far']) {
-      move=await grab(`#seam1 [data-tip=${tip}]`);await move(tip==='near'?8:-8,10);
-      await checkFork();await pointAt('Link rows');await m.up();
+    for (const [source,peer] of [[1,3],[3,1]]) for (const tip of ['near','far']) {
+      const dest=`#seam${peer} [data-tip=${peer===3?'near':'far'}]`;
+      for (const dx of [-10,10]) {
+        move=await grab(`#seam${source} [data-tip=${tip}]`);await move(dx,2);
+        await checkTargets();await snappedTo(dest);
+        await move(-dx*7,0);await snappedTo(dest);
+        if (process.env.CAPTURE_DIR && source===1 && tip==='far') {
+          await p.screenshot({path:path.join(process.env.CAPTURE_DIR,`divider-aligned-${dx}.png`)});
+        }
+        if (dx<0) await cancel();
+      }
+      await m.up();
       assert.equal(await p.locator('[data-linked]').count(),2);
       await k.press('Control+z');assert.equal(await p.locator('[data-linked]').count(),0);
     }
+    // A long divider shortens at the actual intersecting branch handles.
+    move=await grab('#seam0 [data-tip=near]');await move(-12,25);
+    await snappedTo('#seam1 [data-tip=far]');await move(12,25);await snappedTo('#seam3 [data-tip=near]');
+    await cancel();assert.deepEqual(await box('#p-presets'),before);
     await p.dblclick('#seam2');assert.notDeepEqual(await box('#p-presets'),before);
     await k.press('Control+z');assert.deepEqual(await box('#p-presets'),before);
 
@@ -151,8 +173,12 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
     const left=await box('#seam1'), right=await box('#seam3');
     move=await grab('#seam1');await move(14,0);
     assert.deepEqual(await p.locator('.cut-target').allTextContents(),['Keep right','Keep left']);
-    await checkFork();await move(20,8);assert.equal(await p.textContent('.cut-target[data-selected]'),'Keep left');
-    await move(20,-8);assert.equal(await p.textContent('.cut-target[data-selected]'),'Keep right');
+    await checkTargets();await move(20,8);assert.equal(await p.textContent('.cut-target[data-selected]'),'Keep left');
+    await snappedTo('#seam1 [data-tip=far]');
+    const [tx,ty]=center(await box('#seam3 [data-tip=near]'));
+    await m.move(tx-20,ty+25);await frame();
+    assert.equal(await p.textContent('.cut-target[data-selected]'),'Keep right');
+    await snappedTo('#seam3 [data-tip=near]');
     if (process.env.CAPTURE_DIR) await p.screenshot({path:path.join(process.env.CAPTURE_DIR,'divider-snap.png')});
     assert.deepEqual(await box('#seam1'),left);assert.deepEqual(await box('#seam3'),right);
     assert.equal((await box('#cut-guide')).y+1,right.y+right.height/2);

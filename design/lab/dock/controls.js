@@ -55,7 +55,7 @@
           <dt>Desk edge</dt><dd>Push to any window edge to split the whole desk. Look for the gold Desk marker. Stay on the header or footer to fold or float instead.</dd>
           <dt>Scroll</dt><dd>Hold just inside the top or bottom of a scrolling desk.</dd>
           <dt>Split</dt><dd>Pin a side with the arrow keys. Scroll or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to resize. Double-click a seam for equal sizes.</dd>
-          <dt>Extend</dt><dd>Pull either end to snap to the closest compatible dot. Steer toward another dot to switch, then release anywhere to commit. Return to the start or press <kbd>Esc</kbd> to cancel. On a focused divider, press <kbd>Enter</kbd> or <kbd>Shift + Enter</kbd> for the other side.</dd>
+          <dt>Extend</dt><dd>Pull either end to snap at the junction. Move toward the divider you want to keep, or choose a side of a T. Check the footer and release to commit. Return to the start or press <kbd>Esc</kbd> to cancel. On a focused divider, press <kbd>Enter</kbd> or <kbd>Shift + Enter</kbd> for the other side.</dd>
           <dt>Tabs</dt><dd>Drop anywhere on a header to insert. To split your own stack, leave it and come back, or press an arrow while dragging. <kbd>Ctrl + Shift + ← / →</kbd> reorders. <kbd>Shift + F10</kbd> opens Arrange.</dd>
           <dt>Shelf</dt><dd>Drag up to the top strip to fold, or double-click a panel header to fold its group. Click a shelf tab to restore, or drag it out to relocate.</dd>
           <dt>Float</dt><dd>Use Float (<kbd>Alt</kbd> by default) to place at the pointer, or drop on the bottom rail. Hold <kbd>Shift</kbd> to skip edge magnets when moving or resizing a window.</dd>
