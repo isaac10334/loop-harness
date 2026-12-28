@@ -37,7 +37,7 @@ const path=require('node:path');
       const box=s=>document.querySelector(s).getBoundingClientRect();
       const a=box('#tab-seq'), b=box('#p-seq'), node=document.querySelector('#seq');
       const play=box('#play');
-      const stats=window.stats={samples:0,peak:0,stable:0,face:0,pressure:[],frames:[],clock:new Set(),retained:true};
+      const stats=window.stats={samples:0,peak:0,stable:0,face:0,targetWidths:[],frames:[],clock:new Set(),retained:true};
       function sample(t) {
         if (stats.stop) return;
         const f=window.dockFlow;
@@ -47,7 +47,7 @@ const path=require('node:path');
           stats.peak=Math.max(stats.peak,Math.abs(r.x-b.x-f.x+x),Math.abs(r.y-b.y-f.y+y));
           stats.face=Math.max(stats.face,Math.abs(tab.x-a.x-f.x+x),Math.abs(tab.y-a.y-f.y+y));
           stats.stable=Math.max(stats.stable,Math.abs(p.x-play.x),Math.abs(p.y-play.y));
-          stats.pressure.push(box('#p-wave').width);
+          stats.targetWidths.push(box('#p-wave').width);
           stats.frames.push(t);
           stats.retained &&= node===document.querySelector('.held > #seq') && node.querySelector('#steps').classList.contains('playing');
           stats.clock.add(document.querySelector('#clock').textContent);
@@ -65,16 +65,16 @@ const path=require('node:path');
     await page.waitForFunction(()=>window.stats.clock.size>2);
     await page.waitForTimeout(450);
     const settled=await rect('#p-wave');await frames(9);assert.deepEqual(await rect('#p-wave'),settled);
-    assert.ok(settled.width<wave.width*.6,'neighbor did not yield');
+    assert.deepEqual(settled,wave,'preview moved the panel away from its hit zones');
     await shot('cut');
     const metrics=await page.evaluate(()=>{
       const s=window.stats;s.stop=true;
       const times=s.frames.slice(1).map((t,i)=>t-s.frames[i]).sort((a,b)=>a-b);
       return {samples:s.samples,peak:s.peak,face:s.face,stable:s.stable,retained:s.retained,beats:s.clock.size,
-        widths:new Set(s.pressure.map(Math.round)).size,p50:times[Math.floor(times.length*.5)],p95:times[Math.floor(times.length*.95)]};
+        widths:new Set(s.targetWidths.map(Math.round)).size,p50:times[Math.floor(times.length*.5)],p95:times[Math.floor(times.length*.95)]};
     });
     console.log('Edge RAF samples during playback (CSS px and ms, not GPU timing):',metrics);
-    assert.ok(metrics.samples>15 && metrics.widths>=5 && metrics.retained);
+    assert.ok(metrics.samples>15 && metrics.widths===1 && metrics.retained);
     assert.ok(metrics.peak<=.51 && metrics.face<=.51 && metrics.stable===0);
     await cancel();assert.deepEqual(await rect('#p-seq'),seq);assert.deepEqual(await rect('#p-wave'),wave);
     assert.ok(await el('#undo').isDisabled());

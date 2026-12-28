@@ -55,7 +55,7 @@ main {margin:12px 12px 0; overflow:auto; position:relative; overscroll-behavior:
 .seam:focus-visible::after {outline:1px solid var(--orange); outline-offset:2px}
 .seam[data-end]:is(:hover,:focus-visible)::before {opacity:.28}
 .seam i {display:none; position:absolute; background:var(--orange); border-radius:3px}
-.seam[data-end]:is(:hover,:focus-visible) i {display:block}
+.seam[data-end]:is(:hover,:focus-visible,[data-resizing]) i {display:block}
 .seam.y i {width:3px; height:12px; cursor:ew-resize}
 .seam.x i {height:3px; width:12px; cursor:ns-resize}
 .seam.y[data-end=near] i {left:6px}

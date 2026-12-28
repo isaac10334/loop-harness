@@ -61,7 +61,7 @@ const path = require('node:path');
     assert.deepEqual(await box('#p-presets'),predicted);await page.keyboard.press('Control+z');console.log('split matches guide');
     const [cx,cy]=await point('#p-wave'),[edge]=await point('#p-wave',1);
     await drag('#tab-seq','#p-wave');assert(await carried());await snap('pickup');
-    const cut=cx+(edge-cx)*.41;
+    const cut=edge-Math.min(208,(edge-cx)*.53);
     for(const [x,z] of [[cut+3,'stack'],[cut+10,'east'],[cut-4,'east'],[cut-15,'stack'],[edge-18,'east'],[edge+29,'west']]) {
       await hover(x,cy);assert.equal(await zone(),z,`unstable handoff at ${x}`);
     }

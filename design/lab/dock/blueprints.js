@@ -53,7 +53,12 @@ window.dockBlueprints = function (bench,names,canFlip) {
       }
     }
     visit(seam.n.a,false);visit(seam.n.b,true);
-    return [...new Set(marks.filter(v=>v>=seam.lo && v<=seam.hi))];
+    // Give the midpoint a continuous catch too, unless it would narrow an
+    // instrument's own well. Shift bypasses both without a final snap.
+    const stops=new Set(marks.filter(v=>v>=seam.lo && v<=seam.hi));
+    const mid=seam.span/2;
+    if (mid>=seam.lo && mid<=seam.hi && ![...stops].some(v=>Math.abs(v-mid)<28)) stops.add(mid);
+    return [...stops];
   }
   function catchFloat(key,r,axis,value) {
     const p=settings[key];
@@ -91,10 +96,13 @@ window.dockBlueprints = function (bench,names,canFlip) {
     const guided=back.querySelector('[role=switch]'), ranges=[...back.querySelectorAll('[data-axis]')];
     const plot=back.querySelector('.draft svg');
     const current=back.querySelector('.actual');
+    const measure=({w,h})=>{
+      current.textContent=`Now ${Math.round(w)} × ${Math.round(h)}`;
+      diagram(plot,w,h,settings[key]);
+    };
     const update=()=>{
-      const p=settings[key], w=el.offsetWidth,h=el.offsetHeight;
-      current.textContent=`Now ${w} × ${h}`;
-      diagram(plot,w,h,p);
+      const p=settings[key];
+      measure({w:el.offsetWidth,h:el.offsetHeight});
       for (const r of ranges) {
         const value=p[r.dataset.axis];
         r.value=value;r.setAttribute('aria-valuetext',value+' pixels');
@@ -117,7 +125,7 @@ window.dockBlueprints = function (bench,names,canFlip) {
     guided.onchange=()=>{settings[key].guided=guided.checked;update();};
     back.querySelector('.factory').onclick=()=>{settings[key]=fresh(key);load();};
     el.append(back);
-    return {update,activate(){key=el.dataset.voice;if (select) select.value=key;load();}};
+    return {measure,activate(){key=el.dataset.voice;if (select) select.value=key;load();}};
   }
   const refresh=new WeakMap();
   function face(el) {
@@ -157,5 +165,5 @@ window.dockBlueprints = function (bench,names,canFlip) {
     }
   });
   return {mount,share,floatSize,catchFloat,catchSize,guide,get open(){return open;},
-    refresh(el){ if (open) refresh.get(el)?.update(); }};
+    refresh(el,r){ if (open) refresh.get(el)?.measure(r); }};
 };

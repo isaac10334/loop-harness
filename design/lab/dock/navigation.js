@@ -83,7 +83,7 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
   }
   function aim(target,x,y,scroll,mode) {
     const r=grid.panes[target.id], prior=target===d.target ? d.zone : null;
-    let zone = steer.edge(x,y,r,prior,mode==='split');
+    let zone = steer.edge(x,y,r,prior,mode==='split',mode==='split'?0:strips.get(target).bar.h);
     if (d.locked) {
       const dx=x-d.locked.x, dy=y-scroll-d.locked.y, length=Math.hypot(dx,dy);
       zone=d.side || steer.pull(dx,dy,prior,mode==='split');
@@ -119,10 +119,62 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
       place(thread,vertical ? box(r.x+r.w/2-1.5,y-66,3,132) : box(x-66,r.y+r.h/2-1.5,132,3));
     }
   }
+  // A diagnostic layer in bench coordinates. Draw the neutral boundaries once
+  // per mode, then highlight the real winner (including hysteresis) on top.
+  const showZones=document.getElementById('show-zones');
+  let map, mapKey, active;
+  function debug(mode,zone,target,rim,x,y) {
+    if (!showZones.checked || d.locked || mode==='float') {
+      map?.remove();map=null;return;
+    }
+    const key=`${mode}:${!!d.departed}`;
+    if (!map || key!==mapKey) {
+      map?.remove();mapKey=key;
+      const svg=(tag,attrs,parent)=>{
+        const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+        for (const [name,value] of Object.entries(attrs)) el.setAttribute(name,value);
+        parent?.append(el);return el;
+      };
+      map=svg('svg',{id:'zones',width:grid.frame.w,height:grid.frame.h},d.overlay);
+      function draw(id,r,band,center) {
+        const l=r.x,t=r.y,h=t+r.h,w=l+r.w;
+        const a=l+band.west,b=w-band.east,c=t+band.top,f=h-band.bottom;
+        const area=(side,points)=>svg('polygon',{'data-hit':`${id}-${side}`,points},map);
+        area('west',`${l},${t} ${a},${c} ${a},${f} ${l},${h}`);
+        area('east',`${w},${t} ${b},${c} ${b},${f} ${w},${h}`);
+        area('top',`${l},${t} ${w},${t} ${b},${c} ${a},${c}`);
+        area('bottom',`${l},${h} ${w},${h} ${b},${f} ${a},${f}`);
+        if (center) {
+          area(center,`${a},${c} ${b},${c} ${b},${f} ${a},${f}`);
+          svg('text',{x:(a+b)/2,y:(c+f)/2},map).textContent=labels[center];
+        }
+      }
+      for (const n of available.slice().reverse()) {
+        const own=n===d.n;
+        if (own && (!d.movingKey || !d.tab)) continue;
+        const r=grid.panes[n.id], {bar}=strips.get(n);
+        const header=['auto','group','stack'].includes(mode)?bar.h:0;
+        if (header) svg('rect',{'data-hit':n.id+'-insert',x:r.x,y:r.y,width:r.w,height:header},map);
+        if (own && !d.departed && mode==='auto') continue;
+        const only=mode==='swap'?'swap':mode==='stack'||n.rect?'stack':null;
+        const band=only?{west:0,east:0,top:0,bottom:0}:steer.bands(r,header,mode==='split');
+        draw(n.id,box(r.x,r.y+header,r.w,r.h-header),band,only || (mode!=='split' && !own && 'stack'));
+      }
+      if (['auto','group','split'].includes(mode)) {
+        const width=steer.rim;
+        draw('desk',grid.frame,{west:width,east:width,top:width,bottom:width});
+      }
+      svg('circle',{r:4},map);
+    }
+    const winner=map.querySelector(`[data-hit="${rim?'desk':target?.id}-${zone}"]`);
+    if (winner!==active) {active?.classList.remove('hit');winner?.classList.add('hit');active=winner;}
+    map.lastElementChild.setAttribute('transform',`translate(${x},${y})`);
+  }
   function update(e, keys=d.keys || e) {
     const mode=controls.action(keys), x=e.clientX-b.left, sy=e.clientY-b.top;
     const scroll=viewport.scrollTop, y=sy+scroll;
-    const over=x>=0 && x<b.width && sy>=0 && sy<b.height;
+    const over=x>=0 && x<grid.frame.w && sy>=0 && sy<viewport.clientHeight;
+    const beside=!over && sy>=0 && sy<viewport.clientHeight && e.clientX>=0 && e.clientX<innerWidth;
     const top=sy<0 && e.clientY>=0 && e.clientX>=0 && e.clientX<=innerWidth;
     const bottom=sy>=b.height && e.clientY<innerHeight && e.clientX>=0 && e.clientX<innerWidth;
     d.modeKey=mode; d.movingKey=mode==='group'?undefined:d.key;
@@ -133,9 +185,15 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     // the target for explicit pin/arrow intent even in the departure band.
     if (d.tab && !inBox(d.r,x,y,6)) d.departed=true;
     let zone='', target=null;
-    const splice=trace(x,y,over && !inserting && !d.locked && !hit?.rect && ['auto','group','split'].includes(mode));
+    const free=!d.locked && !hit?.rect && ['auto','group','split'].includes(mode);
+    const rim=(over || beside) && free && steer.perimeter(x,y,grid.frame,d.rim);
+    const splice=trace(x,y,over && !inserting && !rim && free);
+    d.rim=rim;
     d.drop=null;
-    if (splice) {
+    if (rim) {
+      zone=rim;d.drop=proposal('rim',null,rim);
+      if (d.drop) d.percent=Math.round(d.drop.share*100);
+    } else if (splice) {
       zone='splice'; d.drop=splice; d.percent=Math.round(splice.share*100);
     } else if (top) {
       zone=returning?'restore':'fold'; d.drop=proposal(zone);
@@ -162,16 +220,23 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     const split=zone==='splice' || sides.includes(zone);
     controls.legend(d.locked?'steer':mode==='auto' && zone?zone:mode,split && d.drop ? d.percent/100 : d.ratio);
     const label = !thread.hidden ? (d.trace.seam.x ? 'Trace ↕ to splice' : 'Trace ↔ to splice') :
-      !d.drop ? (zone ? 'No change' : 'Release to cancel') : zone==='splice' ? `Splice · ${d.percent}%` : labels[zone] +
+      !d.drop ? (rim ? 'No room at desk edge' : zone ? 'No change' : 'Release to cancel') : zone==='splice' ? `Splice · ${d.percent}%` : (rim?'Desk · ':'') + labels[zone] +
       (sides.includes(zone) ? ` · ${d.percent}%` : target ? ` · ${names[target.active]}` : '');
     if (label!==readout.textContent) readout.textContent=label;
-    readout.hidden=!over || (!zone && !d.locked);
+    readout.hidden=(!over && !rim) || (!zone && !d.locked);
+    d.preview.toggleAttribute('data-rim',!!rim);
+    debug(mode,zone,target,rim,x,y);
     readout.style.transform=`translate(${clamp(x,80,b.width-80)}px,${y+(sy<62?33:-57)}px) translateX(-50%)`;
     d.offset=0;
     if (d.drop && zone!=='insert' && zone!=='fold') {
       const r=d.drop.next.panes[d.drop.id], frame=d.drop.next.frame;
+      // A stack is a tab change, not a cut. Outline the recipient under the
+      // pointer, not the larger slot it may inherit from a departing sibling.
       d.offset=scroll-reveal(r,frame);
-      place(d.preview,{...r,y:r.y+d.offset});
+      // In a scrolling rack the recipient may change scroll origin. Show
+      // exactly where it will be revealed there, even at the last row.
+      const goal=zone==='stack' && !d.offset ? grid.panes[target.id] : {...r,y:r.y+d.offset};
+      place(d.preview,goal);
       d.preview.dataset.zone=zone;
       d.preview.toggleAttribute('data-row',zone==='splice' && !d.trace.seam.x);
       if (d.preview.firstChild.textContent!==label) d.preview.firstChild.textContent=label;
