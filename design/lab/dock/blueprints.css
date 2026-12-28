@@ -1,0 +1,105 @@
+#inspect { color:#cfdaeb; border-radius:8px; width:88px; padding:0 5px }
+#inspect[aria-pressed=true] { color:#082232; background:var(--orange) }
+#inspect span { width:45px; text-align:left }
+#inspect svg { width:19px; height:19px }
+#back-hint { display:none; gap:5px; align-items:center; margin-right:auto; white-space:nowrap }
+[data-inspect] #back-hint { display:flex }
+[data-inspect] :is(#hint,#shelf) { display:none }
+@media(max-width:1410px) { header nav :is(#undo,#reset) span { display:none } }
+@media(max-width:1200px) { header nav #inspect { width:32px } #inspect span { display:none } }
+@media(max-width:1050px) { #back-hint span { display:none } }
+@media(max-width:790px) and (min-width:731px) { .transport label { display:none } }
+@media(max-width:440px) {
+  header nav { gap:0 }
+  header a { font-size:0; gap:0 }
+  header a svg.icon { display:block }
+  header h1 svg { display:none }
+  header nav #inspect,header nav #redo,header nav #finish,header nav button { width:28px }
+  [data-inspect] #gpu-status { display:none }
+}
+@media(max-width:360px) { header nav #help { width:25px; padding:0 } header h1 { padding-left:3px } }
+
+/* Rotate the actual article. Projected bounds feed the field while it
+   turns. A single interpolated angle also decides which face is legible. */
+@property --turn { syntax:'<angle>'; inherits:true; initial-value:0deg }
+[data-turn] .panel { transition:--turn 320ms cubic-bezier(.52,.06,.32,1) }
+[data-inspect] .panel { --turn:180deg; rotate:y var(--turn) }
+[data-turn] .panel:not(.held) { rotate:y var(--turn) }
+.panel:has(.blueprint)>:is(.bar,section) { opacity:clamp(0,calc(1000 * cos(var(--turn))),1) }
+.blueprint {
+  position:absolute; inset:0; rotate:y 180deg; opacity:clamp(0,calc(-1000 * cos(var(--turn))),1);
+  color:var(--ink); overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  display:flex; flex-direction:column; padding:16px 20px 18px; gap:8px;
+  line-height:1.4; font-size:13px; font-variant-numeric:tabular-nums;
+  background:linear-gradient(90deg,#8fdcff08 1px,transparent 1px),linear-gradient(#8fdcff08 1px,transparent 1px),#0614244d;
+  background-size:12px 12px;
+}
+.blueprint[inert] { pointer-events:none }
+[data-inspect] .panel .sizer { left:0; right:auto; rotate:y 180deg; z-index:2 }
+.blue-title,.guide-size,.measure { display:flex; align-items:center; gap:8px }
+.blue-title { min-height:30px; font-size:16px; letter-spacing:-.03em }
+.blue-title strong { font-weight:610 }
+.blue-title i { color:var(--key); display:flex }
+.blue-title .factory { margin-left:auto; width:30px; flex:none; color:#bac6d6 }
+.blue-title select { height:31px; padding:0 6px; font-size:15px; border-radius:7px; color-scheme:dark; background:#101b28 }
+.blue-body { display:flex; flex:1; flex-direction:column; justify-content:center; gap:12px }
+.draft { flex:1; min-height:89px; display:flex; flex-direction:column; justify-content:center; align-items:center; color:#c2cfe0; font-size:12px }
+.draft svg { width:min(100%,230px); height:clamp(64px,26cqh,140px); margin:auto; fill:none; stroke:#aacaff47; stroke-dasharray:2 2 }
+.draft rect { fill:#b0c4e011; stroke:#d8e6ffb3; stroke-dasharray:3 3 }
+.draft rect:last-child { fill:color-mix(in srgb,var(--key) 14%,transparent); stroke:var(--key); stroke-dasharray:none; stroke-width:1.5px }
+.actual { margin-top:5px; text-align:center }
+.prefs { display:grid; align-content:center; gap:10px }
+.prefs p { color:#c0cddd; text-wrap:pretty; max-width:40ch }
+.measure { flex-wrap:wrap; gap:0; font-weight:550 }
+.measure output { margin-left:auto; color:var(--key); font-size:13px }
+.measure input[type=range] { height:22px; background:linear-gradient(90deg,var(--key) var(--fill),#c4deff33 var(--fill)) center / 100% 3px no-repeat }
+.measure input::-webkit-slider-thumb { background:#f0f6ff; box-shadow:0 1px 3px #040c1b; width:13px; height:13px }
+.guide-size { cursor:pointer; min-height:28px; font-weight:520 }
+.guide-size input { appearance:none; width:30px; height:18px; border-radius:16px; background:#495467; flex:none; padding:3px }
+.guide-size input:checked { background:var(--key) }
+.guide-size input::after { content:''; display:block; border-radius:50%; width:12px; height:12px; background:#fff }
+.guide-size input:checked::after { transform:translateX(12px); background:#0a1e2b }
+.blueprint[data-free] .draft rect:last-child { stroke-dasharray:1 2; fill:none }
+@container (width >= 480px) {
+  .blue-body { flex-direction:row; align-items:center; gap:clamp(12px,5cqw,62px) }
+  .draft { flex:1 1 30% }
+  .prefs { flex:1 1 55%; max-width:410px }
+  .draft svg { width:100%; height:clamp(80px,33cqh,220px) }
+}
+@container (height < 375px) {
+  .blueprint { padding:12px 17px; gap:4px }
+  .prefs { gap:5px }
+  .blue-body { gap:6px }
+}
+@container (height < 375px) and (width < 480px) {
+  .draft { min-height:auto; flex:0; align-items:start }
+  .draft svg { display:none }
+  .actual { margin-top:0 }
+  .blue-body { justify-content:start }
+}
+@container (height < 260px) or (width < 240px) {
+  .blueprint { padding:10px 12px; font-size:12px }
+  .blue-title { font-size:14px; gap:4px }
+  .prefs { gap:4px }
+  .measure input[type=range] { height:18px }
+  .guide-size { line-height:1.1 }
+}
+
+/* Same keys, same DOM order, same time index. A tall dock can spend its
+   long axis on time instead of stretching four rows into sixteen slivers. */
+#steps.playing::after { box-sizing:border-box }
+@container (width < 520px) {
+  #steps { min-width:260px; --label:48px; --gap:3px }
+  .seq-tools button span,.seq-tools>span { display:none }
+}
+@container (height < 290px) {
+  #seq { padding-block:6px 10px; grid-template-rows:auto minmax(89px,1fr); gap:5px }
+}
+@container (aspect-ratio < 1/1) and (height >= 390px) {
+  .panel:not(.held) #steps { --label:24px; grid-auto-flow:column; grid-template-rows:var(--label) repeat(16,minmax(13px,1fr)); grid-template-columns:21px repeat(4,minmax(37px,1fr)); min-width:200px; min-height:300px; gap:3px }
+  #steps .track { justify-content:center; font-size:11px; gap:2px }
+  #steps .track::before { height:5px; width:5px; border-radius:50%; margin-right:1px }
+  #steps>span { align-self:center }
+  #steps .pad:is(:nth-child(17n+6),:nth-child(17n+10),:nth-child(17n+14)) { margin:2px 0 0 }
+  .panel:not(.held) #steps.playing::after { height:calc(var(--cell) - 3px); width:100%; left:0; top:calc(var(--label) + 3px + var(--step) * var(--cell)); border-top:none; border-left:2px solid white }
+}

@@ -7,7 +7,7 @@
 | [index.html](index.html) | Canonical desk and ordered list of scripts and styles |
 | [Landing](landing/index.html) | Interactive path comparison and simulated preference |
 | [Playground](playground/index.html) | Inspect the same control against three repeatable fixtures |
-| [Instrument lab](lab/index.html) · [Guide and checks](lab/README.md) | Compare fourteen live interaction studies, including the [VGPU sound desk](lab/index.html#dock), [particle field](lab/swarm/index.html) and [landing concept](lab/forecast/index.html). Independent of the three single-file builds. |
+| [Instrument lab](lab/index.html) · [Guide and checks](lab/README.md) | Compare thirteen live interaction studies, including the [VGPU sound desk](lab/index.html#dock), [particle field](lab/swarm/index.html) and [landing concept](lab/forecast/index.html). Independent of the three single-file builds. |
 | [Reference library](references/field-notes.js) | Search via **References** in the lab, follow sources and copy a filtered design brief. |
 | [components](components/) | Reusable browser controls and offline SDK behavior |
 | [assets](assets/) | Reusable mark, icon paths and procedural illustrations |

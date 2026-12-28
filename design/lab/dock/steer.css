@@ -1,68 +1,102 @@
-/* The radial face and its hit model share one diameter. Each lobe is drawn
-   upright on a 252-unit dial, then its icon and legend counter-rotate. */
-#compass {
-  --tint:var(--orange); --plate:color-mix(in srgb,var(--surface) 87%,white);
-  --back:#0e0f13e8; --coat:90%; --light:96%;
-  position:absolute; display:block; container-type:size; border-radius:50%; pointer-events:none;
-  background:var(--back); box-shadow:0 1px 0 1px #08090ab3,0 7px 22px #04050991,inset 0 0 0 1px #fbffff46;
-  user-select:none; font-style:normal;
+/* Each instrument carries its own enamel key, including inside a stack. */
+.panel { --key:var(--mint); box-shadow:0 2px 4px #03070a90,inset 0 1px #ffffff0c }
+:is(.panel[data-voice=wave],[data-tab=wave]) { --key:#ffab77 }
+:is(.panel[data-voice=phase],[data-tab=phase]) { --key:#8dedde }
+:is(.panel[data-voice=presets],[data-tab=presets]) { --key:#b7b0ff }
+:is(.panel[data-voice=tone],[data-tab=tone]) { --key:#ffcd79 }
+:is(.panel[data-voice=seq],[data-tab=seq]) { --key:#89caff }
+:is(.panel[data-voice=master],[data-tab=master]) { --key:#75e6c0 }
+.bar {
+  height:46px; flex:none; gap:2px; padding:0 8px; user-select:none; touch-action:none;
+  cursor:grab; position:relative; z-index:1;
+  background:linear-gradient(108deg,color-mix(in srgb,var(--key) 8%,transparent),transparent clamp(170px,43%,390px)),linear-gradient(#ffffff0d,#ffffff03);
+  box-shadow:inset 0 1px #ffffff0e,inset 0 -1px #080c1280,0 1px #ffffff05;
 }
-#compass[hidden] { display:none }
-:root[data-renderer=gpu] #compass { --back:#0b0d1266; --coat:61%; --light:82% }
-:root[data-renderer=gpu][data-finish=liquid] #compass { --back:#0b101638; --coat:40%; --light:46% }
-#compass i {
-  --paint:color-mix(in srgb,var(--plate) var(--coat),transparent);
-  position:absolute; left:16.6667%; top:1.5873%; width:66.6667%; height:36.508%;
-  display:grid; place-items:center; font-style:normal; color:var(--ink);
-  transform-origin:center 48.4127cqw; transform:rotate(var(--turn));
+[role=tablist] { min-width:0; position:relative; overflow:auto; scrollbar-width:none; gap:3px; padding:1px; height:38px; flex:none; max-width:calc(100% - 122px) }
+.bar [role=tab] { height:31px; flex:none; border-radius:8px 8px 15px 8px; color:#c6cfda; cursor:grab; padding:0 15px 0 10px; font-size:14px; line-height:1.2; letter-spacing:-.15px; font-weight:615; gap:8px; white-space:nowrap; transform:none }
+.bar button[role=tab]:active:not(:disabled) { transform:none }
+.bar [role=tab]:focus-visible { outline-color:white; outline-offset:1px }
+.voice { display:grid; place-items:center; color:var(--key) }
+.voice svg.icon { width:18px; height:18px; stroke-width:1.9 }
+.bar [role=tab][aria-selected=true],.held[data-count="1"] [role=tab] {
+  color:#101a22; background:linear-gradient(165deg,#ffffff2b,transparent 65%),var(--key);
+  box-shadow:inset 0 1px #ffffff59,inset 0 -1px #0b10162b,0 1px 3px #03070e4d;
 }
-#compass .steer-petal { width:100%; height:100%; overflow:visible; fill:var(--paint); stroke:#dfeaff42; stroke-width:1 }
-#compass .steer-rim { fill:none; stroke:#f5f8ff40; stroke-width:1.6; stroke-linecap:round }
-#compass .steer-share { fill:none; stroke:#151516ad; stroke-width:2.5; stroke-dasharray:0 100 }
-#compass i:not(:last-child) .steer-face { padding-bottom:1.6cqw }
-#compass .steer-face {
-  position:absolute; top:15.25cqw; left:50%; width:25cqw; height:25cqw;
-  transform:translate(-50%,-50%) rotate(calc(-1 * var(--turn)));
-  display:grid; align-content:center; justify-items:center; gap:1cqw;
-  font:600 clamp(10px,5.55cqw,14px)/1.12 'Segoe UI Variable Text','Segoe UI',sans-serif;
-  text-shadow:0 1px 2px #0008;
+[aria-selected=true] .voice,.held[data-count="1"] .voice { color:inherit }
+.bar>.grip { display:grid; place-items:center; flex:1; min-width:22px; height:100%; padding-inline:4px }
+.bar>.grip::before { content:''; height:12px; width:100%; max-width:43px; background:repeating-linear-gradient(90deg,#050b155e 0 1px,#d9efff45 1px 2px,transparent 2px 4px); border-radius:4px }
+.bar:hover>.grip::before,.held .grip::before { background:repeating-linear-gradient(90deg,#070e18 0 1px,color-mix(in srgb,var(--key) 62%,transparent) 1px 2px,transparent 2px 4px) }
+.bar>[data-act] { flex:none; color:#acb8c7; width:29px; height:30px; padding:0; border-radius:7px }
+.bar>[data-act] svg { width:16px; height:16px }
+.bar>[data-act]:hover { background:#ffffff13; color:var(--key) }
+.floating.panel { box-shadow:0 12px 40px #01060bca,0 0 0 2px #0d131a; border-color:color-mix(in srgb,var(--key) 50%,#1a2531) }
+.floating.panel .bar { background:linear-gradient(120deg,color-mix(in srgb,var(--key) 15%,var(--surface)),var(--surface)) }
+.tab-gap { height:31px; border-radius:8px; background:#070e1552; border:1px dashed #ffffff30 }
+@container (width < 320px) {
+  .bar { gap:0; padding-inline:6px }
+  .bar>[data-act] { width:26px }
+  [role=tablist] { max-width:calc(100% - 102px) }
+  .bar [role=tab] { padding-inline:8px 11px; gap:6px; font-size:13px }
 }
-#compass b { font-weight:inherit }
-#compass .steer-symbol,#compass .steer-lock { stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none }
-#compass .steer-symbol { width:11cqw; height:9.625cqw; transform:rotate(var(--turn)) }
-#compass .steer-symbol rect:first-child { opacity:.76 }
-#compass i:last-child {
-  --tint:var(--mint); left:32.5%; top:32.5%; width:35%; height:35%; border-radius:50%;
-  background:linear-gradient(#fff2,transparent 54%,#0002),var(--paint); box-shadow:inset 0 0 0 1px #ffffff52,inset 0 2px 1px #ffffff24,0 2px 5px #0007;
+@container (width < 245px) {
+  .bar>[data-act=float],.bar>[data-act=fold] { display:none }
+  .bar>[role=tablist] { max-width:calc(100% - 52px) }
+  .floating .bar>[role=tablist] { max-width:calc(100% - 78px) }
 }
-#compass i:last-child .steer-face { top:50% }
-#compass i:last-child .steer-symbol { width:12cqw; height:10.5cqw }
-#compass .disabled :is(.steer-face,.steer-petal) { opacity:.42 }
-#compass .lit {
-  --paint:color-mix(in srgb,var(--tint) var(--light),transparent);
-  color:#101216;
+@container (width < 185px) {
+  [data-count="1"] .bar .voice { display:none }
+  .bar [role=tab] { font-size:12px; padding-inline:7px; border-radius:7px }
+  .bar .name { max-width:72px; overflow:hidden; text-overflow:ellipsis }
 }
-#compass .lit .steer-petal { stroke:var(--tint); stroke-width:2 }
-#compass .lit .steer-rim { stroke:#ffffff95 }
-#compass i:last-child.lit { box-shadow:inset 0 0 0 2px var(--mint),inset 0 3px 2px #ffffff72,0 0 4cqw color-mix(in srgb,var(--mint) 36%,transparent) }
-#compass .lit .steer-face { text-shadow:0 1px 1px #ffffff3d }
-#compass small:empty { display:none }
-#compass small {
-  position:absolute; left:50%; top:calc(50% + 7.9cqw); transform:translateX(-50%);
-  font:600 clamp(10px,4.7cqw,12px)/1 var(--digit); font-variant-numeric:tabular-nums;
-}
-#compass .steer-lock {
-  position:absolute; width:13cqw; height:13cqw; left:47cqw; top:-25cqw; padding:2.6cqw;
-  background:#14181c; border-radius:50%; box-shadow:0 2px 8px #0008,inset 0 0 0 1.5px currentColor;
-  color:var(--mint); opacity:0; transform:scale(.93); transition:opacity 100ms, transform 100ms var(--out);
-}
-#compass[data-locked] .steer-lock { opacity:1; transform:none }
-#compass[data-locked] { outline:2px solid var(--mint); outline-offset:1px }
-@container (width < 180px) {
-  #compass small { display:none }
-}
-@container (width < 150px) {
-  #compass b { display:none }
-  #compass .steer-symbol { width:15cqw; height:13cqw }
-}
-@media (prefers-reduced-motion:reduce) { #compass .steer-lock { transition:none } }
+
+/* Lose captions before hiding keys. In the tightest stack give the grip
+   and Arrange their own line, leaving every instrument directly selectable. */
+:is([data-density=strip],[data-density=icons],[data-density=rows]) .bar>:is([data-act=fold],[data-act=float]) { display:none }
+:is([data-density=strip],[data-density=icons]) .bar>[role=tablist] { max-width:calc(100% - 56px) }
+.floating:is([data-density=strip],[data-density=icons]) .bar>[role=tablist] { max-width:calc(100% - 86px) }
+:is([data-density=icons],[data-density=rows]) .bar [role=tab],
+:is([data-density=spares],[data-density=strip]) .bar [aria-selected=false] { width:29px; padding:0; border-radius:8px }
+:is([data-density=icons],[data-density=rows]) .name,
+:is([data-density=spares],[data-density=strip]) [aria-selected=false] .name { display:none }
+[data-density=rows] .bar { flex-wrap:wrap; height:64px; padding-inline:3px }
+[data-density=rows] .bar>[role=tablist] { flex-basis:100%; max-width:100%; gap:0; height:32px; justify-content:space-evenly }
+[data-density=rows] .bar [role=tab] { flex:1; min-width:24px; max-width:36px; height:28px }
+[data-density=rows] .bar>.grip { height:30px }
+.bar [role=tab][data-backing] { box-shadow:inset 0 -2px var(--key); color:var(--ink) }
+
+/* The cut is the only projection. Its label travels with the hand. */
+#overlay { position:absolute; inset:0; pointer-events:none }
+#intent,#tab-slot { z-index:15 }
+#preview { z-index:10 }
+#string { z-index:11 }
+#thread { position:absolute; z-index:11; border-radius:8px; background:linear-gradient(transparent,var(--mint) 20% 80%,transparent) }
+#thread.row { background:linear-gradient(90deg,transparent,var(--mint) 20% 80%,transparent) }
+#intent { position:absolute; top:0; left:0; padding:5px 12px; border-radius:12px; color:#0b1921; background:var(--mint); font-size:12px; font-weight:650; white-space:nowrap; font-variant-numeric:tabular-nums; box-shadow:0 2px 7px #0007 }
+#string { position:absolute; transform-origin:left center; background:var(--mint); border-radius:2px; box-shadow:0 0 0 1px #0c152677 }
+#string::before { content:''; position:absolute; left:-5px; top:-4px; border-radius:50%; height:6px; width:6px; border:2px solid #ddfff9; background:#0b3034; box-shadow:0 0 0 4px #73edde40,0 1px 3px #0a1728 }
+#preview { position:absolute; color:var(--mint); border-radius:14px; border:1px solid color-mix(in srgb,currentColor 38%,transparent); background:color-mix(in srgb,currentColor 5%,transparent); pointer-events:none }
+#preview:is([data-zone=stack],[data-zone=swap],[data-zone=float],[data-zone=restore]) { background:none; border-color:currentColor }
+#preview[data-zone=swap] { color:#ffd992 }
+#preview[data-zone=float] { color:var(--orange) }
+#preview::before { content:''; position:absolute; border:solid currentColor; border-width:0; inset:-1px; border-radius:inherit }
+#preview[data-zone=west]::before { border-right-width:3px }
+#preview[data-zone=east]::before { border-left-width:3px }
+#preview[data-zone=top]::before { border-bottom-width:3px }
+#preview[data-zone=bottom]::before { border-top-width:3px }
+#preview[data-zone=splice]::before { border-inline-width:3px }
+#preview[data-zone=splice][data-row]::before { border-width:3px 0 }
+.panel.held { z-index:12!important; border-radius:19px; box-shadow:0 14px 32px #02060c66; will-change:transform; left:0; top:0; border-color:color-mix(in srgb,var(--key) 57%,var(--edge)) }
+.panel.held .bar { box-shadow:inset 0 -1px #070e1666; background:linear-gradient(110deg,color-mix(in srgb,var(--key) 18%,var(--surface)),var(--surface)) }
+.panel.held .sizer { visibility:hidden }
+.panel.held .bar>.grip::before { position:absolute; width:var(--ribs,43px); left:var(--pin,auto); transform:translateX(-50%) }
+.panel.held:not([data-grip]) .bar>.grip::before { display:none }
+.panel.held .bar>[role=tablist] { max-width:100%; flex-shrink:0 }
+.panel.held:not([data-density=rows]) .bar { padding:0 8px }
+.panel.held .bar [data-glyph] { padding:0; border-radius:8px }
+.panel.held .bar [data-glyph] .name { display:none }
+.panel.held .bar [data-glyph] .voice { display:grid }
+.panel.held .bar>[data-act] { display:none }
+.panel.arriving { z-index:11 }
+#bench[data-settling] .seam,[data-drag=dock] .seam { visibility:hidden }
+#hint span { margin-left:10px; color:var(--dim) }
+#hint { color:var(--ink) }

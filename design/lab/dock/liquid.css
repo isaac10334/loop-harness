@@ -1,0 +1,96 @@
+/* Liquid Layout: the entire shell is a field, not a row of coated headers. */
+:root[data-finish] {
+  --ink:#edf2fc; --dim:#acb8cd; --orange:#b5e4ff; --mint:#80f5df;
+  --surface:#11141b; --edge:#343b49; background:#080b12;
+  font-variant-numeric:tabular-nums;
+}
+[data-finish] :is(header,footer) { position:relative; z-index:20 }
+[data-finish] header { background:#0d0f14; border-color:#2a2e38; gap:16px }
+[data-finish] footer { background:#0a0d13 }
+[data-finish] h1 { font-size:15px; letter-spacing:-.015em; font-weight:600 }
+[data-finish] header a { font-weight:600; color:#cbd2de }
+[data-finish] .transport { background:#191e29; box-shadow:none; border-radius:12px }
+[data-finish] #play { border-radius:9px; background:var(--orange); color:#091620; box-shadow:none }
+[data-finish] #stop { background:none; box-shadow:none; color:var(--dim) }
+[data-finish] :is(#finish,#help) { border-color:#ffffff15; background:#222733; border-radius:9px }
+main { margin:20px 24px 8px }
+.wave-tools output,#phase output { flex:0 0 4ch; text-align:right }
+.level output { flex:0 0 8ch; text-align:right }
+#dials label, #dials output { min-width:0; white-space:nowrap; text-align:center }
+.patch-info>div { min-width:0 }
+.patch-info :is(h2,small) { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#rail .drag-mode { flex:0 0 56px }
+#rail .drag-size { min-width:60px }
+@container drag-rail (width < 432px) { #rail .drag-size { min-width:28px } }
+[data-finish] footer { padding:0 27px }
+:root[data-finish=pool] { --orange:#8df2eb; --mint:#aab9ff }
+:root[data-finish=prism] { --orange:#bdccff; --mint:#95eafc }
+:root[data-finish=gel] { --orange:#ffb2d2; --mint:#efb0ff }
+
+[data-finish=gel][data-flat] .panel { border-radius:34px; background:#211828 }
+[data-finish=jello][data-flat] .panel { border-radius:15px; background:color-mix(in srgb,var(--key) 16%,#120b16); box-shadow:inset 0 -6px 0 #05071055,inset 0 2px 2px #ffffff3d }
+:is([data-finish=metal],[data-finish=alloy],[data-finish=ferro])[data-flat] .panel { background:linear-gradient(145deg,#263343,#10121b 48%,#182532); border-color:#92a8bb }
+:is([data-finish=frost],[data-finish=celadon],[data-finish=matte])[data-flat] .panel { background:#112727; border-color:#69988d }
+:is([data-finish=mica],[data-finish=resin],[data-finish=taba])[data-flat] .panel { background:linear-gradient(135deg,#32203c,#1c1930 55%,#422733) }
+:is([data-finish=wax],[data-finish=sand])[data-flat] .panel { background:#2e2217; border-color:#917445 }
+[data-finish=aerogel][data-flat] .panel { background:#132038; border-color:#79a6eb }
+[data-finish=ooze][data-flat] .panel { background:#222916; border-color:#accc8d }
+[data-finish=pool][data-flat] #bench { border-radius:24px; background:#10212a; box-shadow:inset 0 0 0 1px #82f6ef }
+[data-finish=pool][data-flat] .panel:not(.floating,.held) { border-color:transparent; background:none; box-shadow:none }
+[data-finish=prism][data-flat] .panel { border-radius:6px; background:#111a2e }
+[data-finish] .panel { border-radius:24px; border-color:color-mix(in srgb,var(--key) 36%,transparent); background:color-mix(in srgb,var(--key) 7%,#0c0e15) }
+[data-finish] .bar { background:none; box-shadow:none; height:52px; padding-inline:12px }
+[data-finish] .bar [role=tab] { font-size:15px; font-weight:575; letter-spacing:-.02em; color:var(--dim); padding-inline:6px }
+[data-finish] .bar [role=tab][aria-selected=true], [data-finish] .held[data-count="1"] [role=tab] { color:var(--ink); background:none; box-shadow:none }
+[data-finish] .bar [role=tab] .voice { color:var(--key) }
+[data-finish] .bar :is([role=tab],[data-act]):hover { background:#ffffff12; color:var(--key) }
+[data-finish] .bar .grip::before { width:16px; height:16px; background:radial-gradient(circle,#b8c3d1a6 1.1px,transparent 1.5px) center/6px 6px }
+[data-finish] .bar:hover .grip::before { background-image:radial-gradient(circle,var(--key) 1.1px,transparent 1.5px) }
+[data-finish] .bar>[data-act] { color:#b8c3d1aa }
+[data-finish] .bar>[data-act]:hover { color:var(--key) }
+[data-finish] .seam::after { background:#d8eaff55; height:26px; width:2px }
+[data-finish] .seam.y::after { height:2px; width:26px }
+[data-finish] .seam:hover::after { background:var(--orange) }
+[data-finish] #preview { border-radius:24px; background:transparent }
+[data-finish] #intent { color:#071921; background:var(--orange) }
+[data-finish] #finish-shelf { border-radius:15px; background:#11141b; border-color:#363c48; padding:17px; gap:15px }
+#liquid-levels { display:flex; padding:3px; border-radius:10px; background:#090c11 }
+#liquid-levels button { flex:1; font-size:12px; height:31px; border-radius:7px }
+#liquid-levels [aria-pressed=true] { color:var(--ink); background:#2a3140; box-shadow:inset 0 1px #ffffff18 }
+[data-finish] #depth { background:linear-gradient(90deg,#72f0cd,#93caff,#c893f9,#ff8781) center/100% 5px no-repeat }
+[data-finish] #depth::-webkit-slider-thumb { background:white; width:15px; height:15px; outline:2px solid #161922 }
+[data-finish] #gpu-status { color:var(--dim) }
+[data-finish] #gpu-status::before { content:''; width:6px; height:6px; margin:0 8px 1px 0; border-radius:50%; display:inline-block; background:#ffba82 }
+[data-finish][data-renderer=gpu] #gpu-status::before { background:#75edbd; box-shadow:0 0 9px #75edbd66 }
+
+/* Keep native dials, plots and small text in front of the moving glass. */
+[data-finish]:not([data-flat]) #alloy { z-index:-1 }
+[data-finish]:not([data-flat]) .panel { border-color:transparent; background:none; box-shadow:none }
+[data-finish]:not([data-flat]) .panel #tone { background:none }
+[data-finish]:not([data-flat]) .panel :is(.screen,.response,#orbit) { background:none; box-shadow:none; border-color:transparent }
+[data-finish] .panel>section { margin:0 6px 6px }
+[data-finish]:not([data-flat]) [data-drag=dock] .panel:not(.held) { opacity:.4 }
+[data-finish]:not([data-flat]) [data-drag=dock] .panel.contact { opacity:.57 }
+[data-finish]:not([data-flat]) .panel:is(.held,.arriving) { background:radial-gradient(ellipse at center,#070c17de 0%,#070c17aa 57%,transparent 77%) }
+[data-finish]:not([data-flat]) .panel.floating:not(.held) { background:color-mix(in srgb,var(--key) 8%,#070d19); border-color:color-mix(in srgb,var(--key) 64%,transparent); box-shadow:0 10px 30px #02040ba3 }
+[data-finish] .panel:is(.floating,.held) .bar { background:none; box-shadow:none }
+:is([data-finish=prism],[data-finish=alloy],[data-finish=frost],[data-finish=mica],[data-finish=celadon]):not([data-flat]) .panel.held { background:#0d1322df; border-radius:20px; box-shadow:inset 0 0 0 1px #b1c6ff82 }
+[data-finish] .panel.held :focus-visible { outline:0 }
+[data-finish] .bar [role=tab]:focus-visible { outline-offset:-3px }
+[data-finish] .panel.held [role=tab] { transition:none }
+.panel.held :is(section,.matrix,#patches) { scrollbar-width:none }
+#bench .panel.held .bar .grip::before { width:16px }
+#bench .panel.held section { overscroll-behavior:none }
+@container (width < 320px) {
+  [data-finish] .bar { padding-inline:6px }
+  [data-finish] .bar [role=tab] { font-size:13px; padding-inline:4px }
+  [data-finish] .panel>section { margin-inline:2px }
+}
+[data-finish] [data-density=rows] .bar { padding-inline:3px; height:64px }
+[data-finish] .held:not([data-density=rows]) .bar { padding-inline:9px; height:52px }
+@media (max-width:960px) {
+  [data-finish] header { gap:6px }
+  main { margin:12px 12px 4px }
+  [data-finish] footer { padding-inline:12px }
+}
+@media (max-width:390px) { [data-finish] header { gap:3px } [data-finish] h1 { font-size:14px } }
