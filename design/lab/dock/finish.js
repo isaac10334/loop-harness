@@ -58,6 +58,27 @@
     if (selected>=0) values.push(selected/Math.max(1,choices.length-1));
     if (values.length) return [0,1,2,3].map(i=>values[i%values.length]);
   }
+  // One GPU field sits behind every DOM panel. Cut the lifted footprint out
+  // of lower controls instead of hiding its glass behind an opaque CSS card.
+  let masking=false;
+  function occlude(panels,boxes,moving) {
+    const carry=moving && !moving.hasAttribute('data-finish') ? moving : null;
+    if (!carry && !masking) return;
+    masking=!!carry;
+    const [x,y,w,h]=carry ? boxes.get(carry) : [];
+    for (const panel of panels) {
+      panel.toggleAttribute('data-glass-carry',panel===carry);
+      const [left,top,width,height]=boxes.get(panel);
+      const a=x-left,b=y-top;
+      if (!carry || panel===carry || a>=width || b>=height || a+w<=0 || b+h<=0) {
+        if (panel.style.clipPath) panel.style.clipPath='';
+        continue;
+      }
+      const dx=w-40,dy=h-40;
+      const hole=`M${a+20} ${b}h${dx}q20 0 20 20v${dy}q0 20 -20 20h${-dx}q-20 0 -20 -20v${-dy}q0 -20 20 -20Z`;
+      panel.style.clipPath=`path(evenodd, "M0 0H${width}V${height}H0Z${hole}")`;
+    }
+  }
   function draw() {
     frame = 0;
     if (disposed || document.hidden || !gpu || !depth.valueAsNumber) return;
@@ -70,6 +91,8 @@
     const moving = held || (flow && panels.find(el => el.matches('.arriving,.drifting')));
     const z = el => el===moving ? 12 : el.classList.contains('floating') ? +el.style.zIndex || 5 : 0;
     panels.sort((a,b) => z(a)-z(b));
+    const boxes=new Map(panels.map(el=>[el,bounds(el)]));
+    occlude(panels,boxes,moving);
     const style=root.dataset.finish;
     const glass=style==='liquid' || style==='pool' || style==='prism';
     const motion=reduced.matches ? null : flow;
@@ -84,7 +107,7 @@
     const ringing=gpu.draw({style,dt,rigid,pressure,rim,age,intensity:depth.valueAsNumber/100,
       key:reduced.matches ? null : flow || pointer, vx:motion?.vx || 0,vy:motion?.vy || 0,
       panels:panels.map(el=>({
-        box:bounds(el),voice:el.dataset.voice,signal:glass ? signal(el) : null,
+        box:boxes.get(el),voice:el.dataset.voice,signal:glass ? signal(el) : null,
         bank:!z(el),contact:Number(el.classList.contains('contact')),
         lift:el!==moving ? 0 : el.classList.contains('arriving') ? pressure : 1,
       })),
@@ -148,6 +171,9 @@
     }
     $('intensity-value').value=depth.value+'%';
     depth.setAttribute('aria-valuetext',depth.value+' percent');
+    if (!active) for (const el of viewport.querySelectorAll('.panel')) {
+      el.removeAttribute('data-glass-carry');el.style.clipPath='';
+    }
     root.toggleAttribute('data-flat',!active);
     canvas.toggleAttribute('data-ready',active);
     request();

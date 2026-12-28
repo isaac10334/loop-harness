@@ -1,5 +1,5 @@
 /* An iframe has its own cascade. Mirror data-finish onto its html, not the iframe element. */
-:is(html[data-finish],html[data-dock-finish],.panel[data-finish]) {
+:is(html[data-finish],[data-dock-finish],.panel[data-finish]) {
   --dock-accent:#b5e4ff; --dock-signal:#80f5df;
   --dock-case:#151c29; --dock-cap:#27364b; --dock-well:#090e18;
   --dock-ink:#eff5ff; --dock-dim:#b6c5d9;
@@ -16,47 +16,47 @@
   --dock-bezel:#121827; --dock-glass:#0b1120;
   accent-color:var(--dock-accent);
 }
-:is(html[data-finish=liquid],html[data-dock-finish=liquid],.panel[data-finish=liquid]),:is(html[data-finish=pool],html[data-dock-finish=pool],.panel[data-finish=pool]) {
+:is(html[data-finish=liquid],[data-dock-finish=liquid],.panel[data-finish=liquid]),:is(html[data-finish=pool],[data-dock-finish=pool],.panel[data-finish=pool]) {
   --dock-glaze:radial-gradient(ellipse at 25% 0%,#c4faff26,transparent 59%),linear-gradient(160deg,#ffffff09,transparent 60%,#87c7ff1f);
   --dock-lift:inset 0 1px #d0f9ff63,inset 0 -1px #aacdff4a,inset 0 0 0 1px #bbdfff25,0 2px 4px #01031285;
 }
-:is(html[data-finish=pool],html[data-dock-finish=pool],.panel[data-finish=pool]) {
+:is(html[data-finish=pool],[data-dock-finish=pool],.panel[data-finish=pool]) {
   --dock-accent:#8df2eb; --dock-signal:#aab9ff;
   --dock-case:#10212a; --dock-cap:#1a4050; --dock-well:#07151e;
 }
-:is(html[data-finish=jello],html[data-dock-finish=jello],.panel[data-finish=jello]) {
+:is(html[data-finish=jello],[data-dock-finish=jello],.panel[data-finish=jello]) {
   --dock-accent:#ffad8c; --dock-signal:#ffa7cf;
   --dock-case:#2c1223; --dock-cap:#60213b; --dock-well:#1a0a17;
   --dock-dim:#eabcca;
   --dock-glaze:linear-gradient(#ffdcbe42,transparent 27%,#40001a3d 88%,#ff4c4c24);
   --dock-lift:inset 0 2px 2px #ffe9cc6b,inset 0 -3px 1px #39001f61,0 2px 3px #160412aa;
 }
-:is(html[data-finish=mica],html[data-dock-finish=mica],.panel[data-finish=mica]) {
+:is(html[data-finish=mica],[data-dock-finish=mica],.panel[data-finish=mica]) {
   --dock-accent:#ffcd9e; --dock-signal:#ebadfb;
   --dock-case:#271d32; --dock-cap:#4a324e; --dock-well:#170e21; --dock-dim:#d7bed9;
   --dock-glaze:linear-gradient(123deg,#a995ff20,transparent 29%,#ffd9a229 53%,#ed8e8c14 64%,transparent 85%);
 }
-:is(html[data-finish=prism],html[data-dock-finish=prism],.panel[data-finish=prism]) {
+:is(html[data-finish=prism],[data-dock-finish=prism],.panel[data-finish=prism]) {
   --dock-accent:#bdccff; --dock-signal:#95eafc;
   --dock-case:#111a2e; --dock-cap:#253860; --dock-well:#080e20;
   --dock-glaze:linear-gradient(129deg,#abc7ff2e,transparent 36%,#15255529 36% 76%,#70cfff17 76%);
   --dock-lift:inset 1px 1px #cdfaff65,inset -1px -1px #909cff69,0 2px 2px #03081b;
 }
-:is(html[data-finish=aerogel],html[data-dock-finish=aerogel],.panel[data-finish=aerogel]) {
+:is(html[data-finish=aerogel],[data-dock-finish=aerogel],.panel[data-finish=aerogel]) {
   --dock-accent:#a3dfff; --dock-signal:#ffbb94;
   --dock-case:#152442; --dock-cap:#2c4974; --dock-well:#0b152d;
   --dock-ink:#f4faff; --dock-dim:#c3daf9;
   --dock-glaze:radial-gradient(ellipse at top left,#b6edff40,transparent 75%),linear-gradient(150deg,transparent 75%,#ffb99121);
   --dock-lift:inset 0 1px #b3e7ff82,inset 0 0 8px #94c9fa55,0 2px 4px #0006;
 }
-:is(html[data-finish=wax],html[data-dock-finish=wax],.panel[data-finish=wax]) {
+:is(html[data-finish=wax],[data-dock-finish=wax],.panel[data-finish=wax]) {
   --dock-accent:#ffd480; --dock-signal:#ffac7d;
   --dock-case:#302218; --dock-cap:#594027; --dock-well:#1b110c;
   --dock-ink:#fff5e2; --dock-dim:#e2c5a3;
   --dock-glaze:linear-gradient(153deg,#ffebaa3d,transparent 65%,#bf6a1e30);
   --dock-lift:inset 0 1px 2px #fff3b887,inset 0 -2px 3px #2e150975,0 2px 3px #170902bf;
 }
-:is(html[data-finish=reef],html[data-dock-finish=reef],.panel[data-finish=reef]) {
+:is(html[data-finish=reef],[data-dock-finish=reef],.panel[data-finish=reef]) {
   --dock-accent:#ff8180; --dock-signal:#64f4ef;
   --dock-ink:#1e2839; --dock-dim:#475263; --dock-focus:#0860cc;
   --dock-case:#e7e4da; --dock-cap:#fbf9f4; --dock-edge:#999a9a; --dock-well:#cbc9c2;

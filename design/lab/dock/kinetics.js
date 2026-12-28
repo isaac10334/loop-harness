@@ -127,10 +127,11 @@ window.dockKinetics = function (bench,viewport) {
     const r=d.carry.r, w=d.r?.w || 324, h=d.r?.h || 220;
     r.x=x-d.bounds.left-d.grabX;r.y=y-d.bounds.top+viewport.scrollTop-d.grabY;
     let active=false;
-    if (window.rigidDock()) {
+    const material=d.held.dataset.finish || document.documentElement.dataset.finish;
+    if (!response[material]) {
       r.w=w;r.h=h;d.carry.v.w=d.carry.v.h=0;
     } else {
-      const [attraction,rate]=response[document.documentElement.dataset.finish];
+      const [attraction,rate]=response[material];
       const release=clamp((Math.hypot(x-d.x,y-d.y)-8)/106,0,1);
       let width=clamp(w*.66,Math.min(286,w),Math.max(286,Math.min(490,d.bounds.width*.5)));
       let height=clamp(h*.75,Math.min(208,h),274);

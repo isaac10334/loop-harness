@@ -13,7 +13,7 @@ window.dockBlueprints = function (bench,names,workspace,canFlip) {
   const fresh=k=>({w:defaults[k][0],h:defaults[k][1],guided:true,limit:k==='seq'?'h':'',locked:k==='master'});
   const settings=Object.fromEntries(Object.keys(names).map(k=>[k,fresh(k)]));
   const toggle=$('inspect');
-  let open=false;
+  let open=false, revision=0;
 
   const max=(key,axis)=>settings[key].limit.includes(axis) ? settings[key][axis] : Infinity;
   function bounds(seam) {
@@ -124,7 +124,7 @@ window.dockBlueprints = function (bench,names,workspace,canFlip) {
       </div>`;
     const select=back.querySelector('.blue-title select');
     const limit=back.querySelector('.limit'), lock=back.querySelector('.lock'), skin=back.querySelector('.skin');
-    limit.onchange=()=>settings[key].limit=limit.value;
+    limit.onchange=()=>{settings[key].limit=limit.value;revision++;};
     lock.onchange=()=>settings[key].locked=lock.checked;
     skin.onchange=()=>{
       if (skin.value) workspace.local.set(key,skin.value);else workspace.local.delete(key);
@@ -159,9 +159,14 @@ window.dockBlueprints = function (bench,names,workspace,canFlip) {
       update();
     }
     if (select) { select.value=key;select.onchange=()=>{key=select.value;load();}; }
-    for (const r of ranges) r.oninput=()=>{settings[key][r.dataset.axis]=r.valueAsNumber;update();};
+    for (const r of ranges) r.oninput=()=>{
+      const axis=r.dataset.axis;
+      settings[key][axis]=r.valueAsNumber;
+      if (settings[key].limit.includes(axis)) revision++;
+      update();
+    };
     guided.onchange=()=>{settings[key].guided=guided.checked;update();};
-    back.querySelector('.factory').onclick=()=>{settings[key]=fresh(key);skin.value='';skin.onchange();load();};
+    back.querySelector('.factory').onclick=()=>{revision++;settings[key]=fresh(key);skin.value='';skin.onchange();load();};
     el.append(back);
     return {measure,activate(){key=el.dataset.voice;if (select) select.value=key;load();}};
   }
@@ -204,5 +209,6 @@ window.dockBlueprints = function (bench,names,workspace,canFlip) {
     }
   });
   return {mount,share,floatSize,catchFloat,catchSize,guide,bounds,max,resist,closable:key=>!settings[key].locked,get open(){return open;},
+    get revision(){return revision;},
     refresh(el,r){ if (open) refresh.get(el)?.measure(r); }};
 };

@@ -29,15 +29,21 @@ window.steer = (() => {
     }
     return zone;
   }
-  const rim=16;
-  function perimeter(x,y,{w,h},prior) {
+  // Keep the middle of a tab strip available for insertion on the top row.
+  const rim={west:32,east:32,top:18,bottom:32};
+  function perimeter(x,y,{w,h},prior,bands=rim) {
     const distances={west:x,east:w-x,top:y,bottom:h-y};
-    let side, best=rim;
+    let side, best=Infinity;
     for (const [key,value] of Object.entries(distances)) {
-      const distance=value-(prior===key?4:0);
-      if (distance<=best) {best=distance;side=key;}
+      const distance=value-(prior===key?8:0);
+      if (distance<=bands[key] && distance<best) {best=distance;side=key;}
     }
     return side;
+  }
+  function windowEdge({clientX:x,clientY:y},b) {
+    // Do not carry the inner band's hysteresis through the fold/float rails.
+    const top=Math.min(18,b.top*.28),bottom=Math.min(12,(innerHeight-b.bottom)*.28);
+    return perimeter(x,y,{w:innerWidth,h:innerHeight},null,{west:12,east:12,top,bottom});
   }
   function pull(dx,dy,prior,split) {
     return pick(dx,dy,prior,28,28,split);
@@ -47,5 +53,5 @@ window.steer = (() => {
     for (const notch of [.33,.5,.67]) if (Math.abs(share-notch)<.035) return notch;
     return Math.round(share*100)/100;
   }
-  return {edge,pull,tension,bands,rim,perimeter};
+  return {edge,pull,tension,bands,rim,perimeter,windowEdge};
 })();

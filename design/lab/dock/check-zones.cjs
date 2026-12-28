@@ -37,6 +37,20 @@ const path=require('node:path');
       await drop();assert.deepEqual(await rect('article:has(#tab-phase)'),before);
       assert.equal(await p.locator('#zones').count(),0);await p.click('#undo');
     }
+    for (const [side,x,y] of [['west',1,380],['east',1111,380],['top',480,1],['bottom',480,756]]) {
+      await pick('#tab-phase');await m.move(x,y);await frame();
+      await p.waitForSelector(`#preview[data-rim][data-zone=${side}]`);
+      assert.match(await p.innerText('#intent'),/^Desk · /);
+      assert.equal(await p.locator('#rail.armed,#return-strip.armed').count(),0);
+      const seat=await rect('#preview');
+      await drop();assert.deepEqual(await rect('article:has(#tab-phase)'),seat);await p.click('#undo');
+    }
+    await pick('#tab-phase');
+    for (const [inset,deskEdge] of [[28,true],[38,true],[47,false]]) {
+      await m.move(desk.x+desk.width-inset,desk.y+desk.height*.4);await frame();
+      assert.equal(await p.locator('#preview[data-rim]').count(),Number(deskEdge));
+    }
+    await k.press('Escape');await m.up();
     // Recreate Phase over Presets. The left band inside the gold rim must
     // not cut a full-height column, and no other panel should move on hover.
     const presets=await rect('#p-presets');
@@ -52,7 +66,53 @@ const path=require('node:path');
     await p.click('#help');assert(await p.isChecked('#show-zones'));await p.uncheck('#show-zones');await p.click('#guide-done');
     await pick('#tab-phase');await move(await rect('#p-tone'));await p.waitForSelector('#preview[data-zone=stack]');
     assert.equal(await p.locator('#zones').count(),0);await k.press('Escape');await m.up();
-    assert(await p.isDisabled('#undo'));assert.deepEqual(errors,[]);
-    console.log('Stable visible center, four desk edges, exact drops, zone overlay, cancel and undo passed.');
+    assert(await p.isDisabled('#undo'));
+
+    // Presets hides a height-limited Sequencer above a Wavetable/Phase stack.
+    await p.setViewportSize({width:1088,height:699});await frame();
+    await p.evaluate(()=>setDockFinish('jello'));
+    await pick('#tab-seq');await move(await rect('#p-presets'));await drop();
+    await pick('#p-wave .grip');await move(await rect('#p-presets'),.5,.85);await drop();
+    await p.click('#tab-presets');
+    const row=await rect('#seam1');await pick('#seam1');
+    await m.move(row.x+row.width/2,desk.y+312);await drop();
+    const upper=await rect('#p-presets'), lower=await rect('#p-wave');
+    assert.ok(upper.height>300);
+    await pick('#tab-presets');await move(lower,.9,.55);
+    await p.waitForSelector('#preview[data-zone=east]:not([data-rim])');await shot('local-before-drop');
+    const slot=await rect('#preview');
+    assert.deepEqual([slot.y,slot.height,slot.x+slot.width],[lower.y,lower.height,lower.x+lower.width]);
+    assert.equal(await p.locator('#projected-cuts i').count(),1);
+    assert.equal(await p.locator('#lift-seat').isVisible(),false);
+    await drop();assert.deepEqual(await rect('#p-presets'),upper);
+    assert.deepEqual(await rect('article:has(#tab-presets)'),slot);await shot('local-after-drop');
+    await p.locator('#seam1').press('ArrowDown');
+    assert.equal((await rect('#p-presets')).height,280,'explicit resize still respects Sequencer');
+    await p.click('#undo');assert.deepEqual(await rect('#p-presets'),upper);
+    await p.click('#undo');assert.deepEqual(await rect('#p-wave'),lower);
+    await pick('#tab-seq');await move(lower,.9,.55);
+    const inactive=await rect('#preview');
+    assert.deepEqual([inactive.y,inactive.height],[lower.y,lower.height]);
+    await k.press('Escape');await m.up();
+    await pick('#p-wave .grip');await move(upper,.82,.5);
+    await p.waitForSelector('.held[data-glass-carry]');await shot('jello-carry');
+    assert.deepEqual(await rect('#lift-seat'),lower);
+    assert.equal(await p.locator('#p-presets').evaluate(el=>getComputedStyle(el).opacity),'1');
+    assert.ok(await p.locator('#p-presets').evaluate(el=>getComputedStyle(el).clipPath!=='none'));
+    assert.ok(await p.locator('.held').evaluate(el=>{
+      const style=getComputedStyle(el);
+      const sample=new OffscreenCanvas(1,1).getContext('2d');
+      sample.fillStyle=style.backgroundColor;sample.fillRect(0,0,1,1);
+      return style.backgroundImage.includes('gradient') && sample.getImageData(0,0,1,1).data[3]<64;
+    }));
+    await k.press('Escape');await m.up();
+    assert.equal(await p.locator('.panel[data-glass-carry],.panel[style*="clip-path"]').count(),0);
+    await pick('#tab-presets');await m.move(1087,330);await frame();
+    await p.waitForSelector('#preview[data-zone=east][data-rim]');await shot('desk-right');
+    const full=await rect('#preview');await drop();
+    assert.deepEqual(await rect('article:has(#tab-presets)'),full);
+    assert.equal((await rect('#p-wave')).y,lower.y,'a new column does not require changing the row height');
+    assert.deepEqual(errors,[]);
+    console.log('Stable center, desk edges, exact splits, constrained stack peel, live glass, cancel and undo passed.');
   } finally {await browser.close();}
 })();

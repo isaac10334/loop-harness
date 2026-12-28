@@ -92,11 +92,13 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       const axis = x ? 'w':'h', span = r[axis]-gap;
       const pair=m.pair, linked=pair?.parent.linked;
       const lo=linked ? pair.lo : a[axis], hi=span-(linked ? pair.tail : b[axis]);
-      // Keep the preview, committed split and viewport reflow on the same stops.
-      // During live resize the hand has already applied its rubber band.
+      // A newly exposed tab inherits its seat. Only a resize, a changed span
+      // or an edited limit should move an existing cut to suit its contents.
       const held=drag?.mode==='seam' && (drag.seam.n===n || (linked && drag.seam.pair?.parent===pair.parent));
-      const limits=held ? {low:lo,high:hi} : plans.bounds({n,x,span,lo,hi,pair});
-      const size=clamp(Math.round(n.f*span),limits.low,limits.high);
+      const anchor=n.anchor;
+      const fixed=anchor?.span===span && anchor.x===x && anchor.revision===plans.revision && anchor.f===n.f;
+      const limits=held || fixed ? {low:lo,high:hi} : plans.bounds({n,x,span,lo,hi,pair});
+      const size=clamp(fixed ? anchor.size : Math.round(n.f*span),limits.low,limits.high);
       const part = (offset, length) => x ? box(r.x+offset,r.y,length,r.h) : box(r.x,r.y+offset,r.w,length);
       const crossing=other=>other && other.x!==x && other.n.axis!==n.axis;
       const joint=crossing(parent) ? parent : null;
@@ -224,9 +226,17 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     if (n.a!==a || n.b!==b) delete n.linked;
     return n.a && n.b ? n : n.a || n.b;
   }
+  function anchoredLayout() {
+    const {s,cuts}=structuredClone({s:state,cuts:grid.seams.map(c=>c.n)});
+    cuts.forEach((n,i)=>{
+      const {span,size,x}=grid.seams[i];
+      n.anchor={span,size,x,f:n.f,revision:plans.revision};
+    });
+    return s;
+  }
   // Remove before inserting so vacating a split never leaves a dead tile.
   function propose(from,key,to,zone,slot,ratio=.5,guide=true) {
-    const s=structuredClone(state);
+    const s=anchoredLayout();
     if (drag?.launcher && drag.n.id===from) {
       if (zone==='swap' || zone==='fold') return;
       s.folded.push(structuredClone(drag.n));s.next++;
@@ -471,7 +481,10 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const {parent,lo,tail}=seam.pair, index=grid.seams.indexOf(seam);
     const {s,bank}=structuredClone({s:state,bank:parent});
     bank.linked=!parent.linked;
-    if (bank.linked) bank.a.f=bank.b.f=clamp(anchor.size,lo,seam.span-tail)/seam.span;
+    if (bank.linked) {
+      delete bank.a.anchor;delete bank.b.anchor;
+      bank.a.f=bank.b.f=clamp(anchor.size,lo,seam.span-tail)/seam.span;
+    }
     const next=geometry(s), cut=next.seams[index];
     if (cut.pair?.parent!==bank || cut.x!==seam.x) return;
     const peer=next.seams.find(v=>v.pair===cut.pair && v!==cut);
@@ -627,8 +640,9 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   }
   function setSplit(seam,f) {
     const parent=seam.pair?.parent;
-    if (parent?.linked) parent.a.f=parent.b.f=f;
-    else seam.n.f=f;
+    for (const n of parent?.linked ? [parent.a,parent.b] : [seam.n]) {
+      delete n.anchor;n.f=f;
+    }
     position(drag?.seam===seam);
   }
   // A small capture band and a wider release band keep adjacent seam guides
@@ -716,6 +730,13 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   // Pickup always happens after capture, before any tab is reparented.
   function pickup(d) {
     d.overlay=document.createElement('div');d.overlay.id='overlay';d.overlay.setAttribute('aria-hidden','true');
+    const finish=workspace.local.get(d.key || d.n.active);
+    if (finish) d.overlay.dataset.dockFinish=finish;
+    if (d.r && !d.n.rect) {
+      const seat=document.createElement('div');seat.id='lift-seat';
+      place(seat,d.r);d.overlay.append(seat);
+    }
+    d.attach=workspace.attach;
     d.preview=document.createElement('div');d.preview.id='preview';d.preview.innerHTML='<b class="sr"></b>';
     bench.append(d.overlay);
     d.bounds=viewport.getBoundingClientRect();
@@ -777,7 +798,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const n={...group(launcher.dataset.instrument),id:'g'+(state.next+1)};
     suppress=false;
     physics.stop();
-    drag={n,launcher,attach:workspace.attach,mode:'dock',x:e.clientX,y:e.clientY,pointer:e.pointerId,startScroll:viewport.scrollTop};
+    drag={n,launcher,mode:'dock',x:e.clientX,y:e.clientY,pointer:e.pointerId,startScroll:viewport.scrollTop};
   });
   window.addEventListener('keyup',e=>{
     if (!drag?.started) return;
@@ -827,6 +848,10 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
         $('return-strip').innerHTML=icon('dock')+'Return to dock';
         $('return-strip').hidden=false;d.bounds=viewport.getBoundingClientRect();
       }
+    }
+    if (d.mode==='move' && !(d.keys || e).shiftKey && steer.windowEdge(e,d.bounds)) {
+      steerWindow(d);
+      return;
     }
     if (d.mode==='dock') {
       const {left,right,top,bottom}=d.bounds, {clientX:x,clientY:y}=e;

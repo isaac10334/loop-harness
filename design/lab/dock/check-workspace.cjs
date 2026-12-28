@@ -62,6 +62,13 @@ const {pathToFileURL}=require('node:url');
     await p.locator('#tab-master').click({button:'middle'});assert.ok(await p.isVisible('#tab-master'));
     await k.press('i');await p.locator('#p-master .lock').uncheck();await p.selectOption('#p-seq .skin','reef');await k.press('Escape');
     assert.equal(await p.getAttribute('#p-seq','data-finish'),'reef');
+    const localSize=await box('#p-seq');
+    await grab('#p-seq .grip');await move('#p-wave',.8);
+    await p.waitForSelector('#overlay[data-dock-finish=reef] #preview');
+    assert.equal((await box('.held')).width,localSize.width);
+    assert.ok(await p.locator('.held').evaluate(el=>!el.hasAttribute('data-glass-carry') &&
+      getComputedStyle(el).getPropertyValue('--dock-case')===getComputedStyle(document.querySelector('#preview')).getPropertyValue('--dock-case')));
+    await k.press('Escape');await m.up();await settle();
     await p.locator('#tab-master').press('Delete');assert.equal(await p.locator('#tab-master').count(),0);
     await k.press('Control+z');await p.waitForSelector('#tab-master');
     await grab('#tab-tone');await p.waitForSelector('#swap-ready');await move('#p-master');

@@ -176,8 +176,7 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
         draw(n.id,box(r.x,r.y+header,r.w,r.h-header),band,only || (mode!=='split' && !own && 'stack'));
       }
       if (['auto','group','split'].includes(mode)) {
-        const width=steer.rim;
-        draw('desk',grid.frame,{west:width,east:width,top:width,bottom:width});
+        draw('desk',grid.frame,steer.rim);
       }
       svg('circle',{r:4},map);
     }
@@ -201,9 +200,12 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     // the target for explicit pin/arrow intent even in the departure band.
     if (d.tab && !inBox(d.r,x,y,6)) d.departed=true;
     let zone='', target=null;
-    const free=!d.locked && !hit?.rect && ['auto','group','split'].includes(mode);
-    const rim=(over || beside) && free && steer.perimeter(x,y,grid.frame,d.rim);
-    const splice=trace(x,y,over && !inserting && !rim && free);
+    const free=!d.locked && ['auto','group','split'].includes(mode);
+    // The window edge is a second catch beyond the fold/float strips. It
+    // still works over a floating panel and when the rack is scrolled.
+    const edge=free && steer.windowEdge(e,b);
+    const rim=edge || (free && (over || beside) && steer.perimeter(x,y,grid.frame,d.rim));
+    const splice=trace(x,y,over && !inserting && !rim && free && !hit?.rect);
     d.rim=rim;
     d.drop=null;
     if (rim) {
@@ -223,7 +225,7 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
       if (target && !leaving) zone=aim(target,x,y,scroll,mode);
     }
     if (zone!=='insert') cursor.remove();
-    strip.classList.toggle('armed',top && !!d.drop);
+    strip.classList.toggle('armed',(zone==='fold' || zone==='restore') && !!d.drop);
     rail.classList.toggle('armed',zone==='float' && !!d.drop);
     string.hidden=!d.locked || !target;
     d.overlay.toggleAttribute('data-locked',!!d.locked);
@@ -242,7 +244,8 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     readout.hidden=(!over && !rim) || (!zone && !d.locked);
     d.preview.toggleAttribute('data-rim',!!rim);
     debug(mode,zone,target,rim,x,y);
-    readout.style.transform=`translate(${clamp(x,80,b.width-80)}px,${y+(sy<62?33:-57)}px) translateX(-50%)`;
+    const labelY=clamp(sy+(sy<62?33:-57),10,b.height-40);
+    readout.style.transform=`translate(${clamp(x,80,b.width-80)}px,${scroll+labelY}px) translateX(-50%)`;
     d.offset=0;
     if (d.drop && zone!=='insert' && zone!=='fold') {
       const r=d.drop.next.panes[d.drop.id], frame=d.drop.next.frame;

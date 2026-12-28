@@ -51,13 +51,14 @@
           <dt>Inspect</dt><dd>Press <kbd>I</kbd> to flip the panels. Set the size each instrument likes, then try a divider. Shift skips guides, not limits. Set a maximum axis, finish or close lock per instrument. Pinning a split or pressing 1/2/3 overrides the suggestion. Escape flips back.</dd>
           <dt>Pin &amp; pull</dt><dd>Over a panel, tap <kbd>Space</kbd>, right-click or tap a second finger. Pull from that point to cut a split. Pull farther to grow it, or return to the pin to stack. Repeat to unpin. <kbd>Enter</kbd> drops, <kbd>Esc</kbd> cancels.</dd>
           <dt>Splice</dt><dd>Trace a divider along its length to open a channel between both sides. Cross it normally to target just one panel.</dd>
-          <dt>Scroll</dt><dd>Hold near the top or bottom edge.</dd>
+          <dt>Desk edge</dt><dd>Push to any window edge to split the whole desk. Look for the gold outline. Stay on the header or footer to fold or float instead.</dd>
+          <dt>Scroll</dt><dd>Hold just inside the top or bottom of a scrolling desk.</dd>
           <dt>Split</dt><dd>Pin a side with the arrow keys. Scroll or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to resize. Double-click a seam for equal sizes.</dd>
           <dt>Extend</dt><dd>Pull along a divider to see connections. Aim at a target to preview the join, then release. Pull back or press <kbd>Esc</kbd> to cancel. On a focused divider, press <kbd>Enter</kbd> or <kbd>Shift + Enter</kbd> for the other side.</dd>
           <dt>Tabs</dt><dd>Drop anywhere on a header to insert. To split your own stack, leave it and come back, or press an arrow while dragging. <kbd>Ctrl + Shift + ← / →</kbd> reorders. <kbd>Shift + F10</kbd> opens Arrange.</dd>
           <dt>Shelf</dt><dd>Drag up to the top strip to fold, or double-click a panel header to fold its group. Click a shelf tab to restore, or drag it out to relocate.</dd>
           <dt>Float</dt><dd>Use Float (<kbd>Alt</kbd> by default) to place at the pointer, or drop on the bottom rail. Hold <kbd>Shift</kbd> to skip edge magnets when moving or resizing a window.</dd>
-          <dt>Dock</dt><dd>Drag a floating grip and press <kbd>Space</kbd> to pin a panel, or double-click it to dock. Drag the grip or a shelf tab to the top strip to return home.</dd>
+          <dt>Dock</dt><dd>Push a floating grip to a window edge to dock there, press <kbd>Space</kbd> over a panel to pin it, or double-click to dock. Drag the grip or a shelf tab to the top strip to return home.</dd>
           <dt>Layout history</dt><dd><kbd>Ctrl + Z</kbd> undo <span>·</span> <kbd>Ctrl + Shift + Z</kbd> redo</dd>
         </dl>
       </details>
