@@ -63,9 +63,11 @@ function glassScene(pipeline) {
       const [left,top,w,h]=box;
       if (bank) {
         banks++;
-        // Inflate every tile by half the 18px divider on each side. In a
-        // split tree those areas exactly partition the inflated desk.
-        area+=(w+18)*(h+18);
+        // Layout allocates integer CSS pixels. Fractional display scaling
+        // perturbs DOMRect sizes by hundredths; multiplying those raw sizes
+        // can flip the entire lighting model as one divider moves. Only
+        // quantize the tiling test, never the actual surface or motion.
+        area+=(Math.round(w)+18)*(Math.round(h)+18);
         x0=Math.min(x0,left);y0=Math.min(y0,top);
         x1=Math.max(x1,left+w);y1=Math.max(y1,top+h);
       }
@@ -108,7 +110,7 @@ function glassScene(pipeline) {
         const slip=speed>.18 ? lift*(speed-.18)/(.82*magnitude) : 0;
         data.set([
           left+w/2,top+h/2,w/2,h/2, 10,1,mode,hue,
-          vx*slip,vy*slip,lift*pressure,t+.2*over, 0,energy,1,0,
+          vx*slip,vy*slip,lift*pressure,t+.2*over, 0,energy,Number(bank),0,
         ],count++*16);
         continue;
       } else if (style==='aerogel') {
@@ -141,7 +143,7 @@ function glassScene(pipeline) {
       }
     }
     const contour=(MAX_PRIMS-1)*16;
-    const tiled=banks && Math.abs(area-(x1-x0+18)*(y1-y0+18))<1;
+    const tiled=banks && area===(Math.round(x1-x0)+18)*(Math.round(y1-y0)+18);
     data[contour+4]=tiled && rim ? 1 : 0;
     if (banks) data.set([(x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2],contour+8);
     data.set([banks && rim ? rim.smooth/100 : 0,rim?.radius || 0,banks,softness],contour+12);

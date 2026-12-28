@@ -83,7 +83,9 @@ fn dye(hue:f32)->vec2f {
       // Sand carries its grains with the slab. A fast pull shears bands
       // transverse to travel; pressure packs the broken face into a lip.
       // Take a hard union: air between clumps never becomes a liquid neck.
-      let cell=local+half;
+      // A divider exposes more of a stationary bed; it doesn't translate
+      // every grain on its far side. Only a mobile slab carries its texture.
+      let cell=select(local+half,p,f.z>0.);
       let bands=fract(52.982*fract(floor(cell.yx/13.)*vec2f(.06711,.005837)));
       let lag=c.xy*c.w*(2.+6.*bands);
       let grain=fract(52.982*fract(dot(floor(cell+lag),vec2f(.06711,.005837))));
