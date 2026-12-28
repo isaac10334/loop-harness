@@ -65,10 +65,18 @@ main {margin:12px 12px 0; overflow:auto; position:relative; overscroll-behavior:
 .seam.y[data-end=both] i {left:6px; box-shadow:calc(100cqw - 15px) 0 currentColor}
 .seam.x[data-end=both] i {top:6px; box-shadow:0 calc(100cqh - 15px) currentColor}
 .seam[data-end=both] {container-type:size}
-.cut-tiles i {position:absolute; z-index:3; pointer-events:none; border-radius:18px; background:#80f5df0d; box-shadow:inset 0 0 0 1px #80f5df80}
+.cut-layer {position:absolute; inset:0; z-index:18; pointer-events:none; color:var(--mint)}
+.cut-path {position:absolute; background:repeating-linear-gradient(var(--direction),currentColor 0 6px,transparent 6px 11px); filter:drop-shadow(0 0 2px #081217)}
+.cut-path.y {--direction:to bottom}
+.cut-path.x {--direction:to right}
+.cut-target {position:absolute; z-index:6; display:flex; align-items:center; justify-content:center; gap:8px; background:#0c1823; border:1px solid currentColor; border-radius:9px; box-shadow:0 2px 8px #0007; font-size:12px; font-weight:600; text-align:center; line-height:1.2; padding:0 6px}
+.cut-target::before {content:''; width:10px; height:10px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box}
+.cut-target[data-selected] {background:var(--mint); border-color:#d9fff8; color:#0c1823}
+.cut-target[data-selected]::before {background:currentColor; box-shadow:0 0 0 2px var(--mint),0 0 0 3px currentColor}
+.cut-tiles i {position:absolute; z-index:3; pointer-events:none; border-radius:18px; background:#80f5df12; box-shadow:inset 0 0 0 1px #80f5df9c}
 #cut-guide {position:absolute; z-index:4; background:var(--mint); opacity:.6; pointer-events:none; box-shadow:0 0 6px var(--mint)}
 #cut-guide[data-ready] {opacity:1}
-#cut-hint {position:absolute; z-index:5; pointer-events:none; max-width:168px; overflow:hidden; text-overflow:ellipsis; padding:5px 9px; border-radius:8px; background:#0c1823; box-shadow:0 0 0 1px #80f5df66; color:var(--mint); font-size:12px; white-space:nowrap}
+#cut-hint {position:absolute; z-index:5; pointer-events:none; max-width:224px; transform:translateX(-50%); overflow:hidden; text-overflow:ellipsis; padding:5px 9px; border-radius:8px; background:#0c1823; box-shadow:0 0 0 1px #80f5df66; color:var(--mint); font-size:12px; white-space:nowrap}
 body[data-drag=extend] * {cursor:grabbing}
 body[data-drag=seam]:has(.x[data-resizing]) * {cursor:col-resize}
 body[data-drag=seam]:has(.y[data-resizing]) * {cursor:row-resize}

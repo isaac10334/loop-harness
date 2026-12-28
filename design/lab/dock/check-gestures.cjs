@@ -103,7 +103,21 @@ const path=require('node:path');
     await dispatch('touchCancel');await p.locator('#overlay').waitFor({state:'detached'});assert.deepEqual(await all(),start);
     await dispatch('touchStart',a);await dispatch('touchMove',b);await zone('stack');await dispatch('touchEnd');await frames(2);
     assert.deepEqual(await order('#p-seq'),['seq','phase']);assert.deepEqual(await all(),start);
-    assert.equal(await p.locator('.landing').count(),0);assert.deepEqual(errors,[]);
+    assert.equal(await p.locator('.landing').count(),0);
+    await p.setViewportSize({width:820,height:680});await p.reload();
+    await p.waitForSelector('html:not([data-boot]) #seam2');
+    const seam=await finger('#seam2'), wave=await box('#p-wave');
+    for (const end of ['touchCancel','touchEnd']) {
+      await dispatch('touchStart',seam);await dispatch('touchMove',{...seam,y:seam.y+24});
+      await p.locator('.cut-target').last().waitFor();
+      await dispatch('touchMove',await finger('.cut-target:last-child'));
+      await p.locator('.cut-target[data-selected]').waitFor();
+      assert.deepEqual(await box('#p-wave'),wave);
+      await dispatch(end);await frames(2);assert.equal(await p.locator('.cut-layer').count(),0);
+      if (end==='touchCancel') {assert.deepEqual(await box('#p-wave'),wave);assert(await p.isDisabled('#undo'));}
+      else assert.equal((await box('#p-wave')).height,(await box('#bench')).height);
+    }
+    assert.deepEqual(errors,[]);
     console.log('Two-finger aim, cancellation, touch release and reduced motion passed in Edge emulation');
   } finally {await browser.close();}
 })();
