@@ -1,0 +1,252 @@
+:root {
+  color-scheme: dark;
+  font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: #f2f3ff;
+  background: #090a11;
+  --muted: #a1a6be;
+  --iris: #bba9ff;
+  --line: #282b3b;
+  --head: 64px;
+  --pad: clamp(18px, 1.8vw, 30px);
+  --ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, p, ol { margin: 0 }
+ol { list-style: none; padding: 0 }
+body { min-width: 300px }
+button, select, a { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+button, select { background: none; border: 0; padding: 0 }
+button, a, .section-title, .section-title h2, .bar, h1, #budget, .toolbar, .count, .structure, .legend, .legend span, .session-row, .who, .handle, #advance span { display: flex; align-items: center }
+button, .bar a { justify-content: center; gap: 7px; border-radius: 8px; font-weight: 600; text-decoration: none }
+button:disabled { opacity: .52; cursor: not-allowed }
+:focus-visible { outline: 2px solid #ded3ff; outline-offset: 4px }
+button:focus-visible, select:focus-visible { z-index: 4 }
+.icon { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.symbols, .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+h1, h2, .caption strong { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif }
+.bar { height: var(--head); padding: 0 var(--pad); background: #10111a; border-bottom: 1px solid var(--line); gap: 18px }
+.bar a { height: 34px; font-size: 14px; color: #c6c9db }
+h1 { gap: 9px; font-size: 23px; letter-spacing: -.8px; line-height: 1.2; border-left: 1px solid #303343; padding-left: 18px }
+.mark { width: 28px; height: 28px }
+.sim { color: var(--muted); font-size: 13px; margin-left: -6px }
+#budget { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; color: #cacde0; white-space: nowrap }
+#budget .icon { color: #cab8ff; width: 15px; margin-right: 5px }
+#budget strong { font-weight: 650; font-size: 14px; width: 2ch; text-align: right; color: #f3ecff }
+#cap { color: var(--muted); margin-left: 5px }
+.cells { margin: 0 10px 0 14px; height: 14px; display: flex; gap: 3px }
+.cells i { width: 6px; border-radius: 1.5px; background: #b89afa; box-shadow: 0 0 6px #9875ff35 }
+.cells .spent { background: #303242; box-shadow: none }
+#reset, #new-session { border: 1px solid #373a4e; background: #1c1e2b; height: 34px; padding: 0 12px; font-size: 13px; gap: 7px; color: #e4e5f2 }
+#reset .icon, #new-session .icon { width: 15px }
+main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 410px); height: max(630px, calc(100dvh - var(--head))) }
+.map {
+  isolation: isolate; position: relative; display: grid; grid-template-rows: auto 1fr auto; min-width: 0; overflow: hidden;
+  background: radial-gradient(ellipse 58% 64% at 47% 24%, #241e4844, transparent 95%),
+    radial-gradient(ellipse 34% 46% at 17% 78%, #7f31cf13, transparent),
+    radial-gradient(ellipse 38% 44% at 77% 72%, #146d8215, transparent), #080910;
+}
+.map::before {
+  content: ""; z-index: -1; position: absolute; inset: 0;
+  background: radial-gradient(circle, #9ba2d829 .9px, transparent 1.1px) center / 22px 22px;
+  mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent);
+}
+.toolbar, .legend { justify-content: space-between; gap: 12px; padding-inline: var(--pad) }
+.toolbar { padding-block: 19px 7px }
+.structure { padding: 3px; background: #12141f; border: 1px solid #292c3e; border-radius: 11px; gap: 2px }
+.structure button { padding: 0 13px; height: 33px; color: #afb4cb; font-size: 13px; font-weight: 550; border: 1px solid transparent }
+.structure [aria-pressed="true"] { background: #352c56; color: #e6ddff; border-color: #5f508a }
+.structure [aria-pressed="true"] .icon { color: #c3abff }
+.count, .legend { color: #a3a8bf; font-size: 12px }
+.count { gap: 7px; font-size: 13px; font-variant-numeric: tabular-nums }
+#tree { position: relative; margin-inline: 2%; container-type: inline-size }
+#links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none }
+.wire { fill: none; stroke: var(--wire); stroke-linecap: round }
+.bloom { stroke-width: 8; opacity: .24; filter: blur(5px) }
+.trace { stroke-width: 1.85; opacity: .84 }
+.active .trace { opacity: .44; stroke-width: 2.7 }
+.active .bloom { stroke-width: 10; opacity: .42 }
+.signal { stroke: white; stroke-width: 2; stroke-dasharray: 4 8 }
+.wire circle { fill: #fff; stroke-width: 3 }
+.packet { fill: white; filter: drop-shadow(0 0 3px #ffecff) }
+.node {
+  position: absolute; display: block; width: var(--size); height: var(--size); border-radius: 50%;
+  color: var(--tint); isolation: isolate; background: none;
+}
+.node::before, .node::after { content: ""; position: absolute; pointer-events: none; border-radius: 50%; z-index: -1 }
+.node::before { inset: -33%; background: radial-gradient(closest-side, color-mix(in srgb, currentColor 30%, transparent), transparent) }
+.node::after { inset: -10%; border: 1px solid currentColor; opacity: 0 }
+.node[aria-pressed="true"]::after {
+  opacity: 1; box-shadow: inset 0 0 13px color-mix(in srgb, currentColor 26%, transparent), 0 0 10px color-mix(in srgb, currentColor 33%, transparent);
+}
+.node[aria-pressed="true"]::before { background: radial-gradient(closest-side, color-mix(in srgb, currentColor 49%, transparent), transparent) }
+.node:focus-visible { outline-offset: 4px; outline-color: white }
+.dock { position: absolute; inset: 83% 9% -1%; border-radius: 50%; border: 1px solid currentColor; background: color-mix(in srgb, currentColor 15%, transparent); box-shadow: 0 0 9px color-mix(in srgb, currentColor 40%, transparent); opacity: .65 }
+.bot { display: block; height: auto; width: 100%; overflow: visible; pointer-events: none }
+.node .bot { position: relative; filter: drop-shadow(0 4px 4px #0006); transform: translateY(-4%) }
+.caption { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: 111%; white-space: nowrap; text-align: center; text-shadow: 0 0 7px #080910, 0 0 2px #080910 }
+.caption strong { display: block; font-size: 16px; letter-spacing: -.2px; color: #f5f4ff; line-height: 1.28 }
+.caption span { font-size: 12px; color: #a4a9c2; font-weight: 450 }
+[aria-pressed="true"] .caption strong { color: var(--tint) }
+.specialist .caption strong { font-size: 14px }
+.specialist .caption { top: 107% }
+.pin { display: none; position: absolute; top: 2%; right: -6%; width: 23px; aspect-ratio: 1; border-radius: 50%; align-items: center; justify-content: center; background: var(--tint); color: #090a11; box-shadow: 0 0 0 3px #11121b }
+.pin .icon { width: 15px; stroke-width: 3 }
+.owner .pin { display: flex }
+.legend { padding-block: 14px 19px; justify-content: flex-start; gap: 20px }
+.legend span { gap: 8px }
+.legend i { width: 25px; height: 2px; background: #8c88af; border-radius: 2px }
+#path-key i { background: repeating-linear-gradient(to right, #d6c6ff 0 4px, transparent 4px 9px); filter: drop-shadow(0 0 3px #a999ff) }
+.tip, .compact-sim { margin-left: auto }
+.legend .compact-sim { display: none }
+#old-route { color: #c4bbdf }
+#tree[data-directors="1"] [data-agent="atlas"] .caption { top: 52%; left: -12%; transform: translate(-100%, -50%); text-align: right }
+.session-price { display: flex; align-items: center; font-size: 12px; color: var(--iris) }
+#new-session .session-price .icon { width: 12px }
+#new-session { gap: 5px; padding-inline: 9px }
+aside { background: #11121b; border-left: 1px solid var(--line); min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: auto; scrollbar-width: thin; scrollbar-color: #47495e transparent }
+aside section { padding: clamp(18px, 2.7vh, 30px) var(--pad); flex: none }
+#profile, #request { border-bottom: 1px solid var(--line) }
+#profile { background: radial-gradient(ellipse 56% 88% at 12% 25%, color-mix(in srgb, var(--tint) 12%, transparent), transparent) }
+.who { gap: 15px }
+#portrait { width: clamp(68px, 9vh, 94px); flex: none }
+.handle { gap: 10px }
+#identity { font-size: 26px; letter-spacing: -.7px; line-height: 1.2 }
+#agent-id { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums }
+#position { color: var(--tint); font-size: 14px; margin-top: 3px }
+.session-row { justify-content: space-between; gap: 8px; margin-top: 16px }
+.session-row strong, #keeper { display: block }
+.session-row strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums }
+#keeper { color: var(--muted); font-size: 12px; margin-top: 1px }
+.section-title { justify-content: space-between; gap: 6px }
+.section-title h2 { gap: 9px; font-size: 16px; font-weight: 630; letter-spacing: -.3px }
+.section-title .icon { color: var(--iris); width: 19px; height: 19px }
+.section-title span { color: var(--muted); font-size: 12px }
+#status { color: #b5aecf }
+[data-phase="accepted"] #status, [data-phase="carried"] #status, [data-phase="done"] #status { color: #6aeec7 }
+.picker { position: relative; margin-top: 16px }
+#mission { appearance: none; width: 100%; height: 38px; padding: 0 35px 0 12px; border-radius: 7px; border: 1px solid #393c50; background: #1a1c29; font-weight: 550; text-overflow: ellipsis }
+.picker .icon { right: 12px; position: absolute; top: 10px; pointer-events: none; color: #bdc1d6 }
+#mission:disabled { color: #ecedff; opacity: 1; cursor: default; background: #161822; border-color: #262939 }
+#mission:disabled + .icon { display: none }
+#route { display: flex; margin: 16px -10px 14px }
+#route li { text-align: center; position: relative; font-size: 12px; color: #c3c6db; flex: 1 }
+#route .bot { width: 37px; margin: 0 auto 3px }
+#route li + li::before { content: ""; position: absolute; width: 8px; height: 8px; border-block-start: 1.5px solid #8388a6; border-inline-end: 1.5px solid #8388a6; transform: rotate(45deg); top: 13px; left: -6px }
+#detail { min-height: 3em; font-size: 13px; line-height: 1.5; color: #b5b9d1; text-wrap: pretty }
+#advance { width: 100%; margin-top: 15px; height: 42px; font-size: 14px; font-weight: 660; background: #b9a4ff; color: #171128; gap: 8px; box-shadow: inset 0 1px #f4eeff61 }
+#advance span { gap: 1px; margin-left: 4px; padding-left: 10px; border-left: 1px solid #271c5140; font-size: 13px; font-variant-numeric: tabular-nums }
+#advance span .icon { width: 14px }
+.journal { display: flex; flex-direction: column; flex: 1; gap: 15px; min-height: 142px; padding-bottom: 0 }
+#events { min-width: 23px; border-radius: 6px; background: #222433; line-height: 21px; text-align: center }
+#history { overflow: auto; scrollbar-width: thin; scrollbar-color: #45495e transparent; margin-inline: -5px; padding: 0 5px 10px }
+#history li { position: relative; display: flex; align-items: flex-start; gap: 12px; font-size: 13px; padding: 4px 0 16px }
+#history li:not(:last-child)::after { content: ""; position: absolute; top: 37px; bottom: -1px; left: 15px; border-left: 1px dashed #54566a }
+#history .bot { flex: none; width: 31px }
+#history strong { font-weight: 600; color: #eaebf7 }
+#history p { color: var(--muted); margin-top: 3px; line-height: 1.45; font-size: 12px }
+@media (hover:hover) and (pointer:fine) {
+  .bar a:hover { color: white }
+  #reset:hover, #new-session:enabled:hover, #mission:enabled:hover { background-color: #26293a; border-color: #62657e }
+  #advance:enabled:hover { background: #cfbeff }
+  .structure [aria-pressed="false"]:hover { background: #202333; color: white }
+  .node[aria-pressed="false"]:hover::after { opacity: .52 }
+}
+@media (prefers-reduced-motion:no-preference) and (pointer:fine) {
+  .node::after { transition: opacity 100ms ease }
+  #advance, #reset, #new-session, #mission { transition: background-color 110ms ease, border-color 110ms ease }
+  .node:active:not(:focus-visible) .bot { transform: translateY(-4%) scale(.96); transition: transform 100ms var(--ease-out-expo) }
+}
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important }
+}
+@container (width < 920px) {
+  .lead .caption span { font-size: 11px }
+}
+@container (width < 810px) {
+  .lead .caption span { display: none }
+}
+@container (width < 660px) {
+  .caption strong { font-size: 14px }
+  .caption span { font-size: 11px }
+  .specialist .caption strong { font-size: 12px }
+  .specialist .caption span { display: none }
+  .pin { width: 17px }
+  .pin .icon { width: 12px }
+}
+@container (width < 500px) {
+  .caption strong { font-size: 13px }
+  .caption span { display: none }
+  .specialist .caption strong { font-size: 11px }
+  .trace { stroke-width: 1.4 }
+  .signal { stroke-width: 1.6; stroke-dasharray: 3 6 }
+  .node.specialist::before { pointer-events: auto; inset: -9px -5px }
+}
+@media (max-height: 760px) and (min-width: 841px) {
+  :root { --head: 56px }
+  aside section { padding-block: 15px }
+  .session-row, .picker, #advance { margin-top: 11px }
+  #route { margin: 12px 0 }
+  .toolbar { padding-block: 14px 5px }
+  .legend { padding-block: 11px 14px }
+}
+@media (min-width: 841px) and (max-width: 925px) {
+  .structure button { padding: 0 9px; gap: 6px }
+  .count { font-size: 12px }
+}
+@media (max-width: 840px) {
+  :root { --head: 54px; --pad: clamp(15px, 4vw, 28px) }
+  .bar { gap: 13px }
+  h1 { padding-left: 12px; gap: 6px; font-size: 21px }
+  .mark { width: 25px }
+  .sim, .legend .tip { display: none }
+  .legend .compact-sim { display: flex }
+  main { height: auto; grid-template-columns: minmax(0, 1fr) }
+  .map { height: clamp(417px, 91vw, 660px) }
+  .toolbar { padding-block: 13px 4px }
+  .legend { padding-block: 11px 14px }
+  aside { border-left: 0; border-top: 1px solid var(--line); overflow: visible }
+  aside section { padding-block: 16px }
+  #profile { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+  .session-row { margin: 0; gap: 18px }
+  .journal { min-height: 0 }
+  #history { max-height: 300px }
+  #route { max-width: 345px; margin: 14px auto 12px }
+}
+@media (max-width: 580px) {
+  .count, .budget-name, #reset span { display: none }
+  #reset { width: 33px; padding: 0 }
+  .bar { gap: 10px }
+  .bar a { font-size: 13px; gap: 4px }
+  #budget .icon { margin-right: 2px }
+  .cells { gap: 2px; margin: 0 4px; height: 12px }
+  .cells i { width: 3px }
+  .structure { width: 100%; justify-content: space-between }
+  .structure button { gap: 5px; padding: 0 5px; flex: 1 0 auto; font-size: 12px; height: 32px }
+  .structure .icon { width: 15px }
+  .legend { font-size: 11px; gap: 18px }
+  .legend .tip { display: none }
+  #tree { margin-inline: 1% }
+  #portrait { width: 57px }
+  .who { gap: 10px }
+  .handle { gap: 7px }
+  #identity { font-size: 21px }
+  #agent-id { font-size: 11px }
+  #position { font-size: 13px }
+  .session-row { flex-direction: column; align-items: flex-end; gap: 7px }
+  .session-row strong { font-size: 12px }
+  #keeper { display: none }
+  #new-session { font-size: 12px; height: 33px; padding-inline: 10px }
+  .picker { margin-top: 12px }
+  .section-title h2 { font-size: 15px }
+  #detail { min-height: 3em }
+}
+@media (max-width: 365px) {
+  :root { --pad: 10px }
+  .structure .icon, .cells { display: none }
+  .legend .compact-sim, .session-price { display: none }
+  .who { gap: 6px }
+  #portrait { width: 44px }
+  #identity { font-size: 18px }
+  #new-session { padding-inline: 6px }
+}

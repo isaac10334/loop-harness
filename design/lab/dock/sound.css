@@ -1,0 +1,145 @@
+/* The instruments respond to their own slot, not the viewport. */
+input[type=range] {appearance:none; height:20px; width:100%; padding:0; cursor:pointer; background:linear-gradient(#0a0b0d,#101114) center/100% 5px no-repeat}
+input[type=range]::-webkit-slider-thumb {appearance:none; width:13px; height:13px; border-radius:50%; background:var(--orange); box-shadow:inset 0 1px #ffffff6b,0 1px 3px #000b}
+input[type=range]::-moz-range-thumb {border:0; background:var(--orange)}
+#presets {display:flex; flex-direction:column}
+.bank,.patch-row,.wave-tools,#phase label,.wave-tools label,.seq-tools,.level>div,#patterns,#shapes {display:flex; align-items:center}
+.bank {gap:6px; padding:13px 12px 9px}
+.bank label {display:flex; flex:1; align-items:center; gap:7px; padding:0 9px; height:32px; min-width:0; background:#121317; border:1px solid #35373d; color:#9396a1; border-radius:6px}
+.bank label:focus-within {border-color:var(--orange)}
+.bank input {width:100%; outline:none; padding:0; font-size:12px}
+.bank input::placeholder {color:#9195a0}
+#stars {border:1px solid #42444a; height:31px; padding:0 7px}
+#patches {overflow:auto; scrollbar-width:thin; padding:0 7px 8px; overscroll-behavior:contain}
+.patch-row {border:1px solid transparent; border-radius:6px; padding:0 4px; margin-bottom:2px}
+.patch-row:has(.load[aria-pressed=true]) {background:#392921; border-color:#815033}
+.patch-row:has(.load[aria-pressed=true]) .load {color:#ffa677}
+.load {flex:1; justify-content:flex-start; padding:0 4px; gap:11px; height:clamp(50px,12cqh,65px); text-align:left; font-size:13px; color:#e5e5e8; font-weight:550; line-height:1.55}
+.load span,.load small {white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+.load small {display:block; font-weight:400; color:var(--dim); font-size:11px}
+.load canvas {width:clamp(32px,8.2cqh,44px); aspect-ratio:1; border-radius:4px; flex:none}
+.favorite {color:#7a7e88; padding:0 7px; flex:none}
+.favorite svg {width:15px; height:15px}
+:is(#stars,.favorite)[aria-pressed=true] svg {color:#ffc66f; fill:currentColor}
+#none {color:var(--dim); padding:16px 8px}
+#phase,#wave {display:grid; grid-template-rows:minmax(120px,1fr) auto; padding:12px 12px 0}
+.screen,#orbit,.response {background-color:#101115; background-image:linear-gradient(#b9b9cf0a 1px,transparent 1px),linear-gradient(90deg,#b9b9cf0a 1px,transparent 1px); background-size:24px 24px; border:1px solid #38393e; box-shadow:inset 0 1px 7px #0007; border-radius:6px; min-width:0; overflow:hidden}
+.screen {position:relative; background-image:radial-gradient(ellipse at 52% 70%,#ff74441c,transparent 65%),radial-gradient(circle at 1px 1px,#d1dae01b 1px,transparent 1px); background-size:auto,15px 15px}
+#terrain,#orbit {width:100%; height:100%; display:block; min-height:0}
+.patch-info {position:absolute; left:4%; top:6%; display:flex; align-items:center; right:4%; line-height:1.15; gap:5px}
+.patch-info>div {margin-right:auto}
+#type {color:#b1b3bc; font-size:12px}
+#patch {font-size:clamp(20px,4.3cqw,32px); font-weight:560; letter-spacing:-.8px; margin-top:5px}
+.patch-info button,#shapes,#patterns {border-radius:5px; background:#27282f; color:#d8dadf; border:1px solid #3a3c42; padding:0 5px}
+.patch-info button:hover {background:#3e4046}
+#readout {position:absolute; bottom:10px; left:5%; right:5%; display:flex; justify-content:space-between; font:10px var(--digit); color:#888b99}
+#readout:before {position:absolute; content:''; bottom:14px; width:100%; height:4px; background:repeating-linear-gradient(90deg,#7b7e86 0 1px,transparent 1px calc(100% / 64))}
+.wave-tools,#phase label {min-height:52px; height:clamp(52px,12.5cqh,68px); justify-content:space-between; gap:12px; padding:0 5px}
+#shapes,#patterns {background:#111215; padding:3px; border:0; box-shadow:0 1px #3b3c41,inset 0 1px 4px #000a; gap:2px}
+#shapes button,#patterns button {border-radius:4px; height:26px; width:clamp(28px,7.2cqw,46px)}
+#shapes svg {height:21px; width:21px}
+#shapes [aria-pressed=true],#patterns [aria-pressed=true] {background:#473129; color:#ff9865; box-shadow:inset 0 0 0 1px #8c4a2b}
+#phase label,.wave-tools label {gap:11px; min-width:0; white-space:nowrap; color:#c1c3cc}
+.wave-tools label {width:min(44%,265px)}
+.wave-tools output,#phase output,.level output {color:var(--ink); font:14px var(--digit); min-width:33px}
+#tone {display:grid; grid-template-rows:clamp(65px,21cqh,128px) minmax(200px,1fr); padding:14px 16px 9px; gap:12px; background:linear-gradient(140deg,#23252a,#1c1e22 65%)}
+.response {display:flex; position:relative; align-items:flex-end; justify-content:space-between; padding:6px 9px; background-size:calc(100% / 12) 25%}
+.response svg {position:absolute; inset:0; width:100%; height:86%; overflow:hidden}
+.response small {font:10px var(--digit); color:#a4a6b2}
+#dials {display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; min-height:0; gap:6px}
+#dials label {display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:500; color:#e7e7ea; gap:2px; font-size:12px}
+#dials output {font:12px var(--digit); color:var(--color)}
+.dial {width:clamp(54px,min(30cqw,calc(29cqh - 42px)),102px); aspect-ratio:1; display:block; position:relative; margin-bottom:-4px; background:conic-gradient(from 225deg,var(--color) var(--angle),#484b51 var(--angle) 270deg,transparent 270deg); border-radius:50%}
+.dial::before,.dial::after {content:''; position:absolute; border-radius:50%}
+.dial::before {inset:3px; background:repeating-conic-gradient(from 225deg,#64656b 0deg 1.4deg,transparent 1.4deg 18deg),#202226; box-shadow:inset 0 0 0 2px #202226}
+.dial::after {inset:10%; background:linear-gradient(145deg,#53565d,#292b30 57%,#1d1f22); border:2px solid #101114; box-shadow:0 3px 5px #000a,inset 0 2px 2px #ffffff25,inset 0 -2px 3px #0006}
+#dials input {position:absolute; inset:1%; width:98%; height:98%; z-index:1; border-radius:50%; cursor:ns-resize; background:transparent; touch-action:none}
+#dials input::-webkit-slider-thumb {opacity:0}
+#dials input::-moz-range-thumb {opacity:0}
+#dials .dial:has(input:focus-visible) {outline:2px solid white; outline-offset:2px}
+#dials input:focus-visible {outline:0}
+.dial input::before {content:''; position:absolute; inset:0; transform:rotate(calc(var(--angle) - 135deg)); background:linear-gradient(var(--color),var(--color)) center 21% / 3px 17% no-repeat; pointer-events:none}
+#seq {display:grid; grid-template-rows:auto minmax(120px,1fr); padding:12px 17px 17px; gap:clamp(5px,3cqh,12px)}
+.seq-tools {gap:10px; color:#d0d0d6; font-size:12px}
+#patterns button {width:30px; height:23px; font:13px var(--digit)}
+#dice {margin-left:auto}
+#dice,#clear {background:#2a2c32; border:1px solid #3d3f46; font-size:12px; color:#d0d2db; height:28px}
+#dice svg {stroke-width:2.7}
+.matrix {overflow:auto; scrollbar-width:thin}
+#steps {--label:clamp(65px,10cqw,115px); --gap:clamp(4px,.66cqw,9px); display:grid; grid-template-columns:var(--label) repeat(16,1fr); grid-template-rows:15px repeat(4,1fr); gap:var(--gap); min-width:460px; height:100%; position:relative; align-items:stretch}
+#steps>span {color:#90939e; font:11px var(--digit); text-align:center}
+#steps>span:nth-child(4n+2) {color:#e5e5ea}
+#steps.playing::after {content:''; position:absolute; top:0; height:100%; background:#fffcdb33; border-top:2px solid white; pointer-events:none; --cell:calc((100% - var(--label)) / 16); width:calc(var(--cell) - var(--gap)); left:calc(var(--label) + var(--gap) + var(--step) * var(--cell))}
+.track {text-align:left; justify-content:start; padding:0 2px; color:#e4e5e8; font-size:13px; font-weight:500; height:auto}
+.track::before {content:''; background:var(--color); width:4px; height:55%; border-radius:3px; margin-right:3px}
+.track[aria-pressed=true] {opacity:.5; text-decoration:line-through}
+#steps .pad {height:auto; border-radius:4px; background:linear-gradient(#383b42,#2d2f35); box-shadow:inset 0 1px #ffffff14,inset 0 -2px #0003,0 1px 2px #0006; padding:0}
+#steps .pad:is(:nth-child(17n+6),:nth-child(17n+10),:nth-child(17n+14)) {margin-left:clamp(3px,.5cqw,7px)}
+#steps .pad[aria-pressed=true] {background:linear-gradient(#ffffff0a,#0001),var(--color); box-shadow:inset 0 1px #ffffff63,inset 0 -3px #0002,0 1px 3px #0007}
+#steps .pad:hover {outline:1px solid #fff9; outline-offset:-1px}
+#steps .pad:focus-visible {outline-color:#fff}
+#steps .muted {opacity:.45}
+#master {display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; padding:12px clamp(10px,6cqw,24px)}
+#meters {display:grid; gap:9px; font:11px var(--digit); color:#989ba6}
+#meters>div {display:flex; gap:8px; align-items:center; justify-content:space-between}
+.scale {padding-left:15px}
+#meters i {height:clamp(10px,6cqh,24px); flex:1; background:linear-gradient(90deg,transparent var(--level),#31333a var(--level)),linear-gradient(90deg,#69ddbc 45%,#bfdc83 68%,#ffd065 78%,#fd7949 92%); mask:repeating-linear-gradient(90deg,black 0 calc(100% / 34 - 2px),transparent calc(100% / 34 - 2px) calc(100% / 34))}
+.level>div {gap:8px; font-size:13px; margin-bottom:9px}
+#mute {color:#e1e2e7; background:#33353c; padding:0; width:29px; height:27px}
+#mute[aria-pressed=true] {color:var(--orange); background:#473129}
+.level output {margin-left:auto; font-size:15px}
+#volume {height:32px; background:linear-gradient(#0a0b0e,#0b0c0f) center / 100% 7px no-repeat,repeating-linear-gradient(90deg,#6b6d78 0 1px,transparent 1px 5%) 0 100%/100% 5px no-repeat}
+#volume::-webkit-slider-thumb {width:22px; height:25px; border-radius:3px; background:linear-gradient(90deg,transparent 44%,#191a1e 45% 54%,transparent 55%),linear-gradient(#dadce2,#94969c); box-shadow:inset 0 1px #fff,inset 0 -2px #6b6c70,0 1px 5px #000}
+@container (width < 455px) {
+  #seq {padding:10px}
+  .seq-tools {gap:5px}
+  .seq-tools>span,.seq-tools button span {display:none}
+  #steps {--label:48px; --gap:3px; min-width:280px}
+  #steps>span {font-size:9px}
+  .track {font-size:11px; gap:3px}
+  .track::before {width:3px; margin:0}
+  .wave-tools {padding:0; gap:9px}
+  .wave-tools label {gap:4px; font-size:11px}
+  .wave-tools output {font-size:11px; min-width:24px}
+  #shapes button {width:25px; height:24px}
+  #shapes svg {width:17px}
+}
+@container (width < 255px) {
+  #tone,#seq {padding:9px}
+  .load {gap:7px; font-size:12px}
+  .load small {font-size:10px}
+  .favorite {padding:0 3px}
+  .bank {padding:8px 6px}
+  #patches {padding:0 3px}
+  .patch-info {gap:2px}
+  #patch {font-size:16px}
+  .patch-info button {width:20px; height:22px}
+  .wave-tools,.seq-tools {flex-wrap:wrap; height:auto; padding-block:6px; gap:3px}
+  .wave-tools label {width:100%}
+  #patterns button {width:22px}
+  #dice,#clear {padding:0 3px}
+  #wave,#phase {padding:6px 6px 0}
+  #meters .scale {font-size:9px}
+}
+@container (height < 352px) {
+  #tone {grid-template-rows:minmax(165px,1fr); padding:7px}
+  .response {display:none}
+  #dials {gap:4px}
+  .dial {width:clamp(45px,calc(46cqh - 65px),86px)}
+  #wave {grid-template-rows:minmax(92px,1fr) auto; padding:7px 7px 0}
+  #readout {display:none}
+  #patch {font-size:19px}
+  .patch-info {top:7px; left:10px; right:10px}
+  #type {display:none}
+}
+@container (width > 480px) and (height < 352px) {
+  #dials {grid-template-columns:repeat(4,1fr); grid-template-rows:1fr}
+  #tone {grid-template-rows:minmax(82px,1fr)}
+}
+@container (height < 215px) {
+  #seq {padding:5px 9px; grid-template-rows:auto minmax(75px,1fr)}
+  #steps {gap:3px}
+  #master {padding:6px 12px}
+  #meters {gap:4px}
+  .level>div {margin-bottom:2px}
+}

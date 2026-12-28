@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#100f15">
+  <title>Instrument lab · Loop Harness</title>
+  <link rel="icon" href="../assets/loop.svg">
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="bench.css">
+  <script defer src="../components/spatial.js"></script>
+  <script defer src="../references/field-notes.js"></script>
+  <script defer src="plates.js"></script>
+  <script defer src="bench.js"></script>
+</head>
+<body>
+  <a class="skip" href="#stage">Skip to live study</a>
+  <header>
+    <button id="toggle" aria-controls="rack" aria-label="Study browser" title="Study browser" data-icon="rail"></button>
+    <h1><img src="../assets/loop.svg" alt="" width="24" height="24"> <span>Loop Harness</span> <b>Instrument lab</b></h1>
+    <div class="tools">
+      <button id="references" data-icon="book" title="Search design references" aria-label="References"><span>References</span></button>
+      <button id="compare" data-icon="pair" title="Open an independent copy alongside this study" aria-label="Compare" aria-pressed="false"><span>Compare</span></button>
+    </div>
+  </header>
+  <div id="workspace">
+    <aside id="rack" aria-label="Study browser">
+      <div class="caption"><strong>Studies</strong><button id="review" title="Open your shortlist" aria-label="Shortlist" data-icon="flag"><span>0</span></button></div>
+      <nav aria-label="Live experiments"></nav>
+      <footer><a href="../index.html" data-icon="desk">Original desk</a><a href="../landing/index.html" data-icon="out">First landing page</a></footer>
+    </aside>
+    <button id="curtain" hidden aria-label="Dismiss study browser" tabindex="-1"></button>
+    <main id="stage" tabindex="-1" aria-label="Live study"></main>
+  </div>
+  <template id="pane">
+    <section class="bench">
+      <div class="strip">
+        <select></select>
+        <button class="pick" data-icon="flag" aria-pressed="false"></button>
+        <button class="reset" data-icon="reset"></button>
+        <a class="launch" data-icon="out" target="_blank" rel="noopener"></a>
+      </div>
+      <iframe></iframe>
+      <div class="hint"><span data-icon="idea"></span><span class="instruction"></span></div>
+    </section>
+  </template>
+  <dialog id="book" aria-labelledby="book-title">
+    <div class="head"><h2 id="book-title">Reference library</h2><button data-icon="close" aria-label="Close library"></button></div>
+    <div class="filters">
+      <input type="search" name="reference" aria-label="Filter references" autocomplete="off" placeholder="Find a source, action or state…">
+      <select aria-label="References for study"><option value="">All studies</option></select>
+    </div>
+    <div class="results"></div>
+    <div class="foot"><span id="count" role="status"></span><button id="copy" aria-live="polite">Copy brief</button></div>
+  </dialog>
+  <dialog id="picks" aria-labelledby="picks-title">
+    <div class="head"><h2 id="picks-title">Your shortlist</h2><button data-icon="close" aria-label="Close shortlist"></button></div>
+    <div class="results"></div>
+    <div class="foot">This visit only. Nothing changes in the desk.<button id="save">Save notes</button></div>
+  </dialog>
+</body>
+</html>

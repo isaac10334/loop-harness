@@ -1,0 +1,14 @@
+{
+  "name": "loop-lab-liquid",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node check.mjs"
+  },
+  "devDependencies": {
+    "@vgpu/wgsl": "0.7.1",
+    "@vgpu/wgsl-std": "0.7.1",
+    "esbuild": "0.28.2",
+    "vgpu": "0.7.1"
+  }
+}

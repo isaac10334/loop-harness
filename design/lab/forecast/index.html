@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Loop Harness — Nightline</title>
+  <link rel="icon" href="../../assets/loop.svg">
+  <link rel="stylesheet" href="forecast.css">
+  <script src="nightline.js" defer></script>
+  <script src="forecast.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="rain" viewBox="0 0 24 24"><path d="M5 14a4 4 0 0 1 1-7.9A6 6 0 0 1 17.3 8a3.5 3.5 0 0 1 1.2 6.8M9 13l-2 5m7-5-3 8m7-4-1 3"/></symbol>
+    <symbol id="snow" viewBox="0 0 24 24"><path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M3 11l4.5-1.5L7 5m10 14-.5-4.5L21 13M3 17 21 7M7 19l.5-4.5L3 13m18-2-4.5-1.5L17 5"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m7 5 11 7-11 7Z"/></symbol>
+    <symbol id="scene" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m3 17 5-4 3 2 6-6 4 4"/></symbol>
+    <symbol id="restart-icon" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 .8 6"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="m3 10 18-7-7 18-3-9ZM11 12 21 3"/></symbol>
+    <symbol id="route" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M5 15v-4h14v4m-7-7v3"/></symbol>
+    <symbol id="panels" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M11 4v16m0-8h9"/></symbol>
+    <symbol id="library" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z"/><circle cx="17.5" cy="17.5" r="3.5"/></symbol>
+    <symbol id="back-icon" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="mira" viewBox="0 0 32 32">
+      <path fill="#ffbe83" d="M0 0h32v32H0z"/><path fill="#642b32" d="M8 7h3V4h11v2h3v5h2v14H6V11h2z"/>
+      <path fill="#e1693b" d="M8 12V8h3V6h10v2h3v4h-3V9h-4v3h-4v3H8z"/><path fill="#ffdda9" d="M11 14h6v-3h3v3h3v6h-2v2h-3v4h-5v-4h-2v-4H9v-3h2z"/>
+      <path fill="#322035" d="M14 15h2v3h-2zm6 0h2v3h-2zM5 32v-4h4v-3h4v2h6v-2h4v3h4v4z"/>
+    </symbol>
+    <symbol id="ren" viewBox="0 0 32 32">
+      <path fill="#a8dbdc" d="M0 0h32v32H0z"/><path fill="#202743" d="M6 9h2V6h3V4h10v2h3v3h2v6h-3v7H8v-6H6z"/>
+      <path fill="#405580" d="M9 10V7h3V6h7v2h-4v2h-3v2H9z"/><path fill="#d6906a" d="M9 13h5v-2h2v2h5v3h3v3h-3v3h-3v5h-5v-5h-3v-2H9z"/>
+      <path fill="#1a2541" d="M10 15h2v3h-2zm6 0h2v3h-2zM4 32v-4h4v-3h4v2h7v-2h4v3h4v4z"/><path fill="#559ca1" d="M10 25h3v2h6v-2h3v4H10z"/>
+    </symbol>
+  </svg>
+
+  <main>
+    <canvas id="landscape" role="img" aria-label="A dark blue commuter train with glowing windows crossing a city at dusk."></canvas>
+    <canvas id="weather" aria-hidden="true"></canvas>
+    <header>
+      <a class="lab" href="../index.html" target="_top" aria-label="Back to Lab"><img src="../../assets/loop.svg" width="34" alt="">Lab</a>
+      <div class="climate" role="group" aria-label="Preview weather">
+        <button data-weather="clear" aria-label="Clear" aria-pressed="false" title="Clear"><svg><use href="#sun"/></svg><span>Clear</span></button>
+        <button data-weather="rain" aria-label="Rain" aria-pressed="true" title="Rain"><svg><use href="#rain"/></svg><span>Rain</span></button>
+        <button data-weather="snow" aria-label="Snow" aria-pressed="false" title="Snow"><svg><use href="#snow"/></svg><span>Snow</span></button>
+        <button id="motion" aria-label="Pause weather" title="Pause weather"><svg><use href="#pause"/></svg></button>
+      </div>
+      <a class="open" href="../../index.html" target="_top">Open desk<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </header>
+    <div class="masthead">
+      <h1>Loop Harness</h1>
+      <p>Direct your agents. <span>Compare their work in place.</span></p>
+    </div>
+    <div id="stage" aria-hidden="true"></div>
+    <section class="desk" aria-label="Nightline simulated agent desk">
+      <div class="bar">
+        <svg aria-hidden="true"><use href="#scene"/></svg>
+        <strong>Nightline</strong><span class="crumb">/</span><span id="step">Brief</span>
+        <span class="simulation">Simulated desk</span>
+        <button id="reset" aria-label="Restart demo" title="Restart demo" disabled><svg><use href="#restart-icon"/></svg></button>
+      </div>
+      <div class="work" id="brief">
+        <h2>The train blends into the city. Make it stand out.</h2>
+        <div class="actions">
+          <div class="agent"><svg class="avatar" aria-hidden="true"><use href="#mira"/></svg><span>Mira <small>Color</small></span></div>
+          <div class="agent"><svg class="avatar" aria-hidden="true"><use href="#ren"/></svg><span>Ren <small>Lighting</small></span></div>
+          <button class="primary" id="send-brief">Brief both agents<svg><use href="#send"/></svg></button>
+        </div>
+      </div>
+      <div class="work" id="compare" hidden>
+        <div class="previews" role="group" aria-label="Preview a version">
+          <button data-view="original" aria-pressed="false">Original</button>
+          <button data-view="mira" aria-pressed="true"><svg class="avatar"><use href="#mira"/></svg>Mira</button>
+          <button data-view="ren" aria-pressed="false"><svg class="avatar"><use href="#ren"/></svg>Ren</button>
+        </div>
+        <div class="actions">
+          <p id="change" role="status"></p>
+          <button class="quiet" id="neither">Neither</button>
+          <button class="primary" id="prefer"></button>
+        </div>
+      </div>
+      <div class="work" id="receipt" hidden>
+        <h2 id="decision"></h2>
+        <div class="actions">
+          <p>Feedback only. The original is still active.</p>
+          <button class="quiet" id="revisit">Compare again</button>
+        </div>
+      </div>
+    </section>
+    <nav class="instruments" aria-label="More interactive Harness demos">
+      <button data-demo="relay" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#route"/></svg>Route tasks</button>
+      <button data-demo="dock" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#panels"/></svg>Dock panels</button>
+      <button data-demo="library" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#library"/></svg>Browse assets</button>
+    </nav>
+  </main>
+  <dialog id="instrument" aria-labelledby="instrument-title">
+    <form method="dialog">
+      <button id="back" autofocus><svg aria-hidden="true"><use href="#back-icon"/></svg>Back to Nightline</button>
+      <strong id="instrument-title"></strong>
+    </form>
+  </dialog>
+</body>
+</html>
