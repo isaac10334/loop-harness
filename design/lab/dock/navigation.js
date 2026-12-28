@@ -15,7 +15,8 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     const track = box(r.left-b.left,r.top-b.top+viewport.scrollTop,r.width,r.height);
     const stops = [...list.children].map(tab => track.x+tab.offsetLeft-list.scrollLeft);
     stops.push(stops.at(-1)+list.lastElementChild.offsetWidth);
-    return [n,{track,stops}];
+    const bar=list.parentElement.getBoundingClientRect();
+    return [n,{track,stops,bar:box(bar.left-b.left,bar.top-b.top+viewport.scrollTop,bar.width,bar.height)}];
   }));
   const cursor = document.createElement('i'); cursor.id='tab-slot';
   const string = document.createElement('div'); string.id='string';
@@ -125,10 +126,14 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     const top=sy<0 && e.clientY>=0 && e.clientX>=0 && e.clientX<=innerWidth;
     const bottom=sy>=b.height && e.clientY<innerHeight && e.clientX>=0 && e.clientX<innerWidth;
     d.modeKey=mode; d.movingKey=mode==='group'?undefined:d.key;
-    const hit=over && available.find(n=>inBox(n===d.n && n.rect?strips.get(n).track:grid.panes[n.id],x,y,n.rect?0:gap/2) && (n!==d.n || (d.movingKey && n.tabs.length>1)));
+    const hit=over && available.find(n=>inBox(n===d.n && n.rect?strips.get(n).bar:grid.panes[n.id],x,y,n.rect?0:gap/2) && (n!==d.n || (d.movingKey && n.tabs.length>1)));
     const header=strips.get(hit);
+    const inserting=header && !d.locked && ['auto','group','stack'].includes(mode) && inBox(header.bar,x,y,2);
+    // A torn tab must cross its own seat before auto-splitting it. Keep
+    // the target for explicit pin/arrow intent even in the departure band.
+    if (d.tab && !inBox(d.r,x,y,6)) d.departed=true;
     let zone='', target=null;
-    const splice=trace(x,y,over && !d.locked && !hit?.rect && ['auto','group','split'].includes(mode));
+    const splice=trace(x,y,over && !inserting && !d.locked && !hit?.rect && ['auto','group','split'].includes(mode));
     d.drop=null;
     if (splice) {
       zone='splice'; d.drop=splice; d.percent=Math.round(splice.share*100);
@@ -136,11 +141,12 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
       zone=returning?'restore':'fold'; d.drop=proposal(zone);
     } else if (bottom || (over && mode==='float')) {
       zone='float'; d.drop=proposal('float');
-    } else if (over && !d.locked && ['auto','group'].includes(mode) && header && inBox(header.track,x,y) && y>=header.track.y+5) {
+    } else if (inserting) {
       zone='insert';target=hit;insert(header,hit,x);
     } else if (over) {
       target=chooseTarget(hit,x,y);
-      if (target) zone=aim(target,x,y,scroll,mode);
+      const leaving=target===d.n && !d.departed && !d.locked && mode==='auto';
+      if (target && !leaving) zone=aim(target,x,y,scroll,mode);
     }
     if (zone!=='insert') cursor.remove();
     strip.classList.toggle('armed',top && !!d.drop);

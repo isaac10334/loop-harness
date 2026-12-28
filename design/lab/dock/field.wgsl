@@ -28,6 +28,34 @@ fn bow(v:vec2f,seed:f32,amp:f32)->vec2f {
   return mix(edges.xz,edges.yw,sides)*max(vec2f(0.),1.-v.yx*v.yx)*along;
 }
 
+// Smooth only the outer band of the seated material, before adding any
+// moving glass. Never fill the desk's bounding box across a vacant seat.
+fn perimeter(p:vec2f,d:f32,settings:vec4f)->f32 {
+  let bounds=field.prims[126];
+  let edge=rounded(p-bounds.xy,bounds.zw,settings.y);
+  // A tiled bank has one continuous normal all the way around. Limit the
+  // organic displacement, not the depth: a fixed-depth crossfade creates
+  // a second, reversed normal and a mirror-bright shelf at every join.
+  if (field.prims[125].x>0.) {
+    let diff=d-edge;
+    let relief=diff*inverseSqrt(1.+diff*diff/100.);
+    let shell=edge+(1.-settings.x)*relief;
+    // A shallow compression well stays below the top face of the jelly.
+    if (field.prims[1].z==4.) {return max(shell,min(d,-20.-settings.w*8.));}
+    return shell;
+  }
+  // During tear-off clip only protrusions. No new surface over empty seats.
+  let excess=max(0.,edge-d);
+  return d+excess*settings.x;
+}
+
+// Store two colour differences rather than interpolating hue through
+// unrelated colours (e.g. purple and orange must not make a green seam).
+fn dye(hue:f32)->vec2f {
+  let rgb=clamp(abs(fract(hue+vec3f(0.,.667,.333))*6.-3.)-1.,vec3f(.04),vec3f(1.));
+  return rgb.rg-rgb.b;
+}
+
 @fragment fn fs_main(@location(0) uv:vec2f)->@location(0) vec4f {
   let p=uv*field.viewport;
   let mode=field.prims[1].z;
@@ -35,7 +63,13 @@ fn bow(v:vec2f,seed:f32,amp:f32)->vec2f {
   var nearest=4096.;
   var previousK=1.;
   var tint=vec2f(0.);
-  for (var i=0u;i<min(field.count,32u);i++) {
+  let settings=field.prims[127]; // rim mix, radius, seated count, softness
+  let count=min(field.count,31u);
+  for (var i=0u;i<=count;i++) {
+    if ((settings.x>0. || field.prims[125].x>0.) && i==u32(settings.z)) {
+      d=perimeter(p,d,settings);
+    }
+    if (i==count) {break;}
     let a=field.prims[i*4u];
     let b=field.prims[i*4u+1u];
     let c=field.prims[i*4u+2u];
@@ -78,19 +112,12 @@ fn bow(v:vec2f,seed:f32,amp:f32)->vec2f {
     let h=clamp(.5+.5*(dist-d)/k,0.,1.);
     d=mix(dist,d,h)-k*h*(1.-h);
     previousK=mix(b.y,previousK,h);
-    // Do not interpolate flavor hues through a rainbow. Press two separate
-    // cut faces together inside their shared, softly rounded silhouette.
-    tint=mix(colour,tint,select(h,smoothstep(.44,.56,h),mode==4.));
+    if (mode==4.) {
+      let spread=.06+.14*settings.w;
+      tint=mix(dye(b.w),tint,smoothstep(.5-spread,.5+spread,h));
+    } else {tint=mix(colour,tint,h);}
   }
-  let outer=field.prims[3].z-1.;
-  if (outer>0.) {
-    // Pool keeps the negative space of the *union*, not the bounding box.
-    // Intersect, never add: clip the excess where two collinear banks meet.
-    // Deep inside, even a T junction is below the reach of the optical rim.
-    let bounds=field.prims[2];
-    let edge=rounded(p-bounds.xy,bounds.zw,field.prims[1].x)-select(0.,6.,mode==0.);
-    let h=clamp(.5+.5*(edge-d)/12.,0.,1.);
-    d=mix(d,mix(d,edge,h)+12.*h*(1.-h),outer);
-  }
+  // Pool has a single dye, so the hue channel carries contact softness.
+  if (mode==1.) {tint.x=settings.w;}
   return vec4f(clamp(d,-256.,256.),clamp(nearest,-256.,256.),tint);
 }

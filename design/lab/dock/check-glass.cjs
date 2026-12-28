@@ -54,7 +54,11 @@ function installFixture() {
       let span=0, sum=0, worst=-Infinity;
       for (let v=0;v<probe.height;v++) if (distance(mid,v)<0) {span++;sum+=v;}
       for (let u=0;u<gap;u++) worst=Math.max(worst,distance(u,probe.height/2));
-      return {work,span,center:sum/Math.max(span,1),worst,visible,peak};
+      // A backwards slope here produced a second rim and a mirror spike
+      // where the panel join met the outer shell about 40px from the edge.
+      let reversal=0;
+      for (let v=81;v<=145;v++) reversal=Math.max(reversal,distance(mid,v)-distance(mid,v-1));
+      return {work,span,center:sum/Math.max(span,1),worst,visible,peak,rim:distance(mid,80),reversal};
     } finally { buffer.destroy(); }
   };
 }
@@ -200,6 +204,25 @@ function installFixture() {
     await choose('jello');
     const slices=await rest(18);
     assert.ok(slices.worst<0 && slices.worst>pool.worst,'Jello keeps shallow, pressed seams');
+    const slider=async (id,key)=>{
+      await p.click('#finish');await p.locator('#'+id).press(key);await p.keyboard.press('Escape');
+    };
+    await choose('metal');const metal=await rest(18);
+    await choose('jello');
+    for (const sample of [pool,slices,metal]) {
+      assert.ok(Math.abs(sample.rim+.5)<.15,'aligned rim across the gap');
+      assert.ok(sample.reversal<.1,'a join must not turn back into a second rim');
+    }
+    await slider('smooth','Home');
+    assert.ok((await rest(18)).rim<slices.rim-1,'free rim leaves a raised junction');
+    await slider('soften','End');assert.ok((await rest(18)).worst<slices.worst);
+    await slider('stretch','Home');const firm=await pose(51,{pressure:1});
+    await slider('stretch','End');const elastic=await pose(51,{pressure:1});
+    assert.ok(elastic.worst<firm.worst-12,'drag stretch changes contact independently');
+    await choose('liquid');
+    assert.equal(await p.inputValue('#smooth'),'100');
+    assert.ok(Math.abs((await rest(18)).rim+.5)<.15);
+    await choose('jello');assert.equal(await p.inputValue('#smooth'),'0');
     await choose('liquid');
     assert.equal(await p.inputValue('#depth'),'250','switching material preserves each depth');
     await rest(225);await idle();
@@ -234,6 +257,12 @@ function installFixture() {
       assert.ok(!seen.has(strip),name+' must change the optical output');seen.add(strip);
       assert.equal(await p.getAttribute('html','data-renderer'),'gpu');
     }
+    await choose('pool');
+    await p.hover('#tab-wave');await settle();
+    const splash=await submits();await settle();
+    assert.ok(await submits()>splash,'a ripple should propagate without further input');
+    await p.waitForTimeout(900);await idle();
+    await slider('ripples','Home');await p.hover('#tab-tone');await idle();
     await choose('liquid');
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.click('#finish');

@@ -69,6 +69,13 @@
           <button data-level="100" aria-pressed="true">Wild</button>
           <button data-level="250" aria-pressed="false">Max</button>
         </div>
+        <div id="contour" hidden>
+          <label for="smooth">Smooth rim<input id="smooth" type="range" min="0" max="100"><output for="smooth"></output></label>
+          <label for="radius">Rim radius<input id="radius" type="range" min="6" max="56"><output for="radius"></output></label>
+          <label for="soften">Join softness<input id="soften" type="range" min="0" max="100"><output for="soften"></output></label>
+          <label for="stretch">Drag stretch<input id="stretch" type="range" min="0" max="100"><output for="stretch"></output></label>
+          <label for="ripples">Ripples<input id="ripples" type="range" min="0" max="100"><output for="ripples"></output></label>
+        </div>
       </div>
       <button id="undo" title="Undo layout (Ctrl Z)" aria-label="Undo layout" disabled><i data-icon="undo"></i><span>Undo</span></button>
       <button id="redo" title="Redo layout (Ctrl Shift Z)" aria-label="Redo layout" disabled><i data-icon="undo"></i></button>
