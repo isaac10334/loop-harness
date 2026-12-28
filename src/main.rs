@@ -3,6 +3,8 @@ mod backend;
 mod chat;
 use backend::{Backend, Work};
 
+mod observer;
+
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Query, Request, State},
@@ -266,6 +268,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }),
         )
         .route("/chat", get(read).post(change))
+        .merge(observer::routes(access.clone()))
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::from_fn_with_state(access, protect))
         .with_state(desk);
