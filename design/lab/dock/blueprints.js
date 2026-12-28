@@ -1,6 +1,6 @@
 // An instrument carries its own blueprint, independent of its current leaf,
 // the other tabs sharing that leaf, and the layout undo stack.
-window.dockBlueprints = function (bench,names,canFlip) {
+window.dockBlueprints = function (bench,names,workspace,canFlip) {
   const defaults={
     presets:[280,460,'A tall list keeps more patches within reach.'],
     wave:[620,420,'Leave room for the waveform and scan control.'],
@@ -9,13 +9,40 @@ window.dockBlueprints = function (bench,names,canFlip) {
     seq:[800,280,'Wide fits 16 steps. In a tall slot, time runs down.'],
     master:[320,240,'A short panel keeps the meters near the fader.'],
   };
-  const fresh=k=>({w:defaults[k][0],h:defaults[k][1],guided:true});
+  for (const key in names) defaults[key] ??= [760,520,studies[key][1]];
+  const fresh=k=>({w:defaults[k][0],h:defaults[k][1],guided:true,limit:k==='seq'?'h':'',locked:k==='master'});
   const settings=Object.fromEntries(Object.keys(names).map(k=>[k,fresh(k)]));
   const toggle=$('inspect');
   let open=false;
 
-  // A suggestion for a new cut, never a constraint on an existing tree.
-  // Keep a viable second bank even if the instrument would like the lot.
+  const max=(key,axis)=>settings[key].limit.includes(axis) ? settings[key][axis] : Infinity;
+  function bounds(seam) {
+    const axis=seam.x?'w':'h';
+    let low=seam.lo, high=seam.hi, lowerKey, upperKey;
+    function visit(n,second) {
+      if (n.tabs) {
+        const limit=max(n.active,axis);
+        if (second && seam.span-limit>low) {low=seam.span-limit;lowerKey=n.active;}
+        if (!second && limit<high) {high=limit;upperKey=n.active;}
+      } else if ((n.axis==='x')!==seam.x) {
+        visit(n.a,second);visit(n.b,second);
+      }
+    }
+    const parent=seam.pair?.parent;
+    for (const bank of parent?.linked ? [parent.a,parent.b] : [seam.n]) {
+      visit(bank.a,false);visit(bank.b,true);
+    }
+    // A full rack has no empty space. Share unavoidable excess between conflicting limits.
+    if (low>high) low=high=clamp(Math.round((low+high)/2),seam.lo,seam.hi);
+    return {low,high,lowerKey,upperKey};
+  }
+  function resist(value,low,high,live,key) {
+    const edge=clamp(value,low,high);
+    if (value===edge || !live || reduced.matches) return edge;
+    if (open) return value;
+    const material=workspace.local.get(key) || document.documentElement.dataset.finish;
+    return edge+(window.elasticity?.(material,value-edge) || 0);
+  }
   function share(key,axis,dest,gap) {
     const p=settings[key];
     if (!p.guided) return .5;
@@ -90,9 +117,19 @@ window.dockBlueprints = function (bench,names,canFlip) {
           <rect rx="4"/><rect rx="4"/></svg><div class="actual"></div></div>
         <div class="prefs"><p></p>${slider('w','Width',1100)}${slider('h','Height',800)}
           <label class="guide-size"><input type="checkbox" role="switch">Guide splits &amp; resizing</label>
+          <label>Limit<select class="limit"><option value="">No limit</option><option value="w">Width</option><option value="h">Height</option><option value="wh">Both axes</option></select></label>
+          <label>Finish<select class="skin"><option value="">Inherit</option>${[...$('surfaces').children].map(b=>`<option value="${b.dataset.material}">${b.querySelector('i').nextSibling.textContent}</option>`).join('')}</select></label>
+          <label class="guide-size"><input type="checkbox" class="lock">Lock against closing</label>
         </div>
       </div>`;
-    const select=back.querySelector('select');
+    const select=back.querySelector('.blue-title select');
+    const limit=back.querySelector('.limit'), lock=back.querySelector('.lock'), skin=back.querySelector('.skin');
+    limit.onchange=()=>settings[key].limit=limit.value;
+    lock.onchange=()=>settings[key].locked=lock.checked;
+    skin.onchange=()=>{
+      if (skin.value) workspace.local.set(key,skin.value);else workspace.local.delete(key);
+      if (key===el.dataset.voice) workspace.attach(el,key);
+    };
     const guided=back.querySelector('[role=switch]'), ranges=[...back.querySelectorAll('[data-axis]')];
     const plot=back.querySelector('.draft svg');
     const current=back.querySelector('.actual');
@@ -109,6 +146,7 @@ window.dockBlueprints = function (bench,names,canFlip) {
         r.previousElementSibling.textContent=value+' px';
         r.style.setProperty('--fill',100*(value-r.min)/(r.max-r.min)+'%');
       }
+      limit.value=p.limit;lock.checked=p.locked;skin.value=workspace.local.get(key) || '';
       guided.checked=p.guided;
       back.toggleAttribute('data-free',!p.guided);
     };
@@ -123,7 +161,7 @@ window.dockBlueprints = function (bench,names,canFlip) {
     if (select) { select.value=key;select.onchange=()=>{key=select.value;load();}; }
     for (const r of ranges) r.oninput=()=>{settings[key][r.dataset.axis]=r.valueAsNumber;update();};
     guided.onchange=()=>{settings[key].guided=guided.checked;update();};
-    back.querySelector('.factory').onclick=()=>{settings[key]=fresh(key);load();};
+    back.querySelector('.factory').onclick=()=>{settings[key]=fresh(key);skin.value='';skin.onchange();load();};
     el.append(back);
     return {measure,activate(){key=el.dataset.voice;if (select) select.value=key;load();}};
   }
@@ -153,6 +191,7 @@ window.dockBlueprints = function (bench,names,canFlip) {
     if (animate) bench.getBoundingClientRect();
     document.body.toggleAttribute('data-inspect',open);
     $('shelf').inert=open;
+    $('instruments').disabled=open;
     $('notice').textContent=open?'Sizing blueprints. Escape to return.':'Instruments ready.';
     window.dockPaint();
   }
@@ -164,6 +203,6 @@ window.dockBlueprints = function (bench,names,canFlip) {
       e.preventDefault();flip(false);
     }
   });
-  return {mount,share,floatSize,catchFloat,catchSize,guide,get open(){return open;},
+  return {mount,share,floatSize,catchFloat,catchSize,guide,bounds,max,resist,closable:key=>!settings[key].locked,get open(){return open;},
     refresh(el,r){ if (open) refresh.get(el)?.measure(r); }};
 };

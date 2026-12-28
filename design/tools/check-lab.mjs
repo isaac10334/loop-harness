@@ -27,7 +27,7 @@ const input = selector => p.locator(selector).inputValue();
 const count = selector => p.locator(selector).count();
 const capture = name => process.env.CAPTURE && p.screenshot({path:fileURLToPath(new URL(`${name}.png`, captures))});
 async function open(name) {
-  await p.goto(new URL(name ? `${name}/index.html` : 'index.html', root).href);
+  await p.goto(new URL(name ? `${name}/index.html` : 'index.html#widget', root).href);
   await p.evaluate(() => document.fonts.ready.then(() => true));
   assert.deepEqual(errors, [], name);
 }

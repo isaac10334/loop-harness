@@ -38,7 +38,7 @@
     });
     $('none').hidden=!!count;
   }
-  $('patches').innerHTML=presets.map(([name,type,bpm],i)=>`<div class="patch-row" id="row${i}"><button class="load" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span>${name}<small>${type} · ${bpm} BPM</small></span></button><button class="favorite" aria-pressed="${favorites.has(i)}" aria-label="Favorite ${name}">${icon('star')}</button></div>`).join('')+'<p id="none" hidden>No matches. Try another name or clear the star filter.</p>';
+  $('patch-list').innerHTML=presets.map(([name,type,bpm],i)=>`<div class="patch-row" id="row${i}"><button class="load" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span>${name}<small>${type} · ${bpm} BPM</small></span></button><button class="favorite" aria-pressed="${favorites.has(i)}" aria-label="Favorite ${name}">${icon('star')}</button></div>`).join('')+'<p id="none" hidden>No matches. Try another name or clear the star filter.</p>';
   presets.forEach((_,i)=>{
     const row=$('row'+i); cover(row.querySelector('canvas'),i);
     row.firstElementChild.onclick=()=>load(i);
@@ -54,7 +54,7 @@
   function load(i) {
     $('row'+patch).firstElementChild.ariaPressed='false'; patch=i;
     $('row'+i).firstElementChild.ariaPressed='true';
-    const [name,type,bpm]=presets[i]; $('patch').textContent=name; $('type').textContent=type; $('tempo').value=bpm;
+    const [name,type,bpm]=presets[i]; $('patch-name').textContent=name; $('type').textContent=type; $('tempo').value=bpm;
     $('scan').value=(68+i*17)%90;
     [62,28,47,34].forEach((v,j)=>$('k'+j).value=12+(v-12+i*(13+j*8))%76);
     updateDials(); waveform(i%4);

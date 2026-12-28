@@ -45,38 +45,38 @@ main {margin:12px 12px 0; overflow:auto; position:relative; overscroll-behavior:
 .seam.x {cursor:col-resize}
 .seam.y {cursor:row-resize}
 .seam.y::after {width:30px;height:3px}
-.seam:is(:hover,:focus-visible,:active,[data-resizing])::after {background:var(--orange)}
-.seam::before {content:''; position:absolute; background:var(--orange); opacity:0; pointer-events:none}
-.seam.x::before {width:1px; height:100%}
-.seam.y::before {height:1px; width:100%}
-.seam[data-linked]::before {opacity:.14}
+.seam,.cut-layer {color:var(--dock-accent,var(--mint))}
+#bench .seam:is(:hover,:focus-visible,:active,[data-resizing])::after {background:currentColor; box-shadow:none}
+.seam::before {content:''; position:absolute; background:currentColor; opacity:0; pointer-events:none}
+.seam.x::before {width:1px; height:calc(100% - 24px)}
+.seam.y::before {height:1px; width:calc(100% - 24px)}
+.seam[data-linked]::before {opacity:.4}
 .seam:focus-visible {outline:none}
-.seam:is(:active,:focus-visible,[data-resizing])::before {opacity:.52}
-.seam:focus-visible::after {outline:1px solid var(--orange); outline-offset:2px}
-.seam[data-end]:is(:hover,:focus-visible)::before {opacity:.28}
-.seam i {display:none; position:absolute; background:var(--orange); border-radius:3px}
-.seam[data-end]:is(:hover,:focus-visible,[data-resizing]) i {display:block}
-.seam.y i {width:3px; height:12px; cursor:ew-resize}
-.seam.x i {height:3px; width:12px; cursor:ns-resize}
-.seam.y[data-end=near] i {left:6px}
-.seam.y[data-end=far] i {right:6px}
-.seam.x[data-end=near] i {top:6px}
-.seam.x[data-end=far] i {bottom:6px}
-.seam.y[data-end=both] i {left:6px; box-shadow:calc(100cqw - 15px) 0 currentColor}
-.seam.x[data-end=both] i {top:6px; box-shadow:0 calc(100cqh - 15px) currentColor}
-.seam[data-end=both] {container-type:size}
-.cut-layer {position:absolute; inset:0; z-index:18; pointer-events:none; color:var(--mint)}
-.cut-path {position:absolute; background:repeating-linear-gradient(var(--direction),currentColor 0 6px,transparent 6px 11px); filter:drop-shadow(0 0 2px #081217)}
-.cut-path.y {--direction:to bottom}
-.cut-path.x {--direction:to right}
-.cut-target {position:absolute; z-index:6; display:flex; align-items:center; justify-content:center; gap:8px; background:#0c1823; border:1px solid currentColor; border-radius:9px; box-shadow:0 2px 8px #0007; font-size:12px; font-weight:600; text-align:center; line-height:1.2; padding:0 6px}
-.cut-target::before {content:''; width:10px; height:10px; border-radius:50%; border:2px solid currentColor; box-sizing:border-box}
-.cut-target[data-selected] {background:var(--mint); border-color:#d9fff8; color:#0c1823}
-.cut-target[data-selected]::before {background:currentColor; box-shadow:0 0 0 2px var(--mint),0 0 0 3px currentColor}
-.cut-tiles i {position:absolute; z-index:3; pointer-events:none; border-radius:18px; background:#80f5df12; box-shadow:inset 0 0 0 1px #80f5df9c}
-#cut-guide {position:absolute; z-index:4; background:var(--mint); opacity:.6; pointer-events:none; box-shadow:0 0 6px var(--mint)}
-#cut-guide[data-ready] {opacity:1}
-#cut-hint {position:absolute; z-index:5; pointer-events:none; max-width:224px; transform:translateX(-50%); overflow:hidden; text-overflow:ellipsis; padding:5px 9px; border-radius:8px; background:#0c1823; box-shadow:0 0 0 1px #80f5df66; color:var(--mint); font-size:12px; white-space:nowrap}
+.seam:is(:hover,:active,:focus-visible,[data-resizing])::before {opacity:.62}
+.seam:focus-visible::after {outline:2px solid currentColor; outline-offset:3px}
+.seam i {display:none; position:absolute; width:24px; height:24px; cursor:grab}
+.seam[data-end] i {display:grid; place-items:center}
+.seam.x [data-tip=near] {top:0}
+.seam.x [data-tip=far] {bottom:0}
+.seam.y [data-tip=near] {left:0}
+.seam.y [data-tip=far] {right:0}
+.seam i::before {content:''; width:5px; height:5px; border:1.5px solid currentColor; border-radius:50%; background:#101923; opacity:.65}
+.seam:is(:hover,:focus-visible,[data-resizing],[data-linked]) i::before {opacity:1; border-width:2px}
+.seam i:hover::before,.seam[data-linked] i::before {background:currentColor; box-shadow:0 0 0 3px color-mix(in srgb,currentColor 22%,transparent)}
+.cut-layer {position:absolute; inset:0; z-index:18; pointer-events:none}
+.cut-path {position:absolute; inset:0; width:100%; height:100%; z-index:4; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; filter:drop-shadow(0 1px 2px #06101b)}
+.cut-path path[data-selected] {stroke-width:3}
+.cut-layer:has([data-ready]) .cut-path path:not([data-selected]) {opacity:.48}
+.cut-target {position:absolute; z-index:5; display:grid; place-items:center}
+.cut-target::before {content:''; width:12px; height:12px; border-radius:50%; border:2px solid currentColor; background:#101923; box-shadow:0 0 0 2px #0b1824,0 0 0 7px color-mix(in srgb,currentColor 20%,transparent)}
+.cut-target[data-selected]::before {background:currentColor; border-color:#f6faff; box-shadow:0 0 0 2px #0b1824,0 0 0 4px currentColor,0 0 0 11px color-mix(in srgb,currentColor 24%,transparent)}
+.cut-tiles i {position:absolute; z-index:2; border-radius:18px; background:color-mix(in srgb,currentColor 12%,transparent); box-shadow:inset 0 0 0 1px currentColor}
+#cut-guide {position:absolute; z-index:3; background:currentColor; opacity:.35}
+#cut-guide[data-ready] {opacity:1; box-shadow:0 0 0 1px #0b182488,0 0 6px currentColor}
+#cut-hint {position:absolute; z-index:6; width:max-content; max-width:min(256px,100% - 24px); transform:translate(-50%,-50%); padding:9px 13px; border-radius:8px; background:#101923; box-shadow:0 2px 12px #0007,0 0 0 1px #ffffff38; color:#f6faff; font-size:14px; line-height:1.4; font-weight:600; text-align:center}
+#cut-hint[data-side] {max-width:min(256px,50% - 84px)}
+#cut-hint[data-side=right] {transform:translateY(-50%)}
+#cut-hint[data-side=left] {transform:translate(-100%,-50%)}
 body[data-drag=extend] * {cursor:grabbing}
 body[data-drag=seam]:has(.x[data-resizing]) * {cursor:col-resize}
 body[data-drag=seam]:has(.y[data-resizing]) * {cursor:row-resize}

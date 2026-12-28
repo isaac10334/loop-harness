@@ -6,20 +6,17 @@ import { createPipeline, MAX_PRIMS } from '../liquid/vgpu/liquid-pipeline';
 const hues={presets:267, wave:16, phase:171, tone:44, seq:206, master:143};
 // Shared ids with field.wgsl and materials.wgsl. The three extra shade
 // uniforms that describe Liquid Layout's flying card now drive its finish.
-const modes={
-  liquid:0,pool:1,gel:2,prism:3,jello:4,metal:5,resin:6,frost:7,ferro:8,
-  ooze:9,mica:10,celadon:11,aerogel:12,sand:13,alloy:14,taba:15,matte:16,wax:17,
-};
+const modes={liquid:0,pool:1,prism:2,jello:3,mica:4,aerogel:5,wax:6};
 const flavours={presets:.755,wave:.025,phase:.48,tone:.09,seq:.57,master:.39};
 
 function glassScene(pipeline) {
   const data=new Float32Array(MAX_PRIMS*16);
   let time=0;
-  // A damped oscillator only deforms the gel boundary. The tab, hit zone
+  // A damped oscillator only deforms the Jello boundary. The tab, hit zone
   // and contents never inherit the overshoot, including during a reversal.
   let flex=0,velocity=0,previous=0;
   return ({panels,style,intensity,key,vx,vy,pressure,dt,rigid,rim,age})=>{
-    const pool=style==='pool', gel=style==='gel', cut=style==='prism';
+    const pool=style==='pool', cut=style==='prism';
     const magnitude=Math.hypot(vx,vy), speed=Math.min(1,magnitude/2);
     const t=Math.min(1,intensity), over=Math.max(0,intensity-1);
     const mode=modes[style];
@@ -31,13 +28,14 @@ function glassScene(pipeline) {
       flex=decay*(a*Math.cos(angle)+b*Math.sin(angle));
       velocity=decay*31*(b*Math.cos(angle)-a*Math.sin(angle))-10*flex;
     } else flex=velocity=previous=0;
-    time+=dt*(gel ? 8+speed*8 : 4+speed*5);
+    time+=dt*(4+speed*5);
     let count=0;
     const card=panels.at(-1);
     // Stretch a rounded tongue from each facing bank before adding the
     // moving card. Its root stays embedded as the tip thins and recedes.
     // A wide flat seam then splits at the ends first, never all at once.
     function stretch(bank,hue,axis) {
+      if (count>=MAX_PRIMS-1) return;
       const along=1-axis;
       const forward=card.box[axis]>bank[axis];
       const root=bank[axis]+(forward ? bank[axis+2] : 0);
@@ -59,7 +57,8 @@ function glassScene(pipeline) {
     }
     let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,banks=0,area=0;
     const softness=(rim?.soften || 0)/100;
-    for (const [i,{box,voice,lift,contact,bank}] of panels.entries()) {
+    for (const [i,{box,voice,lift,contact,bank,signal}] of panels.entries()) {
+      if (count>=MAX_PRIMS-1) break;
       const [left,top,w,h]=box;
       if (bank) {
         banks++;
@@ -71,8 +70,8 @@ function glassScene(pipeline) {
         x0=Math.min(x0,left);y0=Math.min(y0,top);
         x1=Math.max(x1,left+w);y1=Math.max(y1,top+h);
       }
-      const source=hues[voice]/360;
-      const hue=style==='jello' ? flavours[voice] : pool ? .525 : gel ? .83+.19*source : cut ? .51+.14*source : source;
+      const source=(hues[voice] ?? 198)/360;
+      const hue=style==='jello' ? flavours[voice] ?? source : pool ? .525 : cut ? .51+.14*source : source;
       const load=lift*(168+48*pressure+22*speed);
       // Optical gain has a ceiling for readability. Beyond Wild, spend
       // intensity on physical reach, edge curvature and adhesion instead.
@@ -84,35 +83,10 @@ function glassScene(pipeline) {
         k=96+t*46+over*96+lift*(90+pressure*32);
         corner=32+t*5+over*6;
         energy=t*(.86+lift*.5);
-      } else if (gel) {
-        k=3+t*(15+load*.8)+over*(17+lift*138);
-        corner=30+19*t+lift*24;
-        wobble=dt ? lift*t*(18+10*speed+over*5) : 0;
       } else if (style==='jello') {
         k=36+intensity*19+lift*(73+pressure*42)*rim.stretch/100;
         corner=12+3*t+lift*(8+pressure*6);
         wobble=lift*t*(Math.min(19,Math.abs(flex)*1.9)+speed*4);
-      } else if (style==='ooze') {
-        const soft=1-speed*lift;
-        k=3+t*(27+lift*214*soft*soft)+over*40;
-        corner=12+soft*27;wobble*=soft;
-      } else if (style==='metal' || style==='ferro') {
-        k=20+intensity*27+lift*(138+over*65);
-        corner=30+lift*22;
-      } else if (style==='taba' || style==='matte') {
-        const gummy=style==='taba';
-        k=gummy ? 9+14*t+lift*128 : 4+lift*8;
-        corner=gummy ? 37+lift*19 : 21;
-        wobble=0;
-      } else if (style==='sand') {
-        // Below the yield speed the grains move as a block. Above it,
-        // opposing rows slip by different amounts, not a travelling wave.
-        const slip=speed>.18 ? lift*(speed-.18)/(.82*magnitude) : 0;
-        data.set([
-          left+w/2,top+h/2,w/2,h/2, 10,1,mode,hue,
-          vx*slip,vy*slip,lift*pressure,t+.2*over, 0,energy,Number(bank),0,
-        ],count++*16);
-        continue;
       } else if (style==='aerogel') {
         // The porous face caves in locally without drawing its neighbours in.
         k=1;corner=26;wobble=0;
@@ -122,23 +96,25 @@ function glassScene(pipeline) {
         k=8+yieldAmount*(46+8*over);
         corner=19+yieldAmount*10;wobble=0;
       } else if (rigid) {
-        k=1;corner=cut ? 11+intensity*8 : style==='frost' ? 28 : 15;wobble=0;
+        k=1;corner=cut ? 11+intensity*8 : 15;wobble=0;
         energy=t*(.5+lift*.45);
       }
       // Softer contact buries the bevel without rounding off the free face.
       if (bank) k+=softness*t*(pool ? 36 : style==='jello' ? 16 : 44);
+      // Glass reuses the four floats otherwise reserved for the Aerogel dent.
+      const [a,b,c,d]=style==='aerogel' ? [key?.x ?? -500,key?.y ?? -500,5+intensity*7,lift*pressure*t]
+        : signal ?? [.5,.5,.5,.5];
       data.set([
         left+w/2,top+h/2,w/2,h/2,
         corner,k,mode,hue,
-        i*2.39996,key?.x ?? -500,key?.y ?? -500,5+intensity*7,
-        0,energy,style==='aerogel' ? lift*pressure*t : 1,wobble,
+        i*2.39996,a,b,c, 0,energy,d,wobble,
       ],count++*16);
     }
     // Keep all seated panels contiguous. Extra tongues belong to the free
     // surface, not the perimeter. The final uniform slot is never a panel.
-    if (card?.lift && ['liquid','gel','metal','resin'].includes(style)) {
+    if (card?.lift && style==='liquid') {
       for (const {box,voice} of panels.slice(0,-1)) {
-        const hue=gel ? .83+.19*hues[voice]/360 : hues[voice]/360;
+        const hue=(hues[voice] ?? 198)/360;
         stretch(box,hue,0);stretch(box,hue,1);
       }
     }
@@ -149,13 +125,13 @@ function glassScene(pipeline) {
     data.set([banks && rim ? rim.smooth/100 : 0,rim?.radius || 0,banks,softness],contour+12);
     pipeline.setLook({
       refraction:2+(cut?22:45)*t**1.5+over*22,
-      dispersion:(pool ? .24 : gel ? .34 : cut ? .37 : .64)*t*t+over*.08,
-      bloom:mode>=4 ? .18*t+.06*over : (cut ? .55 : pool ? 1.25 : 1.8)*t*t+over*.28,
+      dispersion:(pool ? .24 : cut ? .37 : .64)*t*t+over*.08,
+      bloom:mode>=3 ? .18*t+.06*over : (cut ? .55 : pool ? 1.25 : 1.8)*t*t+over*.28,
       lens:cut ? 9+over*2 : 12+11*t+over*4,
     });
     pipeline.update({
-      liquid:{data,count,flow:time,minCorner:pool||gel?32:24,panelHue:mode,panelEnergy:t+.48*over,
-        panelLift:pool ? rim.ripples/100 : style==='jello' || style==='metal' ? softness : speed},
+      liquid:{data,count,flow:time,minCorner:pool?32:24,panelHue:mode,panelEnergy:t+.48*over,
+        panelLift:pool ? rim.ripples/100 : softness},
       light:[key?.x ?? innerWidth*.24,key?.y ?? 0,pool ? age : softness],dim:0,
     });
     return Math.abs(flex)>.07 || Math.abs(velocity)>2;

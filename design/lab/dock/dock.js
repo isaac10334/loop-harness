@@ -10,6 +10,13 @@ Object.assign(paths, {
   move:'M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3M12 3v18M9 6l3-3 3 3M9 18l3 3 3-3',
   grip:'M8 5h.1M16 5h.1M8 12h.1M16 12h.1M8 19h.1M16 19h.1', arrange:'M3 3h8v8H3zM15 3h6v6h-6zM3 15h6v6H3zM13 13h8v8h-8z',
   float:'M14 4h6v6M20 4l-9 9M10 5H4v15h15v-6', dock:'M3 4h18v16H3zM3 10h18M13 10v10',
+  pixels:'M3 8h3V5h3v3h6V5h3v3h3v9h-3v3H6v-3H3zM8 12v1m8-1v1M11 16h2',
+  swarm:'M5 6h.5m9-3h.5M10 9h.5M4 14h.5M10 20h.5M20 15h.5M14 13h.5M20 7h.5M16 19h.5',
+  foil:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM14 12a2 2 0 1 0-4 0 2 2 0 1 0 4 0ZM6 12a6 6 0 0 1 6-6m6 6a6 6 0 0 1-6 6',
+  filament:'M3 4Q12 4 21 20M3 9Q12 4 21 15M3 14Q12 4 21 10M3 19Q12 4 21 5',
+  relief:'M2 9l10-6 10 6-10 6zM2 15l10 6 10-6', liquid:'M12 2Q4 12 5 16a7 7 0 0 0 14 0Q20 12 12 2Z',
+  widget:'M3 5h18v14H3zM3 10h18m-6 0v9',library:'M2 6h8l2 3h10v11H2z',pulse:'M2 12h5l3-8 4 16 3-8h5',
+  patch:'M3 4h6v6H3zM15 14h6v6h-6zM9 7h8v7',relay:'M3 4v16l16-8zM21 4v16',forecast:'M6 19a4 4 0 0 1-1-8 7 7 0 0 1 14 0 4 4 0 0 1-1 8z',
   presets:'M3 4v16M8 4v16M13 4v16M17 5l4 14', wave:'M2 12h3l3-9 5 18 4-14 2 5h3', phase:'M2 12C2-3 22 27 22 12S2 27 2 12Z',
   tone:'M5 3v7m0 5v6M12 3v3m0 5v10M19 3v11m0 5v2M2 13h6M9 8h6M16 16h6', seq:'M2 4h5v6H2zM10 4h4v6h-4zM17 4h5v6h-5zM2 14h5v6H2zM10 14h4v6h-4zM17 14h5v6h-5z',
   master:'M4 20v-7m5 7V4m6 16V9m5 11V6', volume:'M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',
@@ -21,6 +28,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
 
 (() => {
   const names = {presets:'Presets', wave:'Wavetable', phase:'Phase', tone:'Tone', seq:'Sequencer', master:'Master'};
+  const workspace=dockWorkspace(names,openInstrument);
   const zones = {top:'Above', west:'Left', stack:'Stack', east:'Right', bottom:'Below'};
   const bench = $('bench'), viewport = bench.parentElement, history = [], future = [], gap = 18;
   Object.assign(paths, {
@@ -31,6 +39,8 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   const split = (axis, f, a, b) => ({axis, f, a, b});
   const initial = () => {
     const [p,w,t,s,m] = [group('presets'),group('wave','phase'),group('tone'),group('seq'),group('master')];
+    if (workspace.nested) return {root:split('x',.56,group('pixels','foil'),group('swarm','filament')),floats:[],folded:[],next:0};
+    if (workspace.lab) {w.tabs.unshift('pixels');w.active='pixels';}
     const root = innerWidth < 730 ? split('y',.222,w,split('y',.246,s,split('y',.38,t,split('y',.60,p,m))))
       : split('x',.77,split('y',.625,split('x',.296,p,w),s),split('y',.625,t,m));
     return {root, floats:[], folded:[], next:0};
@@ -49,9 +59,10 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   };
   let state = initial(), grid, drag, menu, suppress = false;
   const physics = dockKinetics(bench,viewport);
-  const plans = dockBlueprints(bench,names,()=>{
+  const plans = dockBlueprints(bench,names,workspace,()=>{
     if (drag) return false;
     physics.stop();
+    if (plans.open) position();
     return true;
   });
 
@@ -81,7 +92,11 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       const axis = x ? 'w':'h', span = r[axis]-gap;
       const pair=m.pair, linked=pair?.parent.linked;
       const lo=linked ? pair.lo : a[axis], hi=span-(linked ? pair.tail : b[axis]);
-      const size=clamp(Math.round(n.f*span),lo,hi);
+      // Keep the preview, committed split and viewport reflow on the same stops.
+      // During live resize the hand has already applied its rubber band.
+      const held=drag?.mode==='seam' && (drag.seam.n===n || (linked && drag.seam.pair?.parent===pair.parent));
+      const limits=held ? {low:lo,high:hi} : plans.bounds({n,x,span,lo,hi,pair});
+      const size=clamp(Math.round(n.f*span),limits.low,limits.high);
       const part = (offset, length) => x ? box(r.x+offset,r.y,length,r.h) : box(r.x,r.y+offset,r.w,length);
       const crossing=other=>other && other.x!==x && other.n.axis!==n.axis;
       const joint=crossing(parent) ? parent : null;
@@ -95,7 +110,11 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   }
   function geometry(s,frame) {
     const g = layout(s.root,frame);
-    for (const n of s.floats) g.panes[n.id] = fit(n.rect,g.frame);
+    for (const n of s.floats) {
+      const rect=fit(n.rect,g.frame);
+      for (const axis of ['w','h']) rect[axis]=Math.min(rect[axis],plans.max(n.active,axis));
+      g.panes[n.id]=rect;
+    }
     return g;
   }
   function position(resizing=false) {
@@ -119,8 +138,8 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       el.className = 'seam '+(x?'x':'y');
       const parent=pair?.parent;
       if (joint || branches.length) {
-        el.dataset.end=joint ? joint.n.a===n?'far':'near' : 'both';
-        el.title=parent?.linked?'Pull away from the junction to separate · Enter':joint?'Drag along the divider toward a target · Enter or Shift+Enter':'Pull either end inward to shorten · Enter';
+        el.dataset.end='both';
+        el.title=parent?.linked?'Drag either end to the dot to separate · Enter':pair?'Drag either end to a dot to link · Enter or Shift+Enter':joint?'Drag either end to a dot to extend · Enter or Shift+Enter':'Pull either end inward to shorten · Enter or Shift+Enter';
       } else {delete el.dataset.end;el.title='Drag to resize · Double-click to equalize';}
       el.setAttribute('aria-description',el.title);
       el.toggleAttribute('data-linked',!!parent?.linked);
@@ -134,7 +153,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   function render(focus) {
     physics.stop();
     // Park the instruments instead of reinitializing sound, scroll or controls.
-    for (const key in names) $('rack').append($(key));
+    workspace.park(new Set([...groups(state),...state.folded].flatMap(n=>n.tabs)));
     bench.innerHTML = groups(state).map(n => {
       const tabs = n.tabs.map(k => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-label="${names[k]}" aria-controls="${k}" aria-selected="${k===n.active}" tabindex="${k===n.active?0:-1}" aria-keyshortcuts="Control+Shift+ArrowLeft Control+Shift+ArrowRight" title="Drag ${names[k]} or reorder with Ctrl+Shift+←/→"><span class="voice">${icon(k)}</span><span class="name">${names[k]}</span></button>`).join('');
       return `<article id="p-${n.id}" data-group="${n.id}" data-count="${n.tabs.length}" data-voice="${n.active}" class="panel${n.rect?' floating':''}"><div class="bar">
@@ -142,14 +161,14 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
         <span class="grip" title="${n.rect?'Move window':'Drag group'}" aria-hidden="true"></span>${tag('fold','Fold group')}${n.rect?tag('dock','Dock group'):tag('float','Float '+names[n.active])}${tag('arrange','Arrange '+names[n.active])}</div>
         ${n.rect?'<button class="sizer" aria-label="Resize window with arrow keys"></button>':''}</article>`;
     }).join('')+leaves(state.root).slice(1).map((n,i) => `
-      <div role="separator" aria-label="Resize split ${i+1}" data-seam="${i}" id="seam${i}" tabindex="0"><i></i></div>`).join('');
+      <div role="separator" aria-label="Resize split ${i+1}" data-seam="${i}" id="seam${i}" tabindex="0"><i data-tip="near" aria-hidden="true"></i><i data-tip="far" aria-hidden="true"></i></div>`).join('');
     for (const n of groups(state)) {
       const content = $(n.active); content.setAttribute('role','tabpanel'); content.setAttribute('aria-labelledby','tab-'+n.active);
-      pane(n).append(content);
+      dockMove(pane(n),content);workspace.attach(pane(n),n.active);
       plans.mount(pane(n),n);
     }
     position();
-    bench.querySelectorAll('[aria-selected=true]').forEach(tab => tab.parentElement.scrollLeft = tab.offsetLeft);
+    bench.querySelectorAll('[role=tab][aria-selected=true]').forEach(tab => tab.parentElement.scrollLeft = tab.offsetLeft);
     $('shelf').innerHTML = state.folded.map(n=>`<button data-shelf="${n.id}" title="Restore ${n.tabs.map(k=>names[k]).join(' + ')} or drag to place">${icon(n.active)}${names[n.active]}${n.tabs.length>1?' +'+(n.tabs.length-1):''}${icon('fold')}</button>`).join('');
     $('undo').disabled = !history.length;
     $('redo').disabled = !future.length;
@@ -207,7 +226,12 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   }
   // Remove before inserting so vacating a split never leaves a dead tile.
   function propose(from,key,to,zone,slot,ratio=.5,guide=true) {
-    const s=structuredClone(state), src=byId(s,from), moving=key?[key]:src.tabs;
+    const s=structuredClone(state);
+    if (drag?.launcher && drag.n.id===from) {
+      if (zone==='swap' || zone==='fold') return;
+      s.folded.push(structuredClone(drag.n));s.next++;
+    }
+    const src=byId(s,from), moving=key?[key]:src.tabs;
     const active=key || src.active, whole=src.tabs.length===moving.length, folded=s.folded.includes(src);
     if (from===to && (whole || zone==='stack' || zone==='swap')) return;
     if (zone==='swap') {
@@ -327,20 +351,53 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     // stay mounted, including a sequencer playing in another group.
     physics.stop();
     const el=pane(n), prior=$('tab-'+n.active), next=$('tab-'+k);
-    $('rack').append($(n.active));
+    dockMove($('rack'),$(n.active));
     n.active=el.dataset.voice=k;
     prior.tabIndex=-1;prior.ariaSelected='false';
     next.tabIndex=0;next.ariaSelected='true';
     const active=$(k);active.inert=false;
     active.setAttribute('role','tabpanel');active.setAttribute('aria-labelledby',next.id);
-    el.append(active);
+    dockMove(el,active);workspace.attach(el,k);
     el.querySelector('[role=tablist]').ariaLabel=names[k]+' group';
     for (const b of el.querySelectorAll('[data-act=arrange],[data-act=float]')) {
       b.title=b.ariaLabel=(b.dataset.act==='float'?'Float ':'Arrange ')+names[k];
     }
+    position();
+    const strip=next.parentElement;
+    if (next.offsetLeft<strip.scrollLeft || next.offsetLeft+next.offsetWidth>strip.scrollLeft+strip.clientWidth) strip.scrollLeft=next.offsetLeft;
     next.focus({preventScroll:true});
     window.dockPaint();
   }
+  function openInstrument(key) {
+    if (drag || plans.open) return;
+    const group=groups(state).find(n=>n.tabs.includes(key));
+    if (group) {
+      activate(group,key);$('tab-'+key).focus();
+      viewport.scrollTop=reveal(grid.panes[group.id],grid.frame);return;
+    }
+    const folded=state.folded.find(n=>n.tabs.includes(key));
+    if (folded) {const p=restore(folded);apply(p);activate(byId(state,p.id),key);return;}
+    const next=structuredClone(state);
+    const area=n=>grid.panes[n.id].w*grid.panes[n.id].h;
+    const target=leaves(next.root).sort((a,b)=>area(b)-area(a))[0];
+    target.tabs.push(key);target.active=key;
+    commit(next,key,names[key]+': opened');
+  }
+  function closeTab(n,key) {
+    if (!key || !plans.closable(key) || drag || plans.open) return;
+    const next=structuredClone(state), src=byId(next,n.id);
+    const index=src.tabs.indexOf(key);
+    src.tabs.splice(index,1);
+    if (!src.tabs.length) {
+      if (src===next.root) { $('notice').textContent='Keep at least one instrument docked.';return; }
+      next.root=replace(next.root,src.id,null);next.floats=next.floats.filter(g=>g!==src);
+    } else if (src.active===key) src.active=src.tabs[Math.min(index,src.tabs.length-1)];
+    commit(next,src.tabs.length?src.active:leaves(next.root)[0].active,names[key]+': closed');
+  }
+  bench.addEventListener('auxclick',e=>{
+    const tab=e.target.closest('[data-tab]');
+    if (tab && e.button===1) {e.preventDefault();closeTab(byId(state,tab.closest('article').dataset.group),tab.dataset.tab);}
+  });
   function arrange(n) {
     menu=n;
     $('moving').innerHTML = n.tabs.map(k => `<option value="${k}">${names[k]}</option>`).join('')+(n.tabs.length>1?'<option value="">Whole group</option>':'');
@@ -358,6 +415,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       return `<button data-splice="${i}">${icon(x?'east':'bottom')}${label(n.a)} / ${label(n.b)}</button>`;
     }).join('');
     $('splices').hidden=!list.childElementCount;
+    $('close-tab').disabled=!key || !plans.closable(key) || (menu===state.root && menu.tabs.length===1);
     $('exchange').disabled=!propose(menu.id,key,dest.value,'swap');
     $('compact').disabled=!propose(menu.id,key,null,'fold');
     $('detach').disabled=!propose(menu.id,key,null,'float') || (menu.rect && (!key || menu.tabs.length===1));
@@ -366,7 +424,8 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   $('arranger').onclick = e => {
     const button=e.target.closest('button'); if (!button) return;
     $('arranger').close();
-    if (button.hasAttribute('data-splice')) apply(propose(menu.id,$('moving').value,null,'splice',Number(button.dataset.splice),dragControls.ratio()),!!e.detail);
+    if (button.id==='close-tab') closeTab(menu,$('moving').value);
+    else if (button.hasAttribute('data-splice')) apply(propose(menu.id,$('moving').value,null,'splice',Number(button.dataset.splice),dragControls.ratio()),!!e.detail);
     else if (button.id!=='cancel') apply(propose(menu.id,$('moving').value,$('destination').value,button.dataset.zone || 'float'),!!e.detail);
   };
   $('help').onclick = ()=>$('guide').showModal();
@@ -391,7 +450,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     if (suppress || drag || e.target.closest('[data-act]')) return;
     const seam=grid.seams[e.target.closest('.seam')?.dataset.seam];
     if (seam) {
-      if (seam.n.f!==.5) {save(structuredClone(state));setSplit(seam,.5);}
+      if (seam.n.f!==.5) {save(structuredClone(state));resize(seam,seam.span/2-seam.size);}
       return;
     }
     const bar=e.target.closest('.bar'); if (!bar) return;
@@ -452,70 +511,80 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     $('seam'+change.index).focus({preventScroll:true});
     $('notice').textContent=change.label;
   }
-  // Work in along/across coordinates so a horizontal cut has the same
-  // aiming rules as a vertical one. Only legal, distinct projections get ports.
-  function connections(d) {
-    const {seam}=d, {x,n,r,joint,pair}=seam;
-    const dir=joint.n.a===n ? 1 : -1;
-    const axis=x?'y':'x', cross=x?'x':'y', length=x?'h':'w';
-    const start=r[axis]+(dir>0?r[length]:0);
+  // Keep the fork local to either handhold. Its direction can flip at a
+  // viewport edge without changing which bank an extension will grow.
+  function connections(d,travel) {
+    const {seam}=d, {x,n,r,joint,pair,branches}=seam;
+    const across=(x?r.x:r.y)+gap/2, toward=joint?.n.a===n ? 1 : -1;
+    const inward=d.tip==='near' ? 1 : -1, linked=pair?.parent.linked;
+    let along=x ? d.y-d.bounds.top : d.x-d.bounds.left;
+    if (d.tip) {
+      const tip=d.grip.querySelector(`[data-tip=${d.tip}]`).getBoundingClientRect();
+      along=x ? tip.top+tip.height/2-d.bounds.top : tip.left+tip.width/2-d.bounds.left;
+    }
+    let dir=toward;
+    if (!joint) dir=d.tip ? inward : Math.sign(travel);
+    else if (linked || (!pair && branches.length && travel*toward<0)) dir=-toward;
+    const shorten=!pair && (!joint || dir!==toward);
     const targets=[];
     for (const other of [false,true]) {
+      if (other && (linked || (shorten && branches.length<2))) break;
       const change=pair ? link(seam,other) : turn(seam,dir,other);
       if (!change) continue;
-      const center=change.r[cross]+gap/2;
+      const center=(x?change.r.x:change.r.y)+gap/2;
       if (pair && center===targets[0]?.center) continue;
-      const bank=(dir>0)!==other ? (x?'top':'left') : (x?'bottom':'right');
-      targets.push({change,center,dir,other,action:pair?'keep '+bank:'grow '+change.name});
+      const bank=(toward>0)!==other ? (x?'top':'left') : (x?'bottom':'right');
+      targets.push({change,center,action:pair?'keep '+bank:'grow '+change.name});
     }
-    const inset=x?30:78, spacing=x?76:30;
-    const visibleTop=d.startScroll+24, visibleBottom=d.startScroll+viewport.clientHeight-24;
-    for (const t of targets) {
-      const {center,change,other}=t, cut=change.r;
-      const end=cut[axis]+(dir>0?cut[length]:0);
-      t.along=x ? clamp(end-dir*inset,visibleTop,visibleBottom) : end-dir*inset;
-      t.across=center;
-      if (!pair) t.across+=(other?1:-1)*spacing;
-      else if (targets.length===1) t.action=x?'link columns':'link rows';
-      else {
-        // Fan out close parallel cuts without moving their actual guides.
-        const delta=center-targets[other?0:1].center;
-        t.across+=Math.sign(delta)*Math.max(0,spacing-Math.abs(delta)/2);
-      }
-      const path=document.createElement('div'), port=document.createElement('div');
-      path.className='cut-path '+axis;port.className='cut-target';
-      const from=Math.min(start,end), span=Math.abs(end-start);
-      place(path,x ? box(center-1,from,2,span) : box(from,center-1,span,2));
-      place(port,box((x?t.across:t.along)-64,(x?t.along:t.across)-18,128,36));
-      port.textContent=t.action[0].toUpperCase()+t.action.slice(1);
-      d.layer.append(path,port);t.port=port;
-    }
+    if (pair && targets.length===1) targets[0].action=linked?'separate dividers':x?'link columns':'link rows';
+    if (pair) targets.sort((a,b)=>a.center-b.center);
+    const top=d.startScroll, bottom=top+viewport.clientHeight, width=grid.frame.w;
+    const lo=(x?top:0)+24, hi=(x?bottom:width)-24;
+    const pull=d.tip ? Math.sign(travel) || inward : dir;
+    const reach=linked || shorten ? 70 : 100;
+    const side=(pull>0 ? hi-along : along-lo)<60 ? -pull : pull;
+    const end=clamp(along+side*reach,lo,hi), mid=(along+end)/2;
+    const center=clamp(across,(x?0:top)+62,(x?width:bottom)-62);
+    const point=(a,b)=>x ? `${b},${a}` : `${a},${b}`;
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.classList.add('cut-path');d.layer.append(svg);
+    targets.forEach((t,i)=>{
+      const cross=center+(targets.length===1 ? 0 : i ? 38 : -38);
+      t.x=x?cross:end;t.y=x?end:cross;
+      const path=document.createElementNS(svg.namespaceURI,'path');
+      path.setAttribute('d',`M${point(along,across)} C${point(mid,across)} ${point(mid,cross)} ${point(end,cross)}`);
+      svg.append(path);t.path=path;
+      const port=document.createElement('div'), label=document.createElement('span');
+      port.className='cut-target';label.className='sr';
+      label.textContent=t.action[0].toUpperCase()+t.action.slice(1);
+      place(port,box(t.x-24,t.y-24,48,48));port.append(label);
+      d.layer.append(port);t.port=port;
+    });
+    const right=across<width/2, below=across<(top+bottom)/2;
+    const margin=Math.min(140,width/2);
+    d.hint.style.left=(x ? across+(right?1:-1)*72 : clamp(mid,margin,width-margin))+'px';
+    d.hint.style.top=clamp(x ? mid : center+(below?1:-1)*104,top+60,bottom-60)+'px';
+    if (x) d.hint.dataset.side=right?'right':'left';
+    if (!targets.length) d.prompt='No connection fits here';
+    else if (linked) d.prompt='Drag to the dot to separate';
+    else if (pair) d.prompt=targets.length===1 ? 'Drag to the dot to link' : 'Drag to a dot to align the dividers';
+    else d.prompt=shorten ? 'Drag to a dot to shorten the divider' : 'Drag to a dot to grow a panel';
     return targets;
   }
-  function aim(d,e,travel) {
-    const {x}=d.seam;
-    const origin=x ? d.y-d.bounds.top : d.x-d.bounds.left;
-    const across=x ? e.clientX-d.bounds.left : e.clientY-d.bounds.top;
-    let best, cost=Infinity;
-    for (const t of d.targets) {
-      // A short pull reveals the choices. Longer cuts need more intent, not
-      // pixel-perfect contact. Keep the current port through a small wobble.
-      const held=t===d.selected, reach=Math.abs(t.along-origin);
-      const pull=travel*t.dir;
-      if (pull<clamp(reach*.32,28,96)-(held?12:0)) continue;
-      const offset=Math.abs(across-t.across);
-      if (offset>(x?94:66)+(held?12:0)) continue;
-      const distance=offset-(held?24:0);
-      if (distance<cost) {best=t;cost=distance;}
-    }
+  function aim(d,e) {
+    const x=e.clientX-d.bounds.left, y=e.clientY-d.bounds.top;
+    const best=d.targets.find(t=>Math.hypot(x-t.x,y-t.y)<=(t===d.selected?34:26));
     if (best!==d.selected) {
       d.selected=best;
-      for (const t of d.targets) t.port.toggleAttribute('data-selected',t===best);
+      for (const t of d.targets) {
+        t.port.toggleAttribute('data-selected',t===best);
+        t.path.toggleAttribute('data-selected',t===best);
+      }
     }
     return best?.change;
   }
   function previewSpan(d,e,travel) {
-    const {pair,x,r,joint}=d.seam;
+    const {x,r}=d.seam;
     if (!d.layer) {
       d.layer=document.createElement('div');d.layer.className='cut-layer';
       d.layer.setAttribute('aria-hidden','true');
@@ -523,28 +592,10 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       d.hint=document.createElement('div');d.hint.id='cut-hint';
       d.tiles=document.createElement('div');d.tiles.className='cut-tiles';
       d.layer.append(d.tiles,d.line,d.hint);
-      if (joint && !pair?.parent.linked) d.targets=connections(d);
+      d.targets=connections(d,travel);
       bench.append(d.layer);
     }
-    let change, prompt='Pull inward to shorten';
-    const threshold=d.turn ? 18 : 28;
-    const toward=joint?.n.a===d.seam.n ? travel : -travel;
-    // A nested T can still shorten in the opposite direction.
-    if (d.targets && (pair || !d.seam.branches.length || toward>=0)) {
-      d.choice=null;
-      change=aim(d,e,travel);
-      prompt=d.targets.length?'Drag toward a target':'No connection fits';
-    } else if (pair) {
-      prompt='Pull away to separate';
-      if (-toward>=threshold) change=d.turn || link(d.seam);
-    } else {
-      if (d.selected) aim(d,e,travel);
-      const cross=x?e.clientX-d.x:e.clientY-d.y;
-      d.alternate=cross>(d.alternate ? 5 : 14);
-      const choice=Math.abs(travel)<threshold ? '' : Math.sign(travel)+':'+d.alternate;
-      change=choice===d.choice ? d.turn : choice && turn(d.seam,travel,d.alternate);
-      d.choice=choice;
-    }
+    const change=aim(d,e);
     if (change!==d.turn) {
       d.turn=change;
       const rects=change ? change.tiles : [];
@@ -557,10 +608,8 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const guide=change ? change.r : r, offset=gap/2-1;
     place(d.line,x ? box(guide.x+offset,guide.y,2,guide.h) : box(guide.x,guide.y+offset,guide.w,2));
     d.line.toggleAttribute('data-ready',!!change);
-    if (change) prompt=d.selected ? 'Release to '+d.selected.action : 'Release · '+change.label;
+    const prompt=change ? 'Release to '+d.selected.action : d.prompt;
     if (d.hint.textContent!==prompt) d.hint.textContent=prompt;
-    d.hint.style.left=clamp(e.clientX-d.bounds.left,116,grid.frame.w-116)+'px';
-    d.hint.style.top=clamp(e.clientY-d.bounds.top-52,4,grid.frame.h-36)+'px';
   }
   function resize(seam,delta,marks) {
     let length=seam.size+delta;
@@ -568,6 +617,11 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     length=clamp(length,seam.lo,seam.hi);
     // Returning to the pickup pixel restores the original ratio exactly.
     const live=drag?.seam===seam;
+    const limits=live ? drag.limits : plans.bounds(seam);
+    const {low,high}=limits;
+    const target=clamp(length,low,high);
+    if (live) drag.limit=target/seam.span;
+    length=plans.resist(length,low,high,live,length<low?limits.lowerKey:limits.upperKey);
     const f=live && Math.round(length)===seam.size ? drag.startRatio : length/seam.span;
     if (!live || f!==seam.n.f) setSplit(seam,f);
   }
@@ -608,6 +662,9 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const span=(axis,v)=>d && !skip ? plans.catchFloat(n.active,r,axis,v) : v;
     n.rect=fit(size ? box(r.x,r.y,Math.min(span('w',r.w+dx),grid.frame.w-r.x),Math.min(span('h',r.h+dy),grid.frame.h-r.y)) : box(r.x+dx,r.y+dy,r.w,r.h),grid.frame);
     if (d) { magnet(d,'x','w',n.rect,size,skip);magnet(d,'y','h',n.rect,size,skip); }
+    if (size) for (const axis of ['w','h']) {
+      n.rect[axis]=plans.resist(n.rect[axis],0,plans.max(n.active,axis),!!d,n.active);
+    }
     grid.panes[n.id]=n.rect; place(pane(n),n.rect); physics.fitKeys(pane(n),n.rect.w); plans.refresh(pane(n),n.rect);window.dockPaint?.();
   }
   document.addEventListener('keydown',e=>{
@@ -624,6 +681,9 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       return;
     }
     if (e.target.matches('input,select')) return;
+    if (e.key==='Delete' && e.target.dataset.tab) {
+      e.preventDefault();closeTab(byId(state,e.target.closest('article').dataset.group),e.target.dataset.tab);return;
+    }
     if (e.target.dataset.tab && (e.key==='ContextMenu' || (e.shiftKey && e.key==='F10'))) {
       e.preventDefault(); arrange(byId(state,e.target.closest('article').dataset.group));return;
     }
@@ -645,7 +705,9 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     else if (el.matches('.seam')) {
       const seam=grid.seams[el.dataset.seam], delta=(seam.x?dx:dy)*14;
       if (!delta) return;
-      save(structuredClone(state)); resize(seam,delta);
+      const prior=structuredClone(state);
+      resize(seam,delta);
+      if (grid.seams[el.dataset.seam].size!==seam.size) save(prior);
     } else if (el.matches('.sizer')) {save(structuredClone(state));windowRect(n,grid.panes[n.id],dx*16,dy*16,true);}
     else return;
     e.preventDefault();
@@ -668,6 +730,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     pickup(d); d.navigation.update(d.event); physics.move(d);
   }
   function begin(e) {
+    if (e.button===1 && e.target.closest('[data-tab]')) e.preventDefault();
     if (drag || e.button!==0 || !e.isPrimary || (plans.open && !e.target.closest('.seam,.sizer'))) return;
     const shelf=e.target.closest('[data-shelf]');
     const n=byId(state,shelf?.dataset.shelf || e.target.closest('article')?.dataset.group);elevate(n);
@@ -683,11 +746,23 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const interrupted=bench.hasAttribute('data-settling');
     physics.stop(mode!=='dock');
     drag={n,mode,key,seam,marks:seam && plans.guide(seam),interrupted,r:n && grid.panes[n.id],x:e.clientX,y:e.clientY,pointer:e.pointerId,prior:structuredClone(state),startScroll:viewport.scrollTop};
+    if (mode==='dock' && !shelf) {
+      const held=drag;
+      drag.press=setTimeout(()=>{
+        if (drag!==held || held.started || !held.n) return;
+        held.swap=true;held.badge=document.createElement('div');
+        held.badge.id='swap-ready';held.badge.textContent='Drag to swap';
+        held.badge.style.left=clamp(held.x-55,6,innerWidth-122)+'px';
+        held.badge.style.top=clamp(held.y+20,6,innerHeight-36)+'px';
+        document.body.append(held.badge);$('notice').textContent='Swap ready. Drag onto another panel.';
+      },420);
+    }
     if (seam) {
       // Hold even before the first RAF without retargeting a double-click
       // to the bench. The bench takes capture once this becomes a drag.
       el.setPointerCapture(e.pointerId);
-      drag.grip=el;drag.startRatio=seam.n.f;
+      drag.tip=e.target.closest('[data-tip]')?.dataset.tip;
+      drag.grip=el;drag.startRatio=seam.n.f;drag.limits=plans.bounds(seam);
       drag.bounds=bench.getBoundingClientRect();
     }
     suppress=false;
@@ -696,6 +771,14 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   document.addEventListener('dragstart',e=>{ if (drag || bench.contains(e.target)) e.preventDefault(); });
   bench.addEventListener('pointerdown',begin);
   $('shelf').addEventListener('pointerdown',begin);
+  $('catalog').addEventListener('pointerdown',e=>{
+    const launcher=e.target.closest('[data-instrument]:not([data-present])');
+    if (!launcher || e.button!==0 || !e.isPrimary || drag || plans.open) return;
+    const n={...group(launcher.dataset.instrument),id:'g'+(state.next+1)};
+    suppress=false;
+    physics.stop();
+    drag={n,launcher,attach:workspace.attach,mode:'dock',x:e.clientX,y:e.clientY,pointer:e.pointerId,startScroll:viewport.scrollTop};
+  });
   window.addEventListener('keyup',e=>{
     if (!drag?.started) return;
     if (e.key==='Shift' && ['move','size','seam'].includes(drag.mode)) {drag.keys=e;schedule(drag);}
@@ -721,15 +804,17 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     e.preventDefault(); drag.navigation.spin(e.deltaY);schedule(drag);
   },{passive:false});
   function schedule(d) {
-    if (!d.frame) d.frame=requestAnimationFrame(()=>{d.frame=0;motion(d,d.event);});
+    if (!d.frame) d.frame=requestAnimationFrame(()=>{d.frame=0;if (drag===d) motion(d,d.event);});
   }
   function motion(d,e,release=false) {
     const dx=e.clientX-d.x,dy=e.clientY-d.y;
     if (!d.started) {
       if (Math.hypot(dx,dy)<5) return;
-      if ((d.seam?.joint || d.seam?.branches.length) && Math.abs(d.seam.x?dy:dx)>1.5*Math.abs(d.seam.x?dx:dy)) d.mode='extend';
+      if ((d.seam?.joint || d.seam?.branches.length) && (d.tip || Math.abs(d.seam.x?dy:dx)>1.5*Math.abs(d.seam.x?dx:dy))) d.mode='extend';
+      d.badge?.remove();clearTimeout(d.press);
       d.started=true;suppress=true;document.body.dataset.drag=d.mode;
       if (!release) bench.setPointerCapture(e.pointerId);
+      if (d.launcher) $('catalog').hidePopover();
       if (d.seam) {
         d.grip.toggleAttribute('data-resizing',true);
         if (d.mode==='seam' && d.seam.pair?.parent.linked) {
@@ -781,7 +866,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   function finish(ok) {
     const d=drag;drag=null;
     if (!d) return;
-    cancelAnimationFrame(d.frame);
+    cancelAnimationFrame(d.frame);clearTimeout(d.press);d.badge?.remove();
     if (d.seam) bench.querySelectorAll('[data-resizing]').forEach(el=>el.removeAttribute('data-resizing'));
     if (!d.started) {
       if (d.grip?.hasPointerCapture(d.pointer)) d.grip.releasePointerCapture(d.pointer);
@@ -802,7 +887,13 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     } else if (d.seam) {
       // A canceled resize only restores ratios, never the panel tree.
       if (!ok) {state=d.prior;position(true);}
-      else if (d.seam.n.f!==d.startRatio) save(d.prior);
+      else {
+        if (Math.round(d.seam.n.f*d.seam.span)!==Math.round(d.limit*d.seam.span)) {
+          const before=physics.snapshot();
+          setSplit(d.seam,d.limit);physics.settle(before,grid);
+        }
+        if (d.seam.n.f!==d.startRatio) save(d.prior);
+      }
     } else if (d.mode==='dock') {
       const before=physics.capture(d);
       d.navigation.close(); d.overlay.remove();
@@ -821,13 +912,20 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       window.dockFlow=null;
       if (ok && d.returning) {state=d.prior;apply(d.returning,true);}
       else if (!ok) {state=d.prior; render();}
-      else if (JSON.stringify(d.prior)!==JSON.stringify(state)) save(d.prior);
+      else {
+        if (d.mode==='size' && ['w','h'].some(axis=>d.n.rect[axis]>plans.max(d.n.active,axis))) {
+          const before=physics.snapshot();windowRect(d.n,d.n.rect,0,0,true);physics.settle(before,grid);
+        }
+        if (JSON.stringify(d.prior)!==JSON.stringify(state)) save(d.prior);
+      }
       window.dockPaint();
     }
     setTimeout(()=>suppress=false,0);
   }
   document.addEventListener('pointermove',e=>{
     if (drag?.pointer!==e.pointerId) return;
+    // Pointer intent precedes paint: a busy GPU must not turn a drag into a hold.
+    if (!drag.started && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=5) clearTimeout(drag.press);
     if (drag.side && Math.hypot(e.clientX-drag.pinX,e.clientY-drag.pinY)>7) drag.side=null;
     drag.keys=null;drag.event=e; schedule(drag);
   });
@@ -849,7 +947,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   window.addEventListener('resize',()=>{
     finish(false);
     physics.stop();
-    if (narrow!==(innerWidth<730) && !history.length && !future.length) {
+    if (!workspace.nested && narrow!==(innerWidth<730) && !history.length && !future.length) {
       const active=byId(state,'wave').active;
       state=initial(); byId(state,'wave').active=active; render();
     } else position();

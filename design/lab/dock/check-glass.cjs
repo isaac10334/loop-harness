@@ -58,19 +58,9 @@ function installFixture() {
       // where the panel join met the outer shell about 40px from the edge.
       let reversal=0;
       for (let v=81;v<=145;v++) reversal=Math.max(reversal,distance(mid,v)-distance(mid,v-1));
-      // Sample the moving face itself, excluding the corner arcs. A single
-      // smooth bulge can change the mean but can't create grain-scale relief.
-      let clearance=Infinity;
-      const face=Array.from({length:240},(_,i)=>{
-        let row=-Infinity;
-        for (let u=0;u<gap;u++) row=Math.max(row,distance(u,120+i));
-        clearance=Math.min(clearance,row);
-        return distance(gap-1,120+i);
-      });
-      const mean=face.reduce((a,b)=>a+b,0)/face.length;
-      const roughness=Math.sqrt(face.reduce((a,b)=>a+(b-mean)**2,0)/face.length);
+      // Compare the grip to an uncompressed point on the same free edge.
       return {work,span,center:sum/Math.max(span,1),worst,visible,peak,rim:distance(mid,80),reversal,
-        mean,roughness,clearance,press:face[120]-face[0]};
+        press:distance(gap-1,240)-distance(gap-1,120)};
     } finally { buffer.destroy(); }
   };
 }
@@ -135,6 +125,29 @@ function installFixture() {
     await p.waitForFunction(n=>window.submits>n,before+1);
     await idle();
 
+    // Change the actual Scan control with no pointer, geometry or time change.
+    // Only this instrument's refracting rim should react, not the opposite end.
+    const scan=p.locator('#scan');
+    const rimPixels=()=>p.evaluate(()=>{
+      const ctx=document.createElement('canvas').getContext('2d');
+      window.dockFlush();
+      return ['wave','tone'].map(id=>{
+        const r=document.getElementById('p-'+id).getBoundingClientRect();
+        ctx.drawImage(document.getElementById('alloy'),r.left+36,r.top,120,16,0,0,120,16);
+        return ctx.canvas.toDataURL();
+      });
+    });
+    const original=await scan.inputValue();
+    await scan.press('Home');await idle();
+    const low=await rimPixels();await settle();
+    const atRest=await submits();
+    await scan.press('End');await settle();
+    assert.ok(await submits()>atRest,'an instrument edit must wake the field');
+    const high=await rimPixels();
+    assert.notEqual(low[0],high[0],'Scan changes the Wavetable glass');
+    assert.equal(low[1],high[1],'Scan cannot relight the Tone panel');
+    await scan.fill(original);await idle();
+
     // Ordinary pickup, not a synthetic motion sample. Hold the sequencer
     // off its seat while the transport advances, then cancel back to rest.
     await p.click('#play');
@@ -155,7 +168,7 @@ function installFixture() {
 
     // Read back the submitted field *inside* each live resize flush. A second
     // RAF here would conceal the one-frame lag between the DOM and the rim.
-    await choose('sand');
+    await choose('prism');
     await p.evaluate(()=>{
       const {device,field,dockFlush}=window;
       window.seams=[];
@@ -240,41 +253,20 @@ function installFixture() {
     await choose('prism');
     const separate=await rest(18);
     assert.ok(separate.worst>0 && separate.span===0,'Prism leaves the crystal plates apart');
-    await choose('sand');
-    await rest(38);
-    const block=await pose(38), creep=await pose(38,{vx:.25});
-    const left=await pose(38,{vx:-2}), right=await pose(38,{vx:2});
-    const packed=await pose(38,{pressure:1});
-    assert.equal(creep.mean,block.mean,'slow pulls carry the block intact');
-    assert.ok(left.mean-right.mean>6 && right.roughness>block.roughness*1.3,'fast pulls shear uneven bands in the drag direction');
-    assert.ok(packed.mean<block.mean-2 && packed.roughness<block.roughness*.6,'pressure packs the broken face');
-    await preset(250);
-    const grit=await pose(18,{vx:2,pressure:1});
-    assert.ok(grit.clearance>0,'even Max sand cannot bridge a divider');
-    await idle();
-    await p.emulateMedia({reducedMotion:'reduce'});
-    assert.equal((await pose(38,{vx:-2})).mean,(await pose(38,{vx:2})).mean,'reduced motion stops sand shear');
-    await p.emulateMedia({reducedMotion:'no-preference'});
     await choose('aerogel');
     const foam=await pose(38,{pressure:1});
     assert.ok(foam.press>8 && foam.span===0,'Aerogel compresses under the grip without bonding');
     await choose('wax');
     const solid=await pose(18,{pressure:.3}), fused=await pose(18,{pressure:1});
     assert.ok(solid.worst>0 && fused.worst<0 && (await pose(38,{pressure:1})).worst>0,'wax yields only under pressure at close range');
-    console.log(`Sand: ${Math.round(left.mean-right.mean)}px shear reversal, relief ${block.roughness.toFixed(2)} → ${packed.roughness.toFixed(2)}px packed; Max gap ${grit.clearance}px. Aerogel dent ${foam.press}px, wax seam ${solid.worst} → ${fused.worst}px.`);
-    await choose('ooze');
-    await rest(85);
-    const slow=await pose(85), fast=await pose(85,{vy:2});
-    assert.ok(slow.worst<0 && fast.worst>0,'Oobleck must stiffen with speed');
+    console.log(`Aerogel dent ${foam.press}px, wax seam ${solid.worst} → ${fused.worst}px.`);
     await choose('jello');
     const slices=await rest(18);
     assert.ok(slices.worst<0 && slices.worst>pool.worst,'Jello keeps shallow, pressed seams');
     const slider=async (id,key)=>{
       await p.click('#finish');await p.locator('#'+id).press(key);await p.keyboard.press('Escape');
     };
-    await choose('metal');const metal=await rest(18);
-    await choose('jello');
-    for (const sample of [pool,slices,metal]) {
+    for (const sample of [pool,slices]) {
       assert.ok(Math.abs(sample.rim+.5)<.15,'aligned rim across the gap');
       assert.ok(sample.reversal<.1,'a join must not turn back into a second rim');
     }
@@ -306,11 +298,25 @@ function installFixture() {
 
     await p.reload(); await ready();
     const materials=await p.locator('#surfaces button').evaluateAll(items=>items.map(el=>el.dataset.material));
-    assert.equal(materials.length,18);
-    assert.deepEqual(materials.slice(0,3),['liquid','pool','jello']);
+    assert.deepEqual(materials.toSorted(),['aerogel','jello','liquid','mica','pool','prism','reef','wax']);
     const seen=new Set();
     for (const name of materials) {
       await choose(name);
+      if (name==='reef') {
+        assert.equal(await p.inputValue('#depth'),'0');
+        assert.ok(await p.isDisabled('#depth'));
+        assert.ok(await p.isHidden('#alloy'));
+        assert.ok(await p.evaluate(()=>window.rigidDock()));
+        assert.deepEqual(await p.evaluate(()=>window.flushWork()),[0,0]);
+        const n=await submits(), seat=await p.locator('#p-seq').boundingBox();
+        await p.hover('#tab-seq');await p.mouse.down();
+        await p.mouse.move(seat.x+240,seat.y-110,{steps:5});
+        const held=await p.locator('.held:has(> #seq)').boundingBox();
+        assert.deepEqual([held.width,held.height],[seat.width,seat.height],'Reef carries the entire rigid panel');
+        await p.keyboard.press('Escape');await p.mouse.up();await idle();
+        assert.equal(await submits(),n,'Reef must not draw glass even during a drag');
+        continue;
+      }
       const {passes,strip}=await p.evaluate(()=>{
         const passes=window.flushWork(), canvas=document.createElement('canvas');
         canvas.width=96;canvas.height=20;
@@ -356,6 +362,6 @@ function installFixture() {
       assert.equal(await submits(),0);
     }
     assert.deepEqual(errors,[]);
-    console.log('Edge passed: seven-pass Liquid, drag during playback, presets, idle, 18 distinct material outputs, Oobleck velocity, Pool depth and Jello contact, reduced motion, zero, phone, disposal and fallback.');
+    console.log('Edge passed: seven-pass Liquid, drag during playback, presets, idle, 7 distinct GPU finishes, CSS Reef, Pool depth and Jello contact, reduced motion, zero, phone, disposal and fallback.');
   } finally { await browser.close(); }
 })();

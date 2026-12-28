@@ -25,9 +25,24 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
   const readout = document.createElement('div'); readout.id='intent';
   d.overlay.append(string,readout);
   d.ratio = controls.ratio();
-  strip.hidden = false;
+  strip.hidden = !!d.launcher;
   strip.innerHTML = icon(returning?'dock':'fold') + (returning?'Return to dock':'Fold to shelf');
   const cache = new Map();
+  const guides=document.createElement('div');guides.id='projected-cuts';d.overlay.prepend(guides);
+  let projected;
+  function project(drop) {
+    if (projected===drop && guides.dataset.offset===String(d.offset)) return;
+    projected=drop;guides.dataset.offset=d.offset;guides.replaceChildren();
+    if (!drop) return;
+    for (const [id,r] of Object.entries(drop.next.panes)) {
+      const old=grid.panes[id];
+      if (id===drop.id || !old || (d.zone!=='swap' && ['x','y','w','h'].every(k=>old[k]===r[k]))) continue;
+      if (d.zone==='swap' && id!==d.n.id) continue;
+      const outline=document.createElement('i');
+      if (d.zone==='swap') {outline.dataset.swap='';outline.textContent=names[d.target.active];}
+      place(outline,{...r,y:r.y+d.offset});guides.append(outline);
+    }
+  }
   function proposal(zone, target, slot) {
     const guide=!d.locked && !d.manual;
     const key = [d.movingKey,zone,target?.id,slot,d.ratio,guide].join(':');
@@ -171,7 +186,8 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     map.lastElementChild.setAttribute('transform',`translate(${x},${y})`);
   }
   function update(e, keys=d.keys || e) {
-    const mode=controls.action(keys), x=e.clientX-b.left, sy=e.clientY-b.top;
+    const mode=d.swap && !keys.shiftKey && !keys.ctrlKey && !keys.altKey && !keys.metaKey ? 'swap' : controls.action(keys);
+    const x=e.clientX-b.left, sy=e.clientY-b.top;
     const scroll=viewport.scrollTop, y=sy+scroll;
     const over=x>=0 && x<grid.frame.w && sy>=0 && sy<viewport.clientHeight;
     const beside=!over && sy>=0 && sy<viewport.clientHeight && e.clientX>=0 && e.clientX<innerWidth;
@@ -242,6 +258,8 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
       if (d.preview.firstChild.textContent!==label) d.preview.firstChild.textContent=label;
       if (!d.preview.isConnected) d.overlay.prepend(d.preview);
     } else d.preview.remove();
+    d.overlay.toggleAttribute('data-compact',!!(d.tab && d.movingKey));
+    project(split || zone==='swap' ? d.drop : null);
   }
   return {update, key, spin, lock, close(){strip.hidden=true;strip.classList.remove('armed');}};
 };

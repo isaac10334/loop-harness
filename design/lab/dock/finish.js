@@ -9,9 +9,7 @@
   const contour = $('contour'), sliders = [...contour.querySelectorAll('input')];
   const rims = {
     liquid:{smooth:100,radius:26,soften:28}, pool:{smooth:100,radius:38,soften:70,ripples:75},
-    jello:{smooth:100,radius:17,soften:58,stretch:48}, gel:{smooth:90,radius:42,soften:36},
-    metal:{smooth:100,radius:28,soften:24}, resin:{smooth:95,radius:24,soften:20},
-    ooze:{smooth:84,radius:30,soften:15}, wax:{smooth:90,radius:24,soften:24},
+    jello:{smooth:100,radius:17,soften:58,stretch:48}, wax:{smooth:90,radius:24,soften:24},
   };
   let frame = 0, pointer, gpu, disposed = false, previous=0, splash=-Infinity;
   function tune() {
@@ -33,11 +31,32 @@
     rims[root.dataset.finish][input.id]=input.valueAsNumber;
     tune();request();
   };
-  window.rigidDock = () => ['prism','celadon','frost','mica','alloy'].includes(root.dataset.finish);
+  const hardware = () => root.dataset.finish==='reef';
+  window.rigidDock = () => hardware() || ['prism','mica'].includes(root.dataset.finish);
 
   function bounds(el) {
     const r = el.getBoundingClientRect();
     return [r.left,r.top,r.width,r.height];
+  }
+  // Four samples along the bezel. Read only the instrument's public controls,
+  // never its pixels, text, or ticking playback meters.
+  function signal(panel) {
+    const section=panel.querySelector(':scope > section');
+    if (!section) return;
+    if (section.id==='seq') {
+      const beats=[0,0,0,0];
+      section.querySelectorAll('.pad').forEach((pad,i)=>{
+        if (pad.ariaPressed==='true' && !pad.classList.contains('muted')) beats[(i%16)>>2]+=1/16;
+      });
+      return beats;
+    }
+    if (section.querySelector('#mute[aria-pressed=true]')) return [0,0,0,0];
+    const values=[...section.querySelectorAll('input[type=range]')].slice(0,4)
+      .map(input=>(input.valueAsNumber-input.min)/((input.max || 100)-input.min || 1));
+    const choices=[...section.querySelectorAll('.load,[data-shape]')];
+    const selected=choices.findIndex(button=>button.ariaPressed==='true');
+    if (selected>=0) values.push(selected/Math.max(1,choices.length-1));
+    if (values.length) return [0,1,2,3].map(i=>values[i%values.length]);
   }
   function draw() {
     frame = 0;
@@ -52,6 +71,7 @@
     const z = el => el===moving ? 12 : el.classList.contains('floating') ? +el.style.zIndex || 5 : 0;
     panels.sort((a,b) => z(a)-z(b));
     const style=root.dataset.finish;
+    const glass=style==='liquid' || style==='pool' || style==='prism';
     const motion=reduced.matches ? null : flow;
     const pressure=flow?.pressure ?? 0;
     const now=performance.now();
@@ -64,11 +84,12 @@
     const ringing=gpu.draw({style,dt,rigid,pressure,rim,age,intensity:depth.valueAsNumber/100,
       key:reduced.matches ? null : flow || pointer, vx:motion?.vx || 0,vy:motion?.vy || 0,
       panels:panels.map(el=>({
-        box:bounds(el),voice:el.dataset.voice,bank:!z(el),contact:Number(el.classList.contains('contact')),
+        box:bounds(el),voice:el.dataset.voice,signal:glass ? signal(el) : null,
+        bank:!z(el),contact:Number(el.classList.contains('contact')),
         lift:el!==moving ? 0 : el.classList.contains('arriving') ? pressure : 1,
       })),
     });
-    if (dt && held && (ringing || ['liquid','pool','gel','resin','metal','ferro'].includes(style))) request();
+    if (dt && held && (ringing || style==='liquid' || style==='pool')) request();
     // The gesture driver owns its own spring. Only follow independent layout animations here.
     if (!flow && !reduced.matches && panels.some(el => el.getAnimations().some(a => a.playState==='running'))) request();
   }
@@ -80,6 +101,11 @@
     cancelAnimationFrame(frame);
     draw();
   };
+  // Relative dials and preset loads update ARIA without native input events.
+  // Ignore playhead/style mutations so a stationary rack stays idle.
+  const controls=new MutationObserver(request);
+  controls.observe(viewport,{subtree:true,attributeFilter:['aria-pressed','aria-valuetext']});
+  viewport.addEventListener('input',request);
   viewport.addEventListener('focusin', request);
   viewport.addEventListener('scroll', request, {passive:true});
   document.addEventListener('visibilitychange', request);
@@ -109,10 +135,12 @@
   menu.addEventListener('beforetoggle', placeMenu);
   window.addEventListener('resize', placeMenu);
   function status() {
+    const solid=hardware();
+    if (solid) depth.value=0;
     const active = !!gpu && depth.valueAsNumber>0;
     root.dataset.renderer = gpu ? 'gpu' : gpu===null ? 'fallback' : 'loading';
-    $('renderer').value = $('gpu-status').textContent = gpu ? 'vgpu / WebGPU' : gpu===null ? 'CSS fallback' : 'Starting…';
-    depth.disabled = gpu===null;
+    $('renderer').value = $('gpu-status').textContent = solid ? 'CSS hardware' : gpu ? 'vgpu / WebGPU' : gpu===null ? 'CSS fallback' : 'Starting…';
+    depth.disabled = solid || gpu===null;
     tune();
     for (const button of levels) {
       button.disabled=depth.disabled;
@@ -124,21 +152,28 @@
     canvas.toggleAttribute('data-ready',active);
     request();
   }
-  function choose(button) {
-    const material=button.dataset.material;
-    const name = {metal:'Metal',ooze:'Ooze',frost:'Frost',celadon:'Glaze',aerogel:'Aero'}[material] || material[0].toUpperCase()+material.slice(1);
-    root.dataset.finish = button.dataset.material;
+  // The shelf, URL and embedding workspace all use the same selection path.
+  function setDockFinish(material) {
+    const button=looks.find(b=>b.dataset.material===material);
+    if (!button) return false;
+    const changed=root.dataset.finish!==material;
+    const name=button.querySelector('i').nextSibling.textContent.trim();
+    root.dataset.finish=material;
     depth.value=button.dataset.depth;
-    picker.querySelector('i').dataset.look = root.dataset.finish;
-    picker.querySelector('span').textContent = name;
-    picker.title = `Panel material: ${button.querySelector('i').nextSibling.textContent}`;
+    picker.querySelector('i').dataset.look=material;
+    picker.querySelector('span').textContent=name;
+    picker.title=`Panel material: ${name}`;
     looks.forEach(b => b.setAttribute('aria-pressed', b === button));
+    if (changed) {pointer=null;splash=-Infinity;}
     status();
+    if (changed) window.dispatchEvent(new CustomEvent('dockfinishchange',{detail:{material}}));
+    return true;
   }
-  looks.forEach(button => button.onclick = () => choose(button));
-  choose(looks.find(button => button.dataset.material===location.hash.slice(1)) || looks[0]);
+  window.setDockFinish=setDockFinish;
+  looks.forEach(button => button.onclick = () => setDockFinish(button.dataset.material));
+  if (!setDockFinish(location.hash.slice(1))) setDockFinish(looks[0].dataset.material);
   depth.oninput = () => {
-    looks.find(b=>b.dataset.material===root.dataset.finish).dataset.depth=depth.value;
+    if (!hardware()) looks.find(b=>b.dataset.material===root.dataset.finish).dataset.depth=depth.value;
     status();
   };
   for (const button of levels) button.onclick=()=>{depth.value=button.dataset.level;depth.oninput();};
@@ -174,6 +209,7 @@
   window.addEventListener('pagehide',event=>{
     if (event.persisted) return;
     disposed=true;
+    controls.disconnect();
     cancelAnimationFrame(frame);
     gpu?.dispose();
   });

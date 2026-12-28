@@ -10,7 +10,7 @@ const path=require('node:path');
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6000);
     const root=process.env.LAB_ROOT ? path.join(process.env.LAB_ROOT,'dock') : __dirname;
-    await p.goto(pathToFileURL(path.join(root,'index.html')).href+'#sand');
+    await p.goto(pathToFileURL(path.join(root,'index.html')).href+'#mica');
     await p.waitForSelector('#tab-phase');
     const m=p.mouse,k=p.keyboard,rect=s=>p.locator(s).boundingBox();
     const frame=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));

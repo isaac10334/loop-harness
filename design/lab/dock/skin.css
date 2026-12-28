@@ -1,0 +1,225 @@
+@import url('./skin-shared.css');
+
+:is(html,.panel)[data-finish] {
+  --ink:var(--dock-ink); --dim:var(--dock-dim); --orange:var(--dock-accent); --mint:var(--dock-signal);
+  --surface:var(--dock-case); --edge:var(--dock-edge); --well:var(--dock-well);
+  --chassis:var(--dock-glaze),var(--dock-case);
+  --key-shadow:var(--dock-lift);
+  --switch:var(--dock-glaze),var(--dock-accent);
+  --switch-ink:#111a27;
+  --readout:#edf6ff; --legend:#b6c6dd;
+  color:var(--ink);
+}
+html:root[data-finish] { background:var(--well) }
+html[data-finish] #bench .panel[data-finish] {
+  background:var(--chassis); border-color:var(--edge); box-shadow:var(--dock-lift);
+}
+html[data-finish] :is(main,section,#patches,.matrix,dialog,[popover],.blueprint) { scrollbar-color:var(--dock-trim) transparent }
+html[data-finish] :is(header,footer) { background:var(--chassis); border-color:var(--well) }
+html[data-finish] header { box-shadow:inset 0 1px #ffffff14,0 2px 7px #0005 }
+html[data-finish] header a { color:var(--ink) }
+html[data-finish] h1 { border-color:var(--edge) }
+html[data-finish] .transport {
+  background:linear-gradient(125deg,#ffffff0c,transparent 40%),var(--dock-bezel);
+  box-shadow:var(--dock-inset); color:var(--readout);
+}
+.transport #clock { color:var(--dock-signal); text-shadow:0 0 7px color-mix(in srgb,currentColor 42%,transparent) }
+.transport #clock span { color:var(--legend) }
+.transport label { color:var(--legend); border-color:#ffffff30 }
+.transport #tempo { color:var(--readout) }
+html[data-finish] :is(#play,#stop,#finish,#instruments,#help,#inspect,#undo,#redo,#reset,#dice,#clear,#stars,#mute,#next,#prev,#guide-done),
+html[data-finish] :is(#patterns,#shapes,#surfaces,#liquid-levels,#shelf) button {
+  background:var(--dock-face); color:var(--ink); border-color:transparent; box-shadow:var(--dock-lift);
+}
+html[data-finish] :is(#play,#guide-done) { background:var(--switch); color:var(--switch-ink); box-shadow:var(--key-shadow) }
+html[data-finish] #instruments { border-radius:8px; color:var(--dock-accent); box-shadow:var(--dock-lift),inset 0 0 0 1px var(--dock-trim) }
+html[data-finish] #instruments .icon { color:inherit }
+html[data-finish] :is(#patterns,#shapes,#liquid-levels,.bank label) {
+  background:var(--well); box-shadow:var(--dock-inset); color:var(--ink); border-color:transparent;
+}
+html[data-finish] :is(#catalog,#finish-shelf,dialog) {
+  color:var(--ink); background:var(--chassis); border-color:var(--edge);
+  box-shadow:inset 0 1px #ffffff33,0 5px 12px #02051055,0 19px 52px #05061585;
+}
+html[data-finish] #catalog button { color:var(--dock-ink); background:var(--dock-face); border-color:transparent; box-shadow:var(--dock-lift) }
+html[data-finish=reef] #catalog svg { color:color-mix(in srgb,var(--ink) 54%,#0a1626) }
+html[data-finish] #finish-shelf label[for=inset] { white-space:nowrap }
+html[data-finish] #finish-shelf output[for=inset] { flex:0 0 38px }
+html[data-finish] #inherit { color:var(--dock-ink); background:var(--dock-face); box-shadow:var(--dock-lift) }
+.swatch[data-look=reef] {
+  background:radial-gradient(circle at 73% 60%,#ff8180 0 13%,#903e44 14% 17%,transparent 18%),
+    radial-gradient(circle at 30% 43%,#3c465b 0 19%,#182031 20% 24%,transparent 25%),linear-gradient(145deg,#fffdf6,#d6d1c4);
+  box-shadow:inset 0 1px white,inset 0 -2px #979695,0 1px 2px #080c2166;
+}
+html[data-finish] :is(#patterns,#shapes,#surfaces,#liquid-levels) button[aria-pressed=true],
+html[data-finish] :is(#inspect,#stars,#mute)[aria-pressed=true],
+html[data-finish] #finish:has(+ :popover-open),html[data-finish]:has(#catalog:popover-open) #instruments {
+  background:var(--dock-active); color:var(--dock-active-ink); box-shadow:var(--dock-down);
+}
+html[data-finish] #surfaces button[aria-pressed=true] { border-color:var(--dock-accent) }
+#surfaces button[aria-pressed=true] small,#finish:has(+ :popover-open)::after { color:inherit; border-color:currentColor }
+html[data-finish] :is(#surfaces,#catalog) button:hover { border-color:var(--dock-focus) }
+html[data-finish] :is(#play,#stop,#finish,#instruments,#help,#inspect,#undo,#redo,#reset,#dice,#clear,#stars,#mute,#next,#prev,#guide-done):enabled:active,
+html[data-finish] :is(#shapes,#patterns,#catalog,#surfaces,#liquid-levels) button:enabled:active { box-shadow:var(--dock-down) }
+@media (hover:hover) {
+  html[data-finish] :is(header,.seq-tools,.patch-info,.bank,.level,#shapes,#patterns,#liquid-levels) button:enabled:hover {
+    outline:1px solid var(--dock-focus); outline-offset:-1px;
+  }
+}
+html[data-finish] :is(header,#bench,#catalog,dialog) button:focus-visible { outline:2px solid var(--dock-focus); outline-offset:-2px }
+
+/* The GPU paints joined in-place panels. Only detached instruments need a solid backing. */
+html[data-finish] .panel>section { margin:0 var(--panel-inset,6px) var(--panel-inset,6px) }
+@container (width < 320px) {
+  html[data-finish] .panel>section { margin-inline:var(--panel-inset,2px) }
+}
+html[data-finish] #bench .panel:is(.held,.floating,.arriving) {
+  background:linear-gradient(120deg,color-mix(in srgb,var(--key) 11%,transparent),transparent 65%),var(--chassis);
+  border-color:color-mix(in srgb,var(--key) 62%,var(--edge));
+  box-shadow:inset 0 1px #ffffff47,0 2px 5px #0005,0 12px 27px #01061480;
+}
+html[data-finish] .panel .bar>[data-act] { color:var(--dim) }
+html[data-finish] .bar>[data-act]:hover { color:var(--ink); background:var(--dock-face); box-shadow:var(--dock-lift) }
+html[data-finish] .bar>[data-act]:active { box-shadow:var(--dock-down) }
+html[data-finish] .bar [role=tab][aria-selected=true] {
+  background:linear-gradient(150deg,color-mix(in srgb,var(--key) 14%,transparent),transparent 85%),var(--well);
+  box-shadow:var(--dock-inset); color:var(--ink);
+}
+html[data-finish] .panel .bar .voice { color:var(--key) }
+html[data-finish] .bar [role=tab]:hover { color:var(--ink) }
+html[data-finish] #tone { background:transparent }
+.bank input::placeholder { color:var(--dim); opacity:1 }
+.bank label:focus-within { outline:2px solid var(--dock-focus) }
+html[data-finish] .patch-row .load { color:var(--ink) }
+html[data-finish] .patch-row .favorite { color:var(--dim) }
+html[data-finish] .patch-row:hover { background:color-mix(in srgb,var(--dock-cap) 52%,transparent) }
+html[data-finish] .patch-row:has(.load[aria-pressed=true]) {
+  color:var(--dock-active-ink); background:var(--dock-active); box-shadow:var(--dock-inset); border-color:var(--dock-trim);
+}
+html[data-finish] .patch-row:has(.load[aria-pressed=true]) :is(.load,.favorite) { color:inherit }
+html[data-finish] .patch-row:has(.load[aria-pressed=true]) small { color:var(--legend) }
+html[data-finish] .patch-row button:hover { background:none }
+html[data-finish] .load canvas { box-shadow:0 0 0 1px #06091155,0 1px 2px #0004 }
+html[data-finish] :is(.wave-tools label,#phase label,.seq-tools,#dials label,.track) { color:var(--ink) }
+html[data-finish] :is(#meters,#steps>span) { color:var(--dim) }
+html[data-finish] #steps>span:nth-child(4n+2) { color:var(--ink) }
+html[data-finish] #steps .pad { background:var(--dock-face); box-shadow:var(--dock-lift) }
+html[data-finish] #steps .pad[aria-pressed=true] {
+  background:var(--dock-glaze),var(--color);
+  box-shadow:inset 0 1px 1px #fffc,inset 0 -2px 2px #080e232e,0 1px 1px #0008;
+}
+html[data-finish] #steps .pad:active { box-shadow:var(--dock-down) }
+html[data-finish] #steps .pad:hover { outline-color:var(--dock-focus) }
+html[data-finish] #steps .pad:focus-visible { outline-color:var(--dock-focus); box-shadow:inset 0 0 0 3px var(--well) }
+html[data-finish] .dial::before {
+  background:repeating-conic-gradient(from 225deg,#cad5e46b 0deg 1.4deg,transparent 1.4deg 18deg),var(--dock-bezel);
+  box-shadow:inset 0 0 0 2px var(--dock-bezel);
+}
+html[data-finish] .dial::after {
+  background:linear-gradient(145deg,#fff4,transparent 44%,#080f2259),var(--dock-cap); border-color:var(--dock-glass);
+  box-shadow:inset 0 2px 2px #fff4,inset 0 -3px 2px #03081755,0 3px 5px #020611aa;
+}
+html[data-finish] :is(#scan,#shift,#volume)::-webkit-slider-thumb {
+  background:var(--switch); box-shadow:inset 0 1px #fff9,inset 0 -1px #0003,0 1px 1px #0a1626,0 2px 3px #0004;
+}
+html[data-finish] #volume::-webkit-slider-thumb { background:linear-gradient(90deg,transparent 44%,var(--dock-glass) 45% 55%,transparent 56%),var(--switch) }
+
+:is(html,.panel)[data-finish=reef] {
+  --chassis:var(--dock-shell); --key-shadow:var(--dock-coral);
+  --lip:inset 0 2px 2px #fff,inset 1px 0 2px #fffc,inset 0 -2px 1px #777879,
+    inset 0 -4px #a4a19c,inset 0 -5px 4px #837b6b47;
+  --coral:#ff657d; --sand:#ffdc7c; --kelp:#29dbac;
+}
+html:root[data-finish=reef] {
+  background:radial-gradient(ellipse at 43% 10%,#58698588,transparent 80%),
+    radial-gradient(circle,#96b0c431 1px,transparent 1.5px) center/24px 24px,linear-gradient(122deg,#374966,#202638);
+}
+html[data-finish=reef] header { border-color:#68696a; box-shadow:var(--lip),0 3px 7px #14192c80 }
+html[data-finish=reef] h1 { text-shadow:0 1px white }
+html[data-finish=reef] h1 svg { color:#e24859 }
+html[data-finish=reef] #instruments { background:var(--switch); color:var(--switch-ink); box-shadow:var(--dock-coral) }
+html[data-finish=reef] .transport { background:linear-gradient(115deg,#343c50,#192034) }
+html[data-finish=reef] #stop,
+:is(html[data-finish=reef] .panel:not([data-finish]),.panel[data-finish=reef]) :is(#prev,#next) {
+  background:linear-gradient(#505c74,#333d52); color:#fff; box-shadow:inset 0 1px #fff6,0 2px #151d2f,0 0 0 1px #12192a;
+}
+html[data-finish=reef] #play { box-shadow:inset 0 1px #fff9,inset 0 -2px #d5535c,0 1px #903e44,0 2px 2px #070b18 }
+html[data-finish=reef] #play[aria-label^=Pause] { background:var(--kelp); box-shadow:var(--dock-down) }
+html[data-finish=reef] :is(#gpu-status,#finish-shelf #renderer) { color:var(--dim) }
+html[data-finish=reef] #gpu-status::before { box-shadow:inset 0 1px 2px #0005,0 0 0 2px #55666a,0 1px 1px 2px white }
+:is(html[data-finish=reef] #bench .panel:not([data-finish]),#bench .panel[data-finish=reef]) {
+  border-color:#dbdcd9; background:var(--dock-shell); box-shadow:var(--lip),0 2px 4px #0f142963;
+  border-radius:22px 22px 32px 22px;
+  &:is(.held,.arriving,.floating) {
+    background:var(--dock-shell); border-color:#dbdcd9; box-shadow:var(--lip),0 2px #858485,0 5px #151b2970,0 14px 18px #10152ba1;
+  }
+  .bar { box-shadow:inset 0 -1px #ffffff95,inset 0 -2px #615e551f }
+  .bar .grip::before {
+    background:radial-gradient(ellipse,#3b415199 0%,#202231 25%,#fff 38%,transparent 58%) center/6px 6px;
+  }
+  .bar [role=tab][aria-selected=true] { background:var(--dock-active); color:white; box-shadow:var(--dock-inset) }
+  .bar [role=tab]:not([aria-selected=true]) .voice { color:var(--dim) }
+  .bar [role=tab]:not([aria-selected=true]):hover { background:var(--well) }
+  .patch-row:not(:has(.load[aria-pressed=true])) .favorite[aria-pressed=true] svg { color:#91550d; fill:#ffcc60 }
+  :is(.patch-row:has(.load[aria-pressed=true]),.bar [aria-selected=true]) { --dock-focus:#64f4ef }
+  :is(.screen,.response,#orbit) {
+    color:var(--readout); border-color:#121725; border-radius:9px; background-color:var(--dock-bezel);
+    background-image:linear-gradient(123deg,#ffffff12,#ffffff02 42%,transparent 42%),
+      radial-gradient(circle,#b0d2ff21 .7px,transparent 1px),linear-gradient(160deg,#1a395b,#151a35 75%);
+    background-size:auto,15px 15px,auto;
+    box-shadow:0 0 0 3px #121725,0 2px 0 3px #5c687b,0 4px 1px 3px #fffd,inset 0 3px 9px #070d30ae;
+  }
+  :is(#type,#readout,.response small) { color:var(--legend) }
+  .dial::after {
+    border-color:#161e32;
+    background:radial-gradient(circle at 43% 40%,#515c71 0%,#343d52 57%,transparent 59%),
+      repeating-conic-gradient(#192135 0 2deg,#566078 2deg 4deg);
+    box-shadow:inset 1px 2px 2px #ffffff7a,inset 0 -4px 3px #0a0e208c,0 4px 5px #091428c9;
+  }
+  #dials output { color:var(--ink) }
+  #dials .dial:has(input:focus-visible) { outline-color:var(--dock-focus) }
+  /* One mute key and sixteen pads per voice, including the vertical arrangement. */
+  #steps button:nth-of-type(-n+17) { --enamel:var(--coral) }
+  #steps button:nth-of-type(n+18) { --enamel:var(--sand) }
+  #steps button:nth-of-type(n+35) { --enamel:var(--kelp) }
+  #steps button:nth-of-type(n+52) { --enamel:#9269eb }
+  #steps .track::before { background:var(--enamel) }
+  #steps .pad {
+    border-radius:6px; background:var(--dock-face);
+    box-shadow:inset 0 0 0 1px #686a6b,inset 0 -3px #b7b5ae,inset 0 3px 2px #fff,0 1px 2px #202b4452;
+  }
+  #steps .pad[aria-pressed=true] {
+    background:var(--dock-glaze),var(--enamel);
+    box-shadow:inset 0 0 0 1px #414656,inset 0 3px 2px #fff7,inset 0 -3px #10193142,0 1px 2px #202b4452;
+  }
+  #steps .pad:active { box-shadow:var(--dock-down) }
+  #steps.playing::after { background:#11356630; border-color:var(--dock-focus) }
+  .track:hover { background:#19203413 }
+  #meters i {
+    background:linear-gradient(90deg,transparent var(--level),#364059 var(--level)),linear-gradient(90deg,#187bb4,var(--kelp) 45%,var(--sand) 78%,var(--coral) 92%);
+  }
+  :is(#scan,#shift,#volume)::-webkit-slider-thumb {
+    background:linear-gradient(90deg,#3a4151 42%,#fff 42% 58%,#3a4151 58%); border-radius:4px;
+    box-shadow:inset 0 2px 1px #fff5,0 2px #181c29,0 3px 4px #0006;
+  }
+  :is(#scan,#shift) { background:linear-gradient(#181c29,#343947) center/100% 5px no-repeat,linear-gradient(white,white) center/100% 7px no-repeat }
+  #volume { background:linear-gradient(#181c29,#343947) center/100% 7px no-repeat,linear-gradient(white,white) center/100% 9px no-repeat,repeating-linear-gradient(90deg,#767b86 0 1px,transparent 1px 5%) bottom/100% 5px no-repeat }
+}
+
+/* Reverse-side calibration and the guide are dark displays even in a light enclosure. */
+html[data-finish=reef] :is(.blueprint,dialog,#rail,#return-strip,#shelf),.panel[data-finish=reef] .blueprint {
+  --ink:#edf2fc; --dim:#b6c6dd; --well:#111929; --surface:#202a40; --edge:#49566b;
+  --orange:#ff9a9b; --mint:#64f4ef; --dock-focus:#64f4ef; color:var(--ink);
+}
+html[data-finish=reef] .blueprint,.panel[data-finish=reef] .blueprint { background-color:var(--dock-bezel) }
+html[data-finish=reef] dialog { background:var(--surface) }
+html[data-finish=reef] #shelf button,html[data-finish=reef] #rail:not(.armed) { background:var(--dock-bezel) }
+html[data-finish=reef] #return-strip.armed { color:#0b1924 }
+html[data-finish=reef] #surfaces button:not([aria-pressed=true]) {
+  box-shadow:inset 0 0 0 1px #888889,inset 0 2px 2px #fff,inset 0 -3px #b7b5ae,0 1px 1px #202b4445;
+}
+html[data-finish=reef] #catalog button { box-shadow:inset 0 0 0 1px #89898a,inset 0 -3px #b7b5ae,0 1px 2px #202b443b }
+html[data-finish=reef] #surfaces button:active,html[data-finish=reef] #catalog button:active { box-shadow:var(--dock-down) }
+html[data-finish=reef] :is(#finish-shelf,#catalog) { box-shadow:var(--lip),0 3px #68696a,0 12px 24px #10152b99 }
+html[data-finish=reef] #contour output { color:var(--ink) }
+html[data-finish=reef] :is(#finish-shelf,#catalog,.panel,header) :focus-visible { outline-color:var(--dock-focus) }

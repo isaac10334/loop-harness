@@ -1,0 +1,32 @@
+ui-button,ui-toolbar-button,ui-toolbar-input { display:contents }
+ui-scroll-area,ui-scroll-area-viewport,ui-scroll-area-content { display:block; min-height:0 }
+ui-scroll-area { position:relative; flex:1; overflow:hidden }
+ui-scroll-area-viewport { width:100%; height:100%; overflow:auto; overscroll-behavior:contain }
+ui-scroll-area-content { padding-right:7px }
+#catalog { position:fixed; inset:auto; margin:0; width:min(412px,100vw - 16px); height:min(580px,100dvh - 70px); padding:16px 10px 12px 16px; border:1px solid var(--dock-edge); border-radius:16px; color:var(--dock-ink); background:var(--dock-case); box-shadow:0 14px 42px #0009 }
+#catalog:popover-open { display:flex; flex-direction:column; gap:8px }
+#catalog h2 { font-size:17px; letter-spacing:-.03em }
+#catalog h3 { margin:12px 0 6px; color:var(--dock-dim); font-size:12px; font-weight:600 }
+#catalog-items>div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px }
+#catalog button { height:46px; width:100%; justify-content:flex-start; gap:9px; font-size:13px; color:var(--dock-ink); background:var(--dock-cap); border:1px solid var(--dock-edge); border-radius:9px }
+#catalog button:not([data-present]) { cursor:grab; touch-action:pan-y }
+.held .plate { width:26px; height:22px; fill:none }
+#catalog button:hover { border-color:var(--dock-focus) }
+#catalog button[data-present]::after { content:''; width:5px; height:5px; background:var(--dock-focus); border-radius:50%; margin-left:auto }
+#catalog svg { width:30px; height:26px; color:var(--ink); fill:none; flex:none }
+#catalog .plate { stroke-width:1.5 }
+#catalog .icon { height:18px }
+.panel>.subsurface { overflow:hidden; border-radius:10px; background:var(--dock-well) }
+.subsurface iframe { display:block; border:0; width:100%; height:100% }
+body[data-drag] iframe { pointer-events:none }
+[data-nested] header :is(a,h1,.transport),[data-nested] #counts { display:none }
+[data-nested] header { height:44px; padding:4px 8px }
+[data-nested] header nav { margin:0; width:100%; justify-content:space-between }
+[data-nested] main { margin:5px 6px 0 }
+[data-nested] footer { height:26px }
+[data-nested] #hint { font-size:11px }
+#instruments { white-space:nowrap }
+@media (max-width:1650px) { header .transport { position:static; transform:none; margin-left:auto } }
+@media (max-width:1300px) { #instruments span { display:none } #instruments { width:32px; padding:0 } }
+@media (max-width:365px) { body header h1 { display:none } }
+@media (max-width:410px) {  #catalog button { font-size:12px; gap:5px; padding:0 5px } #catalog svg { width:23px } }

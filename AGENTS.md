@@ -12,7 +12,7 @@ Start with [README.md](README.md) for what runs, [VISION.md](VISION.md) for the 
 | `design/` | [Offline prototype](design/index.html) and [guide](design/README.md). Open directly in a browser; fixtures reset on reload. Not connected to the service. |
 | `design/src/`, `design/styles/` | Desk shell, panel interactions, variants, planning and ordered CSS. `design/index.html` declares load order. |
 | `design/landing/`, `design/playground/` | Interactive introduction and isolated component bench; open either `index.html` directly. |
-| `design/lab/` | [Instrument lab](design/lab/index.html): independent live studies, A/B comparison and local review notes. The optional `finish/` and `liquid/` VGPU builds share the pinned `liquid/` lockfile. `check-lab.mjs` checks all studies, `check-finishes.mjs` the GPU paths. See the [lab guide](design/lab/README.md). |
+| `design/lab/` | [Instrument lab](design/lab/index.html): Magnetic Dock hosts live studies and nested docks. Fragment links open the comparison bench and local review notes. The optional UI SDK and VGPU builds share the pinned `liquid/` lockfile. `check-lab.mjs` checks all studies, `check-finishes.mjs` the GPU paths. See the [lab guide](design/lab/README.md). |
 | `design/references/` | Curated, searchable public links and interaction tests in `field-notes.js`. Keep third-party captures and personal examples out of Git. |
 | `design/components/` | Path lens, route playback and offline UI SDK behavior. The desk connects snapshots to Plan in `design/src/replay.js`. See the design guide for provenance. |
 | `design/plugins/` | Trusted demo tools and widgets, not a sandbox or proof of Wasm execution. |

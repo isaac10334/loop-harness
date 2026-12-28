@@ -23,7 +23,7 @@
   guide.innerHTML = `
     <form method="dialog">
       <h2 id="guide-title">Dock guide</h2>
-      <p>Drag a tab or grip a group. Stack in the center, split at a panel edge, or pull to the outer rim to split the whole desk.</p>
+      <p>Drag a tab to place it, or the grip to move a group. Center stacks, edges split. Hold before dragging to swap. Middle-click a tab or press Delete to close it.</p>
       <div class="drag-profile">
         <div class="drag-bindings">
           ${bindings.map(([id, key, initial]) => `
@@ -48,7 +48,7 @@
       <details id="guide-keys">
         <summary>Gestures &amp; shortcuts</summary>
         <dl>
-          <dt>Inspect</dt><dd>Press <kbd>I</kbd> to flip the panels. Set the size each instrument likes, then try a divider. Pull through a guide or hold Shift for free sizing. Pinning a split or pressing 1/2/3 overrides the suggestion. Escape flips back.</dd>
+          <dt>Inspect</dt><dd>Press <kbd>I</kbd> to flip the panels. Set the size each instrument likes, then try a divider. Shift skips guides, not limits. Set a maximum axis, finish or close lock per instrument. Pinning a split or pressing 1/2/3 overrides the suggestion. Escape flips back.</dd>
           <dt>Pin &amp; pull</dt><dd>Over a panel, tap <kbd>Space</kbd>, right-click or tap a second finger. Pull from that point to cut a split. Pull farther to grow it, or return to the pin to stack. Repeat to unpin. <kbd>Enter</kbd> drops, <kbd>Esc</kbd> cancels.</dd>
           <dt>Splice</dt><dd>Trace a divider along its length to open a channel between both sides. Cross it normally to target just one panel.</dd>
           <dt>Scroll</dt><dd>Hold near the top or bottom edge.</dd>

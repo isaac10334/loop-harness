@@ -1,3 +1,10 @@
+#tab-carry,#swap-ready { position:absolute; left:0; top:0; z-index:24; display:flex; align-items:center; gap:7px; height:32px; max-width:160px; padding:0 12px; border-radius:10px; color:var(--dock-ink); background:var(--dock-cap); border:1px solid var(--dock-accent); box-shadow:var(--dock-lift); pointer-events:none; font-weight:600; white-space:nowrap }
+#tab-carry svg { color:var(--dock-focus) }
+#swap-ready { position:fixed; background:#ffe3ac; color:#39270d; border-color:#f5b85e }
+#projected-cuts i { position:absolute; z-index:11; border:1px dashed color-mix(in srgb,var(--dock-focus) 74%,transparent); border-radius:12px; pointer-events:none }
+#projected-cuts i[data-swap] { display:grid; place-content:center; z-index:14; color:#ffdb92; font:600 14px 'Segoe UI',sans-serif; text-shadow:0 2px 4px #000; border:2px solid currentColor; background:#624b1a44 }
+#overlay[data-compact] #preview { border-radius:9px; border-color:var(--dock-focus); background:color-mix(in srgb,var(--dock-focus) 8%,transparent) }
+#overlay[data-compact] #preview::before { filter:drop-shadow(0 0 4px currentColor) }
 #redo { width:30px; padding:0 }
 #redo svg { transform:scaleX(-1) }
 #hint { white-space:nowrap }

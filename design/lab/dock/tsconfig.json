@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
+    "strict": true, "noEmit": true, "allowJs": true, "checkJs": true,
+    "paths": { "@ui-sdk/web/*": ["../liquid/node_modules/@ui-sdk/web/dist/*", "../liquid/node_modules/@ui-sdk/web/dist/entries/*"] }
+  },
+  "include": ["*.ts", "workspace.js", "embedded.js"]
+}

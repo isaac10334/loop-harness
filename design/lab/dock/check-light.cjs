@@ -46,7 +46,7 @@ function observe(vertical) {
     const p=await browser.newPage({offline:true,viewport:{width:1112,height:757},deviceScaleFactor:1.1});
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(10000);
-    for(const style of ['liquid','metal','jello','sand']) {
+    for(const style of ['liquid','prism','jello','mica']) {
       await p.goto(`${url}?case=${style}#${style}`);
       await p.waitForSelector(`html[data-finish=${style}][data-renderer=gpu]:not([data-boot]) #alloy[data-ready]`);
       for (const vertical of [true,false]) {

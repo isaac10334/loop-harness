@@ -1,0 +1,114 @@
+/* An iframe has its own cascade. Mirror data-finish onto its html, not the iframe element. */
+:is(html[data-finish],html[data-dock-finish],.panel[data-finish]) {
+  --dock-accent:#b5e4ff; --dock-signal:#80f5df;
+  --dock-case:#151c29; --dock-cap:#27364b; --dock-well:#090e18;
+  --dock-ink:#eff5ff; --dock-dim:#b6c5d9;
+  --dock-edge:color-mix(in srgb,var(--dock-cap),var(--dock-ink) 22%);
+  --dock-focus:var(--dock-accent);
+  --dock-glaze:linear-gradient(166deg,#ffffff18,transparent 56%,#0002);
+  --dock-face:var(--dock-glaze),var(--dock-cap);
+  --dock-lift:inset 0 1px #ffffff35,inset 0 -1px #0003,0 1px 0 var(--dock-well),0 2px 3px #02061366;
+  --dock-inset:inset 0 1px 4px #010411ad,0 1px #ffffff24;
+  --dock-down:inset 0 2px 3px #01041155,0 1px #ffffff24;
+  --dock-active:color-mix(in srgb,var(--dock-accent) 21%,var(--dock-well));
+  --dock-active-ink:var(--dock-accent);
+  --dock-trim:color-mix(in srgb,var(--dock-accent) 55%,var(--dock-cap));
+  --dock-bezel:#121827; --dock-glass:#0b1120;
+  accent-color:var(--dock-accent);
+}
+:is(html[data-finish=liquid],html[data-dock-finish=liquid],.panel[data-finish=liquid]),:is(html[data-finish=pool],html[data-dock-finish=pool],.panel[data-finish=pool]) {
+  --dock-glaze:radial-gradient(ellipse at 25% 0%,#c4faff26,transparent 59%),linear-gradient(160deg,#ffffff09,transparent 60%,#87c7ff1f);
+  --dock-lift:inset 0 1px #d0f9ff63,inset 0 -1px #aacdff4a,inset 0 0 0 1px #bbdfff25,0 2px 4px #01031285;
+}
+:is(html[data-finish=pool],html[data-dock-finish=pool],.panel[data-finish=pool]) {
+  --dock-accent:#8df2eb; --dock-signal:#aab9ff;
+  --dock-case:#10212a; --dock-cap:#1a4050; --dock-well:#07151e;
+}
+:is(html[data-finish=jello],html[data-dock-finish=jello],.panel[data-finish=jello]) {
+  --dock-accent:#ffad8c; --dock-signal:#ffa7cf;
+  --dock-case:#2c1223; --dock-cap:#60213b; --dock-well:#1a0a17;
+  --dock-dim:#eabcca;
+  --dock-glaze:linear-gradient(#ffdcbe42,transparent 27%,#40001a3d 88%,#ff4c4c24);
+  --dock-lift:inset 0 2px 2px #ffe9cc6b,inset 0 -3px 1px #39001f61,0 2px 3px #160412aa;
+}
+:is(html[data-finish=mica],html[data-dock-finish=mica],.panel[data-finish=mica]) {
+  --dock-accent:#ffcd9e; --dock-signal:#ebadfb;
+  --dock-case:#271d32; --dock-cap:#4a324e; --dock-well:#170e21; --dock-dim:#d7bed9;
+  --dock-glaze:linear-gradient(123deg,#a995ff20,transparent 29%,#ffd9a229 53%,#ed8e8c14 64%,transparent 85%);
+}
+:is(html[data-finish=prism],html[data-dock-finish=prism],.panel[data-finish=prism]) {
+  --dock-accent:#bdccff; --dock-signal:#95eafc;
+  --dock-case:#111a2e; --dock-cap:#253860; --dock-well:#080e20;
+  --dock-glaze:linear-gradient(129deg,#abc7ff2e,transparent 36%,#15255529 36% 76%,#70cfff17 76%);
+  --dock-lift:inset 1px 1px #cdfaff65,inset -1px -1px #909cff69,0 2px 2px #03081b;
+}
+:is(html[data-finish=aerogel],html[data-dock-finish=aerogel],.panel[data-finish=aerogel]) {
+  --dock-accent:#a3dfff; --dock-signal:#ffbb94;
+  --dock-case:#152442; --dock-cap:#2c4974; --dock-well:#0b152d;
+  --dock-ink:#f4faff; --dock-dim:#c3daf9;
+  --dock-glaze:radial-gradient(ellipse at top left,#b6edff40,transparent 75%),linear-gradient(150deg,transparent 75%,#ffb99121);
+  --dock-lift:inset 0 1px #b3e7ff82,inset 0 0 8px #94c9fa55,0 2px 4px #0006;
+}
+:is(html[data-finish=wax],html[data-dock-finish=wax],.panel[data-finish=wax]) {
+  --dock-accent:#ffd480; --dock-signal:#ffac7d;
+  --dock-case:#302218; --dock-cap:#594027; --dock-well:#1b110c;
+  --dock-ink:#fff5e2; --dock-dim:#e2c5a3;
+  --dock-glaze:linear-gradient(153deg,#ffebaa3d,transparent 65%,#bf6a1e30);
+  --dock-lift:inset 0 1px 2px #fff3b887,inset 0 -2px 3px #2e150975,0 2px 3px #170902bf;
+}
+:is(html[data-finish=reef],html[data-dock-finish=reef],.panel[data-finish=reef]) {
+  --dock-accent:#ff8180; --dock-signal:#64f4ef;
+  --dock-ink:#1e2839; --dock-dim:#475263; --dock-focus:#0860cc;
+  --dock-case:#e7e4da; --dock-cap:#fbf9f4; --dock-edge:#999a9a; --dock-well:#cbc9c2;
+  --dock-glaze:linear-gradient(#ffffff24,#161b2c09);
+  --dock-lift:inset 0 2px 2px #ffffff96,inset 0 -2px 2px #1c23351f,
+    0 2px #b7b5ae,0 2px 0 1px #686a6b,0 0 0 1px #686a6b,0 4px 4px #202b4440;
+  --dock-down:inset 0 2px 3px #141c2c66,0 0 0 1px #141c2c,0 1px 1px 1px #fff9;
+  --dock-inset:inset 0 2px 4px #181c296b,0 1px 1px #fff,0 -1px 1px #948f87;
+  --dock-active:#252e43; --dock-active-ink:white; --dock-trim:#3c465b;
+  --dock-bezel:#192034; --dock-glass:#131d52;
+  --dock-shell:linear-gradient(145deg,#fffdf6,transparent 34%,#97939224),var(--dock-case);
+  --dock-coral:inset 0 2px 2px #ffffff7a,inset 0 -2px 2px #682e323b,
+    0 2px #d5535c,0 2px 0 1px #903e44,0 0 0 1px #903e44,0 4px 5px #202b4452;
+}
+
+/* Keep each study's canvas, swatches and gesture targets native. Only instrument controls share keycaps. */
+html[data-embedded][data-dock-finish] {
+  scrollbar-color:var(--dock-trim) var(--dock-well);
+  :is(.transport,.keys,.formations,.modes,.structure,.climate,.presets,.dies,.buttons,#materials,.tools nav,.options,.actions,.bench) button,
+  :is(#play,#reset,#hatch,[data-slot=button]) {
+    background:var(--dock-face); color:var(--dock-ink); border-color:transparent; box-shadow:var(--dock-lift);
+    &:is(#play,.primary) { background:var(--dock-glaze),var(--dock-accent); color:#111a27 }
+    &:is([aria-pressed=true],[aria-selected=true],[data-pressed]) {
+      background:var(--dock-active); color:var(--dock-active-ink); box-shadow:var(--dock-down);
+    }
+    &:enabled:hover { outline:1px solid var(--dock-focus); outline-offset:-1px }
+    &:enabled:active { box-shadow:var(--dock-down) }
+    &:focus-visible { outline:2px solid var(--dock-focus); outline-offset:-2px }
+  }
+  :is(.modes,.structure,.presets,#materials) { background:var(--dock-well); box-shadow:var(--dock-inset) }
+  input[type=range] { accent-color:var(--dock-accent) }
+}
+html[data-embedded][data-dock-finish]:not([data-dock-finish=reef]) main:has(#water) {
+  color:var(--dock-ink); background:var(--dock-glaze),var(--dock-case); border-color:var(--dock-edge);
+  box-shadow:var(--dock-lift),0 12px 32px #09142880;
+  :is(h2,label,#renderer) { color:var(--dock-dim) }
+}
+html[data-embedded][data-dock-finish=reef] {
+  .transport #hatch { background:var(--dock-glaze),var(--dock-accent); box-shadow:var(--dock-coral) }
+  .transport #play { color:white; background:linear-gradient(#48556e,#343d52); box-shadow:inset 0 2px #ffffff55,0 3px #181e2e,0 0 0 1px #181e2e }
+}
+
+/* Only the cross-axis size belongs to the skin. The SDK owns scrolling, thumb travel and hit testing. */
+html:is([data-finish],[data-dock-finish]) [data-slot=scroll-area-scrollbar] {
+  opacity:0; border-radius:8px; background:var(--dock-well); box-shadow:var(--dock-inset);
+}
+html:is([data-finish],[data-dock-finish]) [data-slot=scroll-area-scrollbar][data-visible] { opacity:1 }
+html:is([data-finish],[data-dock-finish]) [data-slot=scroll-area-scrollbar][data-orientation=vertical] { width:10px }
+html:is([data-finish],[data-dock-finish]) [data-slot=scroll-area-scrollbar][data-orientation=horizontal] { height:10px }
+html:is([data-finish],[data-dock-finish]) [data-slot=scroll-area-thumb] {
+  border-radius:inherit; background:var(--dock-glaze),var(--dock-trim);
+  box-shadow:inset 0 0 0 1px var(--dock-well),inset 0 2px 1px #ffffff70,inset 0 -2px 2px #0a12255c;
+}
+html:is([data-finish],[data-dock-finish]) [data-slot=scroll-area-thumb]:is(:hover,[data-dragging]) { background:var(--dock-accent) }
+html:is([data-finish],[data-dock-finish]) [data-slot=scroll-area-viewport]:focus-visible { outline:2px solid var(--dock-focus); outline-offset:-2px }

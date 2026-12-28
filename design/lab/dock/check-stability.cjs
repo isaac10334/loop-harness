@@ -53,7 +53,7 @@ function observe(witnesses) {
       const {renderer}=document.documentElement.dataset;
       if (!boot.visible++) {
         boot.first=renderer;
-        if (!document.querySelector('#patch')?.textContent || !document.querySelector('#steps .pad') ||
+        if (!document.querySelector('#patch-name')?.textContent || !document.querySelector('#steps .pad') ||
             !document.querySelector('#v0')?.textContent) boot.issues.push('instruments not populated');
         stop=window.trackBoxes(witnesses);
       }
@@ -68,7 +68,7 @@ function observe(witnesses) {
 
 function headerIssues() {
   const issues=[];
-  for (const group of ['header > a,header > h1,.transport,header > nav','nav > button','.transport > *']) {
+  for (const group of ['header > a,header > h1,.transport,header > nav','nav > button, #instruments','.transport button,#clock,.transport label']) {
     const boxes=[...document.querySelectorAll(group)].filter(el=>el.checkVisibility({visibilityProperty:true}));
     for (const [i,el] of boxes.entries()) {
       const r=el.getBoundingClientRect(), name=el.id || el.localName;
@@ -162,7 +162,7 @@ function headerIssues() {
       };
       for (const event of ['selectionchange','pointermove','pointerup','click']) document.addEventListener(event,check,true);
     });
-    for (const selector of ['h1','#patch','#clock','.seq-tools > span']) {
+    for (const selector of ['h1','#patch-name','#clock','.seq-tools > span']) {
       await page.locator(selector).dblclick();
       await m.move(...await point(selector,.15)); await m.down(); await m.move(...await point(selector,.85),{steps:5}); await m.up();
     }

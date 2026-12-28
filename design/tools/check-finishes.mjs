@@ -61,10 +61,10 @@ try {
       await p.mouse.down();
       await p.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:12});
       await p.locator('#preview[data-zone=stack]').waitFor();
-      await p.locator('.held > #phase').waitFor();
-      // Crossing the source edge can briefly open a split. Its spring must
-      // return exactly home when only the Phase tab is being moved.
-      await p.waitForFunction(w => document.querySelector('#p-wave').getBoundingClientRect().width===w,start.width);
+      await p.locator('#tab-carry').waitFor();
+      assert.equal(await p.locator('.held').count(),0);
+      // Peeling one tab never lifts the active instrument or its seat.
+      assert.ok(await p.isVisible('#p-wave > #wave'));
       assert.deepEqual(await p.locator('#p-wave').boundingBox(),start);
       await capture(p,'hold');
       await p.mouse.up();
@@ -101,6 +101,17 @@ try {
       assert.ok((await sample.boundingBox()).width > 95);
       await sample.click();
       assert.equal(await backup.getAttribute('html','data-finish'),'prism');
+      await backup.click('button[data-material=reef]');
+      assert.equal(await backup.getAttribute('html','data-finish'),'reef');
+      assert.equal(await backup.inputValue('#depth'),'0');
+      assert.equal(await backup.evaluate(()=>window.rigidDock()),true);
+      assert.deepEqual(await backup.evaluate(()=>{
+        const changes=[];
+        window.addEventListener('dockfinishchange',e=>changes.push(e.detail.material));
+        return [window.setDockFinish('unknown'),window.setDockFinish('liquid'),window.setDockFinish('liquid'),changes];
+      }),[false,true,true,['liquid']]);
+      assert.equal(await backup.getAttribute('html','data-renderer'),'fallback');
+      assert.match(await backup.textContent('#renderer'),/fallback/i);
     }
     assert.deepEqual(errors,[],study);
   }
