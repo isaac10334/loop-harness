@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Loop Harness · Orbit Studio</title>
+    <link rel="stylesheet" href="styles/desk.css" />
+    <link rel="stylesheet" href="styles/workbench.css" />
+    <link rel="stylesheet" href="styles/studio.css" />
+    <link rel="stylesheet" href="styles/direction.css" />
+  </head>
+  <body>
+    <header></header>
+    <div id="desk">
+      <nav></nav>
+      <div id="bench">
+        <div id="surface">
+          <main></main>
+          <aside></aside>
+        </div>
+        <section id="dock"></section>
+      </div>
+      <section id="rail"></section>
+    </div>
+    <section id="floater" hidden></section>
+    <div id="hint" role="tooltip"></div>
+    <footer></footer>
+    <dialog></dialog>
+    <script src="assets/icons.js"></script>
+    <script src="assets/prints.js"></script>
+    <script src="src/desk.js"></script>
+    <script src="plugins/image.js"></script>
+    <script src="plugins/character.js"></script>
+    <script src="src/bench.js"></script>
+    <script src="src/surfaces.js"></script>
+    <script src="src/studio.js"></script>
+    <script src="src/variants.js"></script>
+    <script src="plugins/tower.js"></script>
+    <script src="plugins/sessions.js"></script>
+    <script src="src/direction.js"></script>
+    <script>
+      projectValues();
+      render();
+    </script>
+  </body>
+</html>

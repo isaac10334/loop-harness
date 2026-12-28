@@ -1,5 +1,7 @@
 # Loop Harness
 
+[Product vision](VISION.md) · [Harness interaction spec](specs/harness.md) · [Offline prototype](design/index.html) · [Design guide](design/README.md)
+
 A local-first engineering workspace built around [Loop Kit](https://github.com/isaac10334/loop). The first goal is to run two agent sessions, review a change, and resume interrupted work without repeating a write. The longer-term goal is a programmable work surface shared across authorized machines.
 
 **Try the local conversation.** This is a deterministic, read-only chat fixture, not a model or a delegated agent. It counts words, streams a reply and keeps a private draft. No account, external API, tools or model downloads. The Rust service listens only on IPv4 loopback.
