@@ -1,7 +1,7 @@
 const studies = {
   widget: ['Live widget', 'Fork in place', '#c39fff', 'Right-click the instrument to fork it. Press F1 inside the study for a live guide.'],
   library: ['Asset browser', 'One source, many views', '#66cdff', 'Shift-select a range, then open a record and change the way it appears.'],
-  dock: ['Magnetic dock', 'DAW · VGPU finishes', '#ff9557', 'Drag a tab toward the compass. Choose the material swatch above the desk to change its finish.'],
+  dock: ['Magnetic dock', 'DAW · Gesture wheel', '#7cdbc8', 'Drag a tab, press Space and steer. Pull up to fold, down to float. Open Dock guide to remap your shortcuts.'],
   flux: ['Flux', 'Magnetic liquid', '#81c6ff', 'Pull the two magnets apart. Tune the spikes, then draw the pools back together.'],
   pixels: ['Pocket Reef', 'Interactive pixels', '#ff93bc', 'Steer the axolotl. Tap the reef and change its pixel size.'],
   swarm: ['Swarm', 'Particle fields', '#ffb260', 'Bend the particle field. Change its shape and try the vortex.'],

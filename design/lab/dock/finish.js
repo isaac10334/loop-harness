@@ -1,122 +1,156 @@
 (() => {
-  // CSS-pixel panel geometry in; premultiplied coatings out. No feedback from the shader into hit testing.
-  const shader = `
-struct Params { data: array<vec4f,16>, }
-@group(0) @binding(0) var<uniform> params: Params;
-
-fn grain(p:vec2f) -> f32 {
-  let q = fract(p.xyx * vec3f(.1031,.11369,.13787));
-  let t = q + dot(q, q.yzx + 19.19);
-  return fract((t.x+t.y)*t.z);
-}
-fn edge(p:vec2f, box:vec4f) -> f32 {
-  let h = box.zw*.5;
-  let d = abs(p-box.xy-h)-h+9.;
-  return 9.-min(max(d.x,d.y),0.)-length(max(d,vec2f(0.)));
-}
-fn coat(p:vec2f, light:vec2f, k:f32, strength:f32) -> vec3f {
-  let r = p-light;
-  let phase = p.x*.022+p.y*.013;
-  let beam = .5+.5*cos(r.x*.018+r.y*.009+sin(phase)*.55);
-  if (k < .5) {
-    let brushed = grain(floor(p*vec2f(.029,1.))) * .42 + grain(floor(p))*.12;
-    let band = pow(beam,7.)*.7 + pow(beam,62.)*.44;
-    return vec3f(1.,.45,.19)*(.28+beam*.43+brushed+strength*.16) + vec3f(.91,.64,.43)*band;
-  }
-  if (k < 1.5) {
-    let cell = floor(p/4.);
-    let track = abs(sin(cell.x*.033+sin(cell.y*.09)+light.x*.009)*.7 + cos(cell.y*.13)*.48);
-    let spark = smoothstep(.80,1.,grain(cell));
-    let pixel = 1.-smoothstep(.20,.46,length(fract(p/4.)-.5));
-    return mix(vec3f(.09,.62,.76),vec3f(.35,1.,.66),track)*(.12+pixel*(.47+spark*.8+beam*.63+exp(-13.*track)));
-  }
-  let ripple = sin(phase+p.y*.04)+1.5*cos(r.x*.011+p.y*.032)+.6*sin(length(r)*.024);
-  if (k < 2.5) {
-    let hue = .6+.4*cos(vec3f(1.1,3.3,0.)+ripple*1.9);
-    let vein = pow(.5+.5*cos(ripple*14.),10.);
-    return hue*(.68+.55*beam+vein*.75)+vec3f(.26,.14,.5);
-  }
-  let curl = cos(ripple*1.47+r.y*.036+sin(r.x*.028)*.9);
-  let reflection = smoothstep(.45,.54,curl)-smoothstep(.58,.98,curl);
-  return vec3f(.07,.19,.41)*(.75+beam)+vec3f(.25,.49,.9)*reflection+vec3f(1.,.86,.61)*pow(max(0.,1.-abs(curl-.55)),24.);
-}
-@fragment fn fs_main(@location(0) uv:vec2f) -> @location(0) vec4f {
-  let view = params.data[0];
-  let p = uv * view.xy;
-  let src = params.data[1];
-  let clip = params.data[2];
-  if (any(p < clip.xy) || any(p >= clip.xy+clip.zw)) {return vec4f(0.);}
-  let guide = params.data[3];
-  let flags = params.data[4];
-  let dst = edge(p, guide);
-  let landing = guide.z > 0. && dst >= 0.;
-  var box = vec4f(0.);
-  for (var i = 0; i < i32(flags.x); i++) {
-    let b = params.data[5+i];
-    if (all(p>=b.xy) && all(p<b.xy+b.zw)) {box=b;}
-  }
-  let border = edge(p,box);
-  let header = p.y-box.y<flags.z;
-  let near = clamp(1.-length(p-src.xy)/270.,0.,1.);
-  if (!landing && (box.z==0. || border<0. || (!header && border>14.))) {return vec4f(0.);}
-  let ink = coat(p,src.xy,view.z,src.z);
-  let glow = exp(-max(border,0.)*.29);
-  let sx = (p.x-box.x)/max(1.,box.z);
-  let rail = smoothstep(.06,.59,sx)*(1.-smoothstep(.80,1.,sx));
-  var opacity = (.20 + .27*near)*glow;
-  if (header) {
-    let fall = clamp((p.y-box.y)/flags.z,0.,1.);
-    opacity += (.087+rail*.21+near*.09)*(1.-fall*.57)+pow(fall,13.)*.12;
-  }
-  var colour = ink;
-  if (landing) {
-    let ramp = exp(-dst*.034);
-    let etch = .5+.5*cos(dst*.46+sin(p.x*.04)+sin(p.y*.03));
-    opacity = .13+(.34+.21*etch+near*.22)*ramp + .22*near;
-    colour = mix(ink,vec3f(.38,1.,.78),flags.y*.4) + .35*pow(ramp,10.);
-  }
-  let a = min(.88,opacity*view.w);
-  return vec4f(clamp(colour,vec3f(0.),vec3f(1.))*a,a);
-}`;
   const $ = id => document.getElementById(id);
   const canvas = $('alloy'), root = document.documentElement, viewport = document.querySelector('main');
   const menu = $('finish-shelf'), picker = $('finish'), depth = $('depth');
   const looks = [...$('surfaces').children];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const uniforms = Array.from({ length: 16 }, () => [0, 0, 0, 0]);
-  let frame, gpu, dirty = true, style = 0;
-  const key = uniforms[1];
-  key[0] = innerWidth * .62;
-  key[1] = 165;
+  const style = { liquid:-1, ember:0, lattice:1, opal:2, ink:3 };
+  const cue = { stack:[.27,1,.79], float:[.36,.86,1], restore:[.38,1,.78], swap:[1,.77,.39] };
+  const plate = document.createElement('div');
+  plate.id = 'optic-back';
+  plate.hidden = true;
+  canvas.before(plate);
+  const film = document.createElement('canvas');
+  film.id = 'glass-film';
+  film.setAttribute('aria-hidden','true');
+  canvas.after(film);
+  let frame, dirty = true, last = 0, pointer, scene, disposed = false;
+  const gpu = {};
+
+  // Liquid Layout normally paints an opaque grid behind its cards. Expose
+  // only chrome and target lenses; keep the instruments pixel-for-pixel clear.
+  function aperture(rect, covers) {
+    const [x,y,w,h] = rect;
+    if (w <= 0 || h <= 0) return '';
+    for (let i=0;i<covers.length;i++) {
+      const [cx,cy,cw,ch] = covers[i];
+      const l=Math.max(x,cx), r=Math.min(x+w,cx+cw), t=Math.max(y,cy), b=Math.min(y+h,cy+ch);
+      if (l>=r || t>=b) continue;
+      const rest = covers.slice(i+1);
+      return [[x,y,w,t-y],[x,b,w,y+h-b],[x,t,l-x,b-t],[r,t,x+w-r,b-t]].map(piece=>aperture(piece,rest)).join('');
+    }
+    return `M${x} ${y}h${w}v${h}h${-w}Z`;
+  }
   function bounds(el) {
     const r = el.getBoundingClientRect();
-    return [r.left, r.top, r.width, r.height];
+    return [r.left,r.top,r.width,r.height];
   }
-  function draw() {
-    frame = 0;
-    if (!gpu || document.hidden) return;
-    if (dirty) {
-      const panels = [...document.querySelectorAll('.panel')].sort((a,b) => (+a.style.zIndex||0) - (+b.style.zIndex||0));
-      uniforms[2] = bounds(viewport);
-      const preview = $('preview');
-      uniforms[3] = preview && !preview.hidden ? bounds(preview) : [0,0,0,0];
-      uniforms[4] = [panels.length, Number(['stack','float'].includes(preview?.dataset.zone)), panels[0]?.firstElementChild.offsetHeight || 40, 0];
-      panels.forEach((panel,i) => uniforms[5+i] = bounds(panel));
-      dirty = panels.some(panel => panel.getAnimations().length > 0);
-      if (dirty) request();
+  // A measured sample implements the exact card interface of makeGlass().
+  // No temporary elements, layout writes or second read of moving targets.
+  function lens([left,top,width,height], hue, selected=false) {
+    const rect = {left,top,width,height};
+    return {
+      dataset:{hue}, selected, active:selected,
+      classList:{contains:()=>false},
+      getBoundingClientRect:()=>rect,
+      getAttribute(name) { return name==='aria-pressed' && this.active ? 'true' : null; },
+    };
+  }
+  function measure() {
+    const panels = [...viewport.querySelectorAll('.panel')].sort((a,b)=>(+a.style.zIndex||0)-(+b.style.zIndex||0));
+    const clip = uniforms[2] = bounds(viewport);
+    clip[2] = viewport.clientWidth;
+    clip[3] = viewport.clientHeight;
+    const boxes = panels.map(bounds);
+    const preview = $('preview'), wheel = $('compass');
+    const guide = preview && !preview.hidden ? bounds(preview) : [0,0,0,0];
+    uniforms[3] = guide;
+    const bar = panels[0]?.querySelector('.bar')?.offsetHeight || 40;
+    const flags = uniforms[4] = [panels.length,-1,bar,0];
+    const cards = [];
+    let path = '', mask = '', wheelBox;
+    boxes.forEach(([x,y,w,h],i) => {
+      uniforms[i+5] = boxes[i];
+      if (y+bar < clip[1] || y > clip[1]+clip[3]) return;
+      const header = [x+1,y+1,w-2,bar];
+      path += aperture(header,boxes.slice(i+1));
+      cards.push(lens(header,.49+.035*(i%5),panels[i].classList.contains('floating')));
+    });
+    uniforms[11] = [0,0,0,0];
+    uniforms[15] = [...(cue[preview?.dataset.zone] || (root.dataset.finish==='ember' ? [1,.54,.21] : [.47,.79,1])),0];
+    if (wheel && !wheel.hidden) {
+      const [x,y,w,h] = wheelBox = bounds(wheel);
+      const cx=x+w/2,cy=y+h/2,r=w/2;
+      mask=`radial-gradient(circle at ${cx-guide[0]}px ${cy-guide[1]}px, transparent ${r-1}px, black ${r+2}px)`;
+      uniforms[11] = [cx,cy,r*.97,Math.max(1,r*.25)];
+      if (w && h) path += `M${cx-r} ${cy}a${r} ${r} 0 1 1 ${w} 0a${r} ${r} 0 1 1 ${-w} 0Z`;
+      for (const face of wheel.querySelectorAll('[data-zone] .steer-face')) {
+        const zone = face.closest('[data-zone]');
+        const rect = bounds(face);
+        if (!rect[2] || zone.classList.contains('disabled') || flags[3]===5) continue;
+        const j=flags[3]++, lit=zone.classList.contains('lit');
+        if (lit) flags[1]=j;
+        const xy=uniforms[12+(j>>1)], k=(j%2)*2;
+        xy[k]=rect[0]+rect[2]/2; xy[k+1]=rect[1]+rect[3]/2;
+        cards.push(lens(rect,lit ? .46 : .61,lit));
+      }
     }
-    uniforms[0] = [innerWidth,innerHeight,style,Number(depth.value)/70];
-    gpu.draw(uniforms);
+    dirty = !reduced.matches && panels.some(panel => panel.getAnimations().length);
+    if (dirty) request();
+    return { cards, path, clip, wheelBox, preview, mask };
   }
-  function request() { if (gpu && !frame) frame = requestAnimationFrame(draw); }
+  function draw(now) {
+    frame = 0;
+    if (disposed || document.hidden) return;
+    if (root.dataset.renderer!=='gpu' || !depth.valueAsNumber) {
+      plate.hidden=true;
+      if ($('preview')) $('preview').style.maskImage='';
+      return;
+    }
+    const changed = dirty;
+    if (changed) scene = measure();
+    const {cards,path,clip,wheelBox,preview,mask} = scene;
+    const key = reduced.matches ? null : pointer;
+    const intensity = depth.valueAsNumber;
+    const material = root.dataset.finish;
+    uniforms[0] = [innerWidth,innerHeight,style[material],intensity/70];
+    uniforms[1] = [key?.x ?? innerWidth*.62,key?.y ?? 165,0,0];
+    if (material==='liquid') {
+      for (const card of cards) {
+        const r=card.getBoundingClientRect();
+        card.active = card.selected || !!(key && key.x>=r.left && key.x<=r.left+r.width && key.y>=r.top-5 && key.y<=r.top+r.height+5);
+      }
+      const t=intensity/100;
+      gpu.liquid.draw(cards,key,{intensity,merge:2+14*t,refraction:6+33*t,dispersion:4+41*t,bloom:14+123*t*t},Math.min(.05,(now-last)/1000),reduced.matches);
+    }
+    gpu.coating?.draw(uniforms);
+    if (changed) {
+      if (material==='liquid') {
+        const [x,y,w,h]=clip;
+        film.style.clipPath = path ? `path("${path}")` : 'inset(100%)';
+        film.style.clip = `rect(${y}px,${x+w}px,${y+h}px,${x}px)`;
+      }
+      plate.hidden = !wheelBox;
+      if (wheelBox) {
+        const [x,y,w,h] = wheelBox;
+        Object.assign(plate.style,{transform:`translate(${x}px,${y}px)`,width:`${w}px`,height:`${h}px`});
+      }
+      if (preview) preview.style.maskImage=mask;
+    }
+    last = now;
+  }
+  function request() { if (!frame && !disposed && !document.hidden) frame = requestAnimationFrame(draw); }
   window.dockPaint = () => { dirty = true; request(); };
   viewport.addEventListener('focusin', window.dockPaint);
+  viewport.addEventListener('scroll', window.dockPaint, {passive:true});
   document.addEventListener('visibilitychange', window.dockPaint);
-  document.addEventListener('pointermove', e => {
-    if (!gpu || reduced.matches || !Number(depth.value)) return;
-    key[0] = e.clientX; key[1] = e.clientY; key[2] = e.buttons ? 1 : 0;
+  function clear() {
+    if (!pointer) return;
+    pointer = null;
     request();
-  });
+  }
+  window.addEventListener('blur',clear);
+  document.addEventListener('pointerleave',clear);
+  document.addEventListener('pointercancel',clear);
+  reduced.addEventListener('change',clear);
+  document.addEventListener('pointermove', e => {
+    if (reduced.matches || !depth.valueAsNumber || root.dataset.renderer!=='gpu') return;
+    if (!viewport.contains(e.target) && !e.buttons) return clear();
+    pointer = {x:e.clientX,y:e.clientY};
+    request();
+  },{passive:true});
+
   function placeMenu() {
     const r = picker.getBoundingClientRect();
     menu.style.top = `${r.bottom+7}px`;
@@ -124,35 +158,54 @@ fn coat(p:vec2f, light:vec2f, k:f32, strength:f32) -> vec3f {
   }
   menu.addEventListener('beforetoggle', placeMenu);
   window.addEventListener('resize', placeMenu);
-  function choose(index) {
-    style = index;
-    const button = looks[index];
+  function status() {
+    const liquid = root.dataset.finish==='liquid';
+    const selected = liquid ? gpu.liquid : gpu.coating;
+    const active = !!selected && depth.valueAsNumber>0;
+    root.dataset.renderer = selected ? 'gpu' : selected===null ? 'fallback' : 'loading';
+    $('renderer').value = $('gpu-status').textContent = selected ? 'vgpu / WebGPU' : selected===null ? 'CSS fallback' : 'Starting…';
+    depth.disabled = selected===null;
+    root.toggleAttribute('data-flat',!active);
+    canvas.toggleAttribute('data-ready',active && !!gpu.coating);
+    film.toggleAttribute('data-ready',active && liquid);
+    film.style.opacity = Math.sqrt(depth.valueAsNumber/100);
+    window.dockPaint();
+  }
+  function choose(button) {
     const name = button.textContent.trim();
     root.dataset.finish = button.dataset.material;
     picker.querySelector('i').dataset.look = root.dataset.finish;
     picker.querySelector('span').textContent = name;
     picker.title = `Panel material: ${name}`;
     looks.forEach(b => b.setAttribute('aria-pressed', b === button));
-    request();
+    status();
   }
-  looks.forEach((b,i) => b.onclick = () => choose(i));
-  choose(Math.max(0, looks.findIndex(b => b.dataset.material === location.hash.slice(1))));
-  depth.oninput = () => { $('intensity-value').value = depth.value+'%'; request(); };
-  function fallback(error) {
-    if (error) console.warn('Coating unavailable:', error);
-    gpu = null;
-    root.dataset.renderer = 'fallback';
-    delete canvas.dataset.ready;
-    $('renderer').value = $('gpu-status').textContent = 'CSS fallback';
-    depth.disabled = true;
+  looks.forEach(button => button.onclick = () => choose(button));
+  choose(looks.find(button => button.dataset.material===location.hash.slice(1)) || looks[0]);
+  depth.oninput = () => { $('intensity-value').value = depth.value+'%'; status(); };
+
+  async function start(name,init) {
+    function fail(error) {
+      if (disposed) return;
+      if (error) console.warn('Dock material unavailable:',error);
+      gpu[name] = null;
+      status();
+    }
+    if (!navigator.gpu || !init) return fail();
+    try {
+      const renderer = await init(fail);
+      if (disposed || gpu[name]===null) return renderer?.dispose();
+      gpu[name] = renderer;
+      status();
+    } catch(error) { fail(error); }
   }
-  if (window.createFinish && navigator.gpu) {
-    createFinish(canvas, shader, { onError:fallback, onResize:window.dockPaint }).then(renderer => {
-      gpu = renderer;
-      $('renderer').value = $('gpu-status').textContent = 'vgpu / WebGPU';
-      root.dataset.renderer = 'gpu';
-      canvas.dataset.ready = '';
-      window.dockPaint();
-    }).catch(fallback);
-  } else fallback();
+  start('coating', window.createFinish && (onError => window.createFinish(canvas,dockCoating,{onError,onResize:window.dockPaint})));
+  start('liquid', window.makeGlass && (fail => window.makeGlass(film,fail)));
+  window.addEventListener('pagehide',event=>{
+    if (event.persisted) return;
+    disposed=true;
+    cancelAnimationFrame(frame);
+    gpu.liquid?.dispose();
+    gpu.coating?.dispose();
+  });
 })();

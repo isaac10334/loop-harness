@@ -1,0 +1,47 @@
+#redo { width:30px; padding:0 }
+#redo svg { transform:scaleX(-1) }
+#hint { white-space:nowrap }
+#shelf { display:flex; gap:5px; overflow-x:auto; padding:2px; scrollbar-width:none; margin-right:auto; min-width:0 }
+#shelf:empty,body[data-drag=dock] #shelf,body:has(#shelf:not(:empty)) #hint { display:none }
+#shelf button { flex:none; height:28px; padding:0 10px; font-size:12px; color:var(--ink); touch-action:none; cursor:grab; background:color-mix(in srgb,var(--mint) 10%,#191b24); border:1px solid color-mix(in srgb,var(--mint) 26%,#262831) }
+#shelf button:hover { background:color-mix(in srgb,var(--mint) 18%,#161820) }
+#shelf button .icon { color:var(--mint); width:15px }
+#shelf button .icon:last-child { transform:rotate(180deg); width:13px }
+#return-strip { position:absolute; display:flex; align-items:center; justify-content:center; gap:10px; border:1px dashed color-mix(in srgb,var(--mint) 50%,#10131d); color:var(--mint); border-radius:11px; font-weight:600; font-size:14px; inset:7px 12px; background:linear-gradient(90deg,#10131d 4%,color-mix(in srgb,var(--mint) 14%,#12151a),#10131d); pointer-events:none; z-index:30; box-shadow:0 0 0 6px #17191f }
+#bench .snap { position:absolute; z-index:17; pointer-events:none; background:var(--mint); box-shadow:0 0 4px var(--mint); opacity:.8 }
+#bench .snap.x { width:1px; top:0; bottom:0 }
+#bench .snap.y { height:1px; left:0; right:0 }
+#return-strip.armed { color:#0b1924; background:var(--mint); border-style:solid }
+#return-strip .icon { width:22px; height:22px }
+#return-strip .icon { flex:0 0 22px }
+.landing { position:fixed; top:0; left:0; transform-origin:0 0; pointer-events:none; z-index:26 }
+.landing .mini { animation:none }
+#preview[data-zone=restore] { --rim:var(--mint) }
+#preview[data-zone=swap] { --rim:#ffd992 }
+#preview b { max-width:100%; text-overflow:ellipsis; white-space:nowrap; overflow:hidden }
+#preview [data-secondary] { opacity:.8 }
+#ghost { z-index:24 }
+#ghost .mini { transition:opacity 110ms, transform 130ms var(--out); transform-origin:top left }
+#ghost.near .mini { opacity:.16; transform:scale(.83) }
+#ghost.hide-card { opacity:0 }
+#bench .source.floating { opacity:.23 }
+[data-act=fold]:hover { color:var(--mint) }
+#arranger .actions { gap:6px; flex-wrap:wrap }
+#arranger .actions [data-act] { color:var(--ink); background:#32353e }
+#arranger .actions #cancel { margin-right:auto }
+body[data-drag] header { z-index:22 }
+body[data-drag] .bar [role=tab]:active { transform:none }
+[role=tab] { touch-action:none }
+@container (width < 248px) {
+  .bar { gap:0; padding-right:2px }
+  .bar>[data-act] { width:23px }
+  .bar>.grip { width:19px }
+  .bar [role=tab] { padding-inline:5px; font-size:12px }
+  .bar [role=tab] .icon { display:none }
+}
+@container (width < 196px) { .bar>[data-act=float] { display:none } }
+@media (max-width:1260px) { header nav #undo span, header nav #reset span { display:none } }
+@media (max-width:850px) { header nav { gap:2px } header nav #help { margin-left:0 } }
+@media (max-width:390px) { header h1 svg, header a svg { display:none } header { gap:4px; padding-inline:6px } header h1 { font-size:14px; padding-left:6px } header nav {gap:0} }
+@media (max-width:340px) { header a { font-size:12px } header nav button, header nav #redo { width:27px } }
+@media (prefers-reduced-motion:reduce) { #ghost.near .mini {transform:none} }

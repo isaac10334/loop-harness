@@ -21,18 +21,22 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
 (() => {
   const names = {presets:'Presets', wave:'Wavetable', phase:'Phase', tone:'Tone', seq:'Sequencer', master:'Master'};
   const zones = {top:'Above', west:'Left', stack:'Stack', east:'Right', bottom:'Below'};
-  const bench = $('bench'), viewport = bench.parentElement, history = [], gap = 10;
+  const bench = $('bench'), viewport = bench.parentElement, history = [], future = [], gap = 10;
+  Object.assign(paths, {
+    fold:'M4 16h16v4H4zM7 5l5 5 5-5',
+    swap:'M4 8h16l-5-5m5 13H4l5 5',
+  });
   const group = (...tabs) => ({id:tabs[0], tabs, active:tabs[0]});
   const split = (axis, f, a, b) => ({axis, f, a, b});
   const initial = () => {
     const [p,w,t,s,m] = [group('presets'),group('wave','phase'),group('tone'),group('seq'),group('master')];
     const root = innerWidth < 730 ? split('y',.222,w,split('y',.246,s,split('y',.38,t,split('y',.60,p,m))))
       : split('x',.77,split('y',.625,split('x',.296,p,w),s),split('y',.625,t,m));
-    return {root, floats:[], next:0};
+    return {root, floats:[], folded:[], next:0};
   };
   const leaves = n => n.tabs ? [n] : [...leaves(n.a),...leaves(n.b)];
   const groups = s => [...leaves(s.root),...s.floats];
-  const byId = (s,id) => groups(s).find(n => n.id === id);
+  const byId = (s,id) => groups(s).find(n => n.id === id) || s.folded.find(n => n.id === id);
   const pane = n => $('p-'+n.id);
   const box = (x,y,w,h) => ({x,y,w,h});
   const place = (el,r) => Object.assign(el.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
@@ -87,7 +91,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       const tabs = n.tabs.map(k => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-controls="${k}" aria-selected="${k===n.active}" tabindex="${k===n.active?0:-1}" aria-keyshortcuts="Control+Shift+ArrowLeft Control+Shift+ArrowRight" title="Drag ${names[k]} or reorder with Ctrl+Shift+←/→">${icon(k)}${names[k]}</button>`).join('');
       return `<article id="p-${n.id}" data-group="${n.id}" class="panel${n.rect?' floating':''}"><div class="bar">
         <span class="grip" title="${n.rect?'Move window':'Drag group'}">${icon('grip')}</span><div role="tablist" aria-label="${names[n.active]} group">${tabs}</div>
-        ${n.rect?tag('dock','Dock group'):tag('float','Float '+names[n.active])}${tag('arrange','Arrange '+names[n.active])}</div>
+        ${tag('fold','Fold group')}${n.rect?tag('dock','Dock group'):tag('float','Float '+names[n.active])}${tag('arrange','Arrange '+names[n.active])}</div>
         ${n.rect?'<button class="sizer" aria-label="Resize window with arrow keys"></button>':''}</article>`;
     }).join('')+leaves(state.root).slice(1).map((n,i) => `<div role="separator" aria-label="Resize split ${i+1}" data-seam="${i}" id="seam${i}" tabindex="0"></div>`).join('');
     for (const n of groups(state)) {
@@ -96,14 +100,29 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     }
     position();
     bench.querySelectorAll('[aria-selected=true]').forEach(tab => tab.parentElement.scrollLeft = tab.offsetLeft);
+    $('shelf').innerHTML = state.folded.map(n=>`<button data-shelf="${n.id}" title="Restore ${n.tabs.map(k=>names[k]).join(' + ')} or drag to place">${icon(n.active)}${names[n.active]}${n.tabs.length>1?' +'+(n.tabs.length-1):''}${icon('fold')}</button>`).join('');
     $('undo').disabled = !history.length;
+    $('redo').disabled = !future.length;
     const count = leaves(state.root).length;
+    if (count===1) {
+      const last=pane(leaves(state.root)[0]);
+      last.querySelector('[data-act=fold]').disabled=true;
+      last.querySelector('[data-act=float]').disabled=leaves(state.root)[0].tabs.length===1;
+    }
     $('counts').textContent = `${count} docked  /  ${state.floats.length} floating`;
     if (focus) $('tab-'+focus)?.focus({preventScroll:true});
   }
   function save(previous) {
-    if (history.length >= 40) history.shift();
-    history.push(previous); $('undo').disabled = false;
+    future.length=0; $('redo').disabled=true;
+    if (history.length>=40) history.shift();
+    history.push(previous); $('undo').disabled=false;
+  }
+  function recall(redo) {
+    const from=redo?future:history;
+    if (drag || !from.length) return;
+    const focus=document.activeElement.dataset.tab;
+    (redo?history:future).push(state); state=from.pop(); render(focus);
+    $('notice').textContent=redo?'Layout reapplied':'Layout restored';
   }
   // Project the new scroll origin too: removing a row can shorten the entire desk.
   function reveal(r,frame) {
@@ -136,18 +155,34 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     return n.a && n.b ? n : n.a || n.b;
   }
   // Remove before inserting so vacating a split never leaves a dead tile.
-  function propose(from,key,to,zone,slot) {
-    const s = structuredClone(state), src = byId(s,from), moving = key ? [key] : src.tabs;
-    const active = key || src.active, whole = src.tabs.length === moving.length;
-    if (from===to && (whole || zone==='stack')) return;
+  function propose(from,key,to,zone,slot,ratio=.5) {
+    const s=structuredClone(state), src=byId(s,from), moving=key?[key]:src.tabs;
+    const active=key || src.active, whole=src.tabs.length===moving.length, folded=s.folded.includes(src);
+    if (from===to && (whole || zone==='stack' || zone==='swap')) return;
+    if (zone==='swap') {
+      const dest=byId(s,to);
+      if (folded || !dest) return;
+      if (key) {
+        src.tabs[src.tabs.indexOf(key)]=dest.active;
+        dest.tabs[dest.tabs.indexOf(dest.active)]=key;
+        if (src.active===key) src.active=dest.active;
+        dest.active=key;
+      } else {
+        [src.tabs,dest.tabs]=[dest.tabs,src.tabs];
+        [src.active,dest.active]=[dest.active,src.active];
+      }
+      return {s,id:to,active,next:geometry(s),zone};
+    }
     if (zone==='insert' && from===to) {
       const index=src.tabs.indexOf(key);
       if (slot>index) slot--; // The cursor denotes a gap in the original strip.
       if (slot===index) return;
     }
     if (whole) {
-      if (!src.rect && !s.root.axis) return;
-      s.root = replace(s.root,from,null); s.floats = s.floats.filter(n => n.id!==from);
+      if (!folded && !src.rect && !s.root.axis) return;
+      s.root=replace(s.root,from,null);
+      s.floats=s.floats.filter(n=>n!==src);
+      s.folded=s.folded.filter(n=>n!==src);
     } else {
       src.tabs = src.tabs.filter(k=>k!==key);
       if (src.active===key) src.active=src.tabs[0];
@@ -155,11 +190,18 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const join=zone==='stack' || zone==='insert';
     const piece = {id:whole || join ? from : 'g'+(++s.next),tabs:moving,active};
     let id=piece.id;
-    if (zone==='float') {
-      const old = grid.panes[from], w = clamp(old.w,324,530), h = clamp(old.h,260,400);
-      piece.rect = box(old.x+(old.w-w)/2+26,old.y+30,w,h);
-      piece.home = whole ? src.home || origin(state.root,from) : from;
-      s.floats.push(piece);
+    if (zone==='fold' || zone==='float') {
+      piece.home=whole ? src.home || origin(state.root,from) : {group:from,slot:byId(state,from).tabs.indexOf(key)};
+      if (zone==='fold') {
+        if (folded) return;
+        s.folded.push(piece);
+      } else {
+        if (src.rect && whole) return;
+        const old=grid.panes[from] || box(0,viewport.scrollTop,grid.frame.w,300);
+        const w=clamp(old.w,324,530), h=clamp(old.h,260,400);
+        piece.rect=box(old.x+(old.w-w)/2+26,old.y+30,w,h);
+        s.floats.push(piece);
+      }
     } else if (zone==='restore') {
       const {sibling,first,axis,f}=src.home;
       s.root=replace(s.root,sibling,n=>first ? split(axis,f,piece,n) : split(axis,f,n,piece));
@@ -171,19 +213,35 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       } else {
         if (target.rect) return;
         const [a,b] = ['west','top'].includes(zone) ? [piece,target] : [target,piece];
-        s.root = replace(s.root,to,split(['west','east'].includes(zone)?'x':'y',.5,a,b));
+        s.root = replace(s.root,to,split(['west','east'].includes(zone)?'x':'y',a===piece?ratio:1-ratio,a,b));
       }
     }
     const next = geometry(s);
     if (['west','east'].includes(zone) && next.panes[id].y!==next.panes[to].y) return;
     return {s,id,active,next,zone};
   }
-  function apply(p,animate=false) {
-    if (p) {
-      const result=p.zone==='insert' ? `Tab ${byId(p.s,p.id).tabs.indexOf(p.active)+1}` : zones[p.zone] || (p.zone==='restore'?'Docked':'Floating');
-      commit(p.s,p.active,`${names[p.active]}: ${result}`,animate && p.zone!=='insert');
+  // A split remembers the neighboring subtree. A single tab remembers its gap.
+  function restore(n) {
+    const home=n.home;
+    if (home?.sibling) {
+      const p=propose(n.id,null,null,'restore');
+      if (p) return p;
     }
-    else $('notice').textContent = 'Keep at least one panel docked.';
+    const dest=groups(state).find(g=>g.id===home?.group);
+    if (dest) return propose(n.id,null,dest.id,'insert',home.slot);
+    return propose(n.id,null,leaves(state.root).at(-1).id,'bottom');
+  }
+  function apply(p,animate=false) {
+    if (!p) { $('notice').textContent='Keep at least one panel docked.'; return; }
+    if (p.zone==='fold') {
+      commit(p.s,null,names[p.active]+': folded');
+      const tab=$('shelf').querySelector('[data-shelf="'+p.id+'"]');
+      tab.focus({preventScroll:true}); tab.scrollIntoView({block:'nearest',inline:'nearest'});
+      if (!reduced.matches) tab.animate([{opacity:.4,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:140});
+      return;
+    }
+    const result=p.zone==='insert'?'Tab '+(byId(p.s,p.id).tabs.indexOf(p.active)+1):zones[p.zone] || ({restore:'Docked',swap:'Swapped',float:'Floating'})[p.zone];
+    commit(p.s,p.active,names[p.active]+': '+result,animate && p.zone!=='insert');
   }
   function activate(n,k) {
     if (n.active===k) return;
@@ -199,6 +257,8 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     dest.innerHTML=groups(state).filter(n=>n!==menu || (key && menu.tabs.length>1 && !menu.rect)).map(n=>`<option value="${n.id}">${n.tabs.map(k=>names[k]).join(' + ')}${n.rect?' (floating)':''}</option>`).join('');
     if (Array.from(dest.options).some(o=>o.value===last)) dest.value=last;
     $('choices').innerHTML=Object.entries(zones).map(([zone,label])=>`<button data-zone="${zone}" ${propose(menu.id,key,dest.value,zone)?'':'disabled'}>${icon(zone)}${label}</button>`).join('');
+    $('exchange').disabled=!propose(menu.id,key,dest.value,'swap');
+    $('compact').disabled=!propose(menu.id,key,null,'fold');
     $('detach').disabled=!propose(menu.id,key,null,'float') || (menu.rect && (!key || menu.tabs.length===1));
   }
   $('moving').onchange=$('destination').onchange=options;
@@ -209,18 +269,32 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   };
   $('help').onclick = ()=>$('guide').showModal();
   $('reset').onclick = ()=>{ if (!drag) {commit(initial(),null,'Layout reset'); viewport.scrollTop=0;} };
-  $('undo').onclick = ()=>{ if (!drag && history.length) {state=history.pop(); render(); $('notice').textContent='Layout restored';} };
+  $('undo').onclick=()=>recall(false);
+  $('redo').onclick=()=>recall(true);
+  $('shelf').addEventListener('click',e=>{
+    const item=e.target.closest('[data-shelf]');
+    if (item && !suppress) apply(restore(byId(state,item.dataset.shelf)),true);
+  });
   bench.addEventListener('click',e=>{
     const btn=e.target.closest('button'), article=btn?.closest('article'); if (!article || suppress) return;
     const n=byId(state,article.dataset.group);
     if (btn.dataset.tab) activate(n,btn.dataset.tab);
     if (btn.dataset.act==='arrange') arrange(n);
     if (btn.dataset.act==='float') apply(propose(n.id,n.active,null,'float'),!!e.detail);
-    if (btn.dataset.act==='dock') {
-      const home=leaves(state.root).find(g=>g.id===n.home), target=home || leaves(state.root).at(-1);
-      const restored=n.home?.sibling && propose(n.id,null,null,'restore');
-      apply(restored || propose(n.id,null,target.id,home?'stack':'bottom'),!!e.detail);
+    if (btn.dataset.act==='dock') apply(restore(n),true);
+    if (btn.dataset.act==='fold') apply(propose(n.id,null,null,'fold'));
+  });
+  bench.addEventListener('dblclick',e=>{
+    if (suppress || drag || e.target.closest('[data-act]')) return;
+    const seam=grid.seams[e.target.closest('.seam')?.dataset.seam];
+    if (seam) {
+      if (seam.n.f!==.5) {save(structuredClone(state));seam.n.f=.5;position();}
+      return;
     }
+    const bar=e.target.closest('.bar'); if (!bar) return;
+    const n=byId(state,bar.closest('article').dataset.group);
+    if (n.rect && e.target.closest('.grip')) apply(restore(n),true);
+    else apply(propose(n.id,null,null,'fold'));
   });
   function elevate(n) {
     if (!n?.rect || state.floats.at(-1)===n) return;
@@ -234,22 +308,56 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     seam.n.f=clamp(length,seam.lo,seam.hi)/seam.span;
     position();
   }
-  function windowRect(n,r,dx,dy,size) {
+  // A small capture band and a wider release band keep adjacent seam guides
+  // from flickering. Always measure from the pickup, not the snapped window.
+  function magnet(d,axis,span,rect,resize,skip) {
+    const old=d[axis+'Guide'];
+    const offsets=resize?[rect[span]]:[0,rect[span]];
+    let pick;
+    if (!skip) for (const [id,r] of Object.entries(grid.panes)) {
+      if (id===d.n.id) continue;
+      for (const line of [r[axis],r[axis]+r[span]]) for (const shift of offsets) {
+        const delta=line-rect[axis]-shift;
+        const held=old?.line===line;
+        if (Math.abs(delta)>(held?11:6)) continue;
+        if (resize && rect[span]+delta<(span==='w'?160:165)) continue;
+        if (!resize && (rect[axis]+delta<0 || rect[axis]+delta+rect[span]>grid.frame[span])) continue;
+        const cost=Math.abs(delta)-(held?8:0);
+        if (!pick || cost<pick.cost) pick={cost,delta,line};
+      }
+    }
+    if (pick) {
+      rect[resize?span:axis]+=pick.delta;
+      pick.el=old?.el || document.createElement('i');
+      pick.el.className='snap '+axis;
+      pick.el.style[axis==='x'?'left':'top']=Math.min(grid.frame[span]-1,pick.line)+'px';
+      if (!old) bench.append(pick.el);
+    } else old?.el.remove();
+    d[axis+'Guide']=pick;
+  }
+  function windowRect(n,r,dx,dy,size,d,skip) {
     n.rect=fit(size ? box(r.x,r.y,Math.min(r.w+dx,grid.frame.w-r.x),Math.min(r.h+dy,grid.frame.h-r.y)) : box(r.x+dx,r.y+dy,r.w,r.h),grid.frame);
+    if (d) { magnet(d,'x','w',n.rect,size,skip);magnet(d,'y','h',n.rect,size,skip); }
     grid.panes[n.id]=n.rect; place(pane(n),n.rect); window.dockPaint?.();
   }
   document.addEventListener('keydown',e=>{
     if (document.querySelector('dialog[open]')) return;
     if (drag) {
-      if (e.key==='Escape') {e.preventDefault();finish(false);}
-      else if (['Tab','Enter',' '].includes(e.key)) e.preventDefault();
+      if (!drag.started && drag.event) {cancelAnimationFrame(drag.frame);drag.frame=0;motion(drag,drag.event);}
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.key==='Escape') {finish(false);return;}
+      if (!drag.started) return;
+      if (e.key==='Enter') {if (drag.drop || drag.mode!=='dock') finish(true);return;}
+      if (e.code==='Space' && drag.mode==='move') steerWindow(drag);
+      drag.navigation?.key(e);
+      if (e.key==='Shift' && ['move','size'].includes(drag.mode)) {drag.keys=e;schedule(drag);}
       return;
     }
     if (e.target.matches('input,select')) return;
     if (e.target.dataset.tab && (e.key==='ContextMenu' || (e.shiftKey && e.key==='F10'))) {
       e.preventDefault(); arrange(byId(state,e.target.closest('article').dataset.group));return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='z') {e.preventDefault();$('undo').click();return;}
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='z') {e.preventDefault();recall(e.shiftKey);return;}
     if (!e.key.startsWith('Arrow')) return;
     const el=e.target, n=byId(state,el.closest('article')?.dataset.group);
     const dx=(e.key==='ArrowRight')-(e.key==='ArrowLeft'),dy=(e.key==='ArrowDown')-(e.key==='ArrowUp');
@@ -308,29 +416,28 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       c.fillStyle='#ddd';c.font='12px Bahnschrift';c.fillText($('db').textContent,8,60);
     }
   }
+  function card(d) {
+    const key=d.movingKey || d.n.active, count=d.movingKey?1:d.n.tabs.length;
+    ghost.querySelector('strong').innerHTML=icon(key)+names[key]+(count>1?' +'+(count-1):'')+icon('grip');
+    if (d.sample!==key) {sample(key,ghost.querySelector('canvas'));d.sample=key;}
+  }
   function pickup(d) {
-    const key=d.key||d.n.active, count=d.key?1:d.n.tabs.length;
-    pane(d.n).classList.add('source');
-    ghost.innerHTML=`<div class="mini"><strong>${icon(key)}${names[key]}${count>1?' +'+(count-1):''}${icon('grip')}</strong><canvas width="328" height="152"></canvas></div>`;
-    ghost.setAttribute('aria-hidden','true'); ghost.hidden=false;
-    sample(key,ghost.querySelector('canvas'));
+    pane(d.n)?.classList.add('source');
+    ghost.innerHTML='<div class="mini"><strong></strong><canvas width="328" height="152"></canvas></div>';
+    ghost.setAttribute('aria-hidden','true');ghost.hidden=false;
+    d.movingKey=d.key;card(d);
     d.overlay=document.createElement('div'); d.overlay.id='overlay'; d.overlay.setAttribute('aria-hidden','true');
     d.preview=document.createElement('div');d.preview.id='preview';d.preview.innerHTML='<b></b>';
-    d.compass=document.createElement('div');d.compass.id='compass';d.compass.hidden=true;
-    d.compass.innerHTML=Object.keys(zones).map(z=>`<i data-zone="${z}">${icon(z)}</i>`).join('');
-    d.overlay.append(d.compass);bench.append(d.overlay);
+    bench.append(d.overlay);
     d.bounds=viewport.getBoundingClientRect();d.width=ghost.offsetWidth;d.height=ghost.offsetHeight;
-    d.targets=groups(state).reverse().filter(n=>n!==d.n || count<n.tabs.length);
-    d.cursor=document.createElement('i');d.cursor.id='tab-slot';
-    d.strips=new Map(d.targets.map(n=>{
-      const list=pane(n).querySelector('[role=tablist]'), r=list.getBoundingClientRect();
-      const track=box(r.left-d.bounds.left,r.top-d.bounds.top+viewport.scrollTop,r.width,r.height);
-      const stops=[...list.children].map(tab=>track.x+tab.offsetLeft-list.scrollLeft);
-      stops.push(stops.at(-1)+list.lastElementChild.offsetWidth);
-      return [n,{track,stops}];
-    }));
-    d.tilt=0; d.lastX=d.x; d.lastTime=performance.now();
-    d.floating=propose(d.n.id,d.key,null,'float');
+    d.navigation=window.dockNavigation(d,{state,groups,grid,propose,restore,viewport,place,box,moving:card,fit,reveal});
+    d.tilt=0;d.lastX=d.x;d.lastTime=performance.now();
+  }
+  function steerWindow(d) {
+    d.ribbon?.remove();d.returning=null;d.xGuide?.el.remove();d.yGuide?.el.remove();
+    if (d.prior) d.n.rect=byId(d.prior,d.n.id).rect;
+    position(); d.mode='dock'; document.body.dataset.drag='dock';
+    pickup(d); d.navigation.update(d.event);
   }
   // The pickup stays locked 1:1 to the cursor. Only its lean has inertia.
   function carry(d,x,y) {
@@ -340,92 +447,56 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     // Glide along the top edge. Ease the offset (never the pointer) only in a tight corner.
     const margin=d.corner?76:25;
     d.corner=y<d.height+margin && x>innerWidth-d.width-margin;
-    const inset=d.zone==='insert'?65:18;
+    const distance=d.target ? Math.hypot(x-d.cx,y-d.cy) : Infinity;
+    const reach=clamp(160-distance,0,108);
+    const inset=d.zone==='insert'?65:18+reach;
     const offset=d.corner?-d.width-inset:inset;
     d.offset=offset+((d.offset??offset)-offset)*(reduced.matches?0:Math.exp(-dt/42));
     d.sliding=Math.abs(d.offset-offset)>.25;
     const left=clamp(x+d.offset,9,innerWidth-d.width-9);
-    const space=14+(d.target ? clamp(118-Math.hypot(x-d.cx,y-d.cy),0,54) : 0);
-    const top=Math.max(8,y-d.height-space);
+    const top=Math.max(8,y-d.height-14-reach*.58);
+    const overlaps=d.target && left<d.cx+116 && left+d.width>d.cx-116 && top<d.cy+116 && top+d.height>d.cy-116;
+    ghost.classList.toggle('near',!!overlaps);
+    ghost.classList.toggle('hide-card',d.zone==='fold' || d.zone==='restore');
     ghost.style.transform=`translate3d(${left}px,${top}px,0) rotate(${d.tilt.toFixed(2)}deg)`;
   }
-  const inside=(r,x,y,pad)=>x>=r.x-pad && y>=r.y-pad && x<=r.x+r.w+pad && y<=r.y+r.h+pad;
-  function direction(dx,dy,prior,r) {
-    // Radial near the compass, proportionate to the panel at its edges.
-    const ax=Math.abs(dx),ay=Math.abs(dy), radius=Math.max(ax,ay);
-    if (radius<(prior==='stack'?27:21)) return 'stack';
-    const h=dx<0?'west':'east',v=dy<0?'top':'bottom';
-    const k=clamp((radius-64)/68,0,1), min=Math.min(r.w,r.h);
-    return ax*(1-k+k*min/r.w)+(prior===h?7:0)>ay*(1-k+k*min/r.h)+(prior===v?7:0)?h:v;
-  }
-  function guide(d,e) {
-    const {clientX:px,clientY:py}=e, b=d.bounds, scroll=viewport.scrollTop;
-    const x=px-b.left,y=py-b.top+scroll, onDesk=px>=b.left && px<=b.right && py>=b.top && py<b.bottom;
-    const floating=(py>=b.bottom && py<innerHeight && px>=0 && px<innerWidth) || (e.altKey && onDesk);
-    let target,zone,drop;
-    const hit=onDesk && d.targets.find(n=>inside(n===d.n && n.rect ? d.strips.get(n).track : grid.panes[n.id],x,y,0));
-    const strip=d.strips.get(hit);
-    // Restrict insertion to actual tab faces, leaving the outer edge available to split.
-    if (!floating && strip && inside(strip.track,x,y,0) && y>=strip.track.y+5) {
-      const {track,stops}=strip;
-      let slot=0;
-      while(slot+1<stops.length && x>=(stops[slot]+stops[slot+1])/2) slot++;
-      if (d.zone==='insert' && d.strip===hit && d.slot===slot) return;
-      d.zone='insert';d.strip=hit;d.slot=slot;d.target=null;
-      d.drop=propose(d.n.id,d.key,hit.id,'insert',slot);
-      d.compass.hidden=true;d.preview.remove();$('rail').classList.remove('armed');
-      if (d.drop) {
-        place(d.cursor,box(clamp(stops[slot],track.x,track.x+track.w)-1.5,track.y+5,3,track.h-10));
-        d.overlay.append(d.cursor);
-      } else d.cursor.remove();
-      window.dockPaint?.();return;
-    }
-    if (d.zone==='insert') d.cursor.remove();
-    if (floating) {zone='float';drop=d.floating;}
-    else if (onDesk) {
-      // Cross the full gutter plus 4px before handing off. Floating layers win immediately.
-      target=d.target && !hit?.rect && inside(grid.panes[d.target.id],x,y,d.target.rect?4:gap+4) ? d.target : hit;
-      if (target===d.n && y<d.r.y+42) target=null;
-      if (target) {
-        const r=grid.panes[target.id],cx=r.x+r.w/2,cy=r.y+r.h/2;
-        d.cx=cx+b.left;d.cy=cy+b.top-scroll;
-        if (target!==d.target) {
-          d.options={};
-          for (const item of d.compass.children) {
-            const z=item.dataset.zone;
-            d.options[z]=propose(d.n.id,d.key,target.id,z);
-            item.classList.toggle('disabled',!d.options[z]);
-            item.hidden=!!target.rect && z!=='stack';
-          }
-          place(d.compass,box(cx-64,cy-64,128,128));
-        }
-        zone=target.rect?'stack':direction(x-cx,y-cy,target===d.target?d.zone:null,r);
-        drop=d.options[zone];
-      }
-    }
-    if (d.ready && target===d.target && zone===d.zone && d.scroll===scroll) return;
-    Object.assign(d,{ready:true,target,zone,drop,scroll});
-    $('rail').classList.toggle('armed',!!drop && floating);
-    d.compass.hidden=!target;
-    for (const item of d.compass.children) item.classList.toggle('lit',!!drop && item.dataset.zone===zone);
-    if (drop) {
-      const r=drop.next.panes[drop.id], offset=scroll-reveal(r,drop.next.frame);
-      place(d.preview,{...r,y:r.y+offset});
-      d.preview.dataset.zone=zone;
-      d.preview.firstChild.textContent=zone==='stack'?'Stack':zone==='float'?'Float':'Split '+zones[zone].toLowerCase();
-      if (!d.preview.isConnected) d.overlay.prepend(d.preview);
-    } else d.preview.remove();
-    window.dockPaint?.();
-  }
-  bench.addEventListener('pointerdown',e=>{
+  function begin(e) {
     if (drag || e.button!==0 || !e.isPrimary) return;
-    const n=byId(state,e.target.closest('article')?.dataset.group); elevate(n);
-    const el=e.target.closest('.bar,.sizer,.seam'); if (!el || e.target.closest('[data-act]')) return;
+    document.querySelectorAll('.landing').forEach(el=>el.remove());
+    const shelf=e.target.closest('[data-shelf]');
+    const n=byId(state,shelf?.dataset.shelf || e.target.closest('article')?.dataset.group);elevate(n);
+    const el=shelf || e.target.closest('.bar,.sizer,.seam'); if (!el || e.target.closest('[data-act]')) return;
     const key=e.target.closest('[data-tab]')?.dataset.tab, seam=grid.seams[el.dataset.seam];
     const mode=seam?'seam':el.matches('.sizer')?'size':n.rect&&!key?'move':'dock';
     drag={n,mode,key,seam,r:n && grid.panes[n.id],x:e.clientX,y:e.clientY,pointer:e.pointerId,prior:structuredClone(state),startScroll:viewport.scrollTop};
     suppress=false;
+  }
+  bench.addEventListener('pointerdown',begin);
+  $('shelf').addEventListener('pointerdown',begin);
+  window.addEventListener('keyup',e=>{
+    if (!drag?.started) return;
+    if (e.key==='Shift' && ['move','size'].includes(drag.mode)) {drag.keys=e;schedule(drag);}
+    if (drag.navigation) {e.preventDefault();drag.navigation.key(e);}
   });
+  function toggleSteering() {
+    if (drag.mode==='move') steerWindow(drag);
+    if (drag.navigation) {drag.navigation.lock();drag.navigation.update(drag.event);}
+  }
+  document.addEventListener('contextmenu',e=>{
+    if (!drag?.started) return;
+    e.preventDefault();
+    if (e.pointerType!=='touch') toggleSteering();
+  });
+  // A second finger is the touch equivalent of tapping Space while holding a panel.
+  document.addEventListener('pointerdown',e=>{
+    if (drag?.started && !e.isPrimary && e.pointerType==='touch') {
+      e.preventDefault();e.stopPropagation();toggleSteering();
+    }
+  },true);
+  document.addEventListener('wheel',e=>{
+    if (!drag?.navigation) return;
+    e.preventDefault(); drag.navigation.spin(e.deltaY);
+  },{passive:false});
   function schedule(d) {
     if (!d.frame) d.frame=requestAnimationFrame(()=>{d.frame=0;motion(d,d.event);});
   }
@@ -436,18 +507,36 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       d.started=true;suppress=true;document.body.dataset.drag=d.mode;
       if (!release) bench.setPointerCapture(e.pointerId);
       if (d.mode==='dock') pickup(d);
+      if (d.mode==='move') {
+        $('return-strip').innerHTML=icon('dock')+'Return to dock · Space to steer';
+        $('return-strip').hidden=false;d.bounds=viewport.getBoundingClientRect();
+      }
     }
     if (d.mode==='dock') {
       const {left,right,top,bottom}=d.bounds, {clientX:x,clientY:y}=e;
       const before=viewport.scrollTop;
-      if (!release && x>left && x<right && y>=top && y<bottom && !e.altKey) {
+      if (!release && x>left && x<right && y>=top && y<bottom && !d.locked && d.modeKey!=='float') {
         const speed=Math.max(0,36-Math.min(y-top,bottom-y));
         if (speed) viewport.scrollTop+=Math.ceil(speed*.45)*(y-top<36?-1:1);
       }
-      guide(d,e);carry(d,x,y);
+      d.navigation.update(e);carry(d,x,y);
       if (!release && (d.sliding || viewport.scrollTop!==before || Math.abs(d.tilt)>.04)) schedule(d);
     } else if (d.seam) resize(d.seam,d.seam.x?dx:dy);
-    else windowRect(d.n,d.r,dx,dy,d.mode==='size');
+    else {
+      windowRect(d.n,d.r,dx,dy,d.mode==='size',d,(d.keys || e).shiftKey || (d.mode==='move' && e.clientY<d.bounds.top));
+      if (d.mode==='move') {
+        const home=e.clientY>=0 && e.clientY<d.bounds.top && e.clientX>=0 && e.clientX<innerWidth;
+        $('return-strip').classList.toggle('armed',home);
+        if (home && !d.returning) {
+          d.returning=restore(d.n);
+          const r=d.returning.next.panes[d.returning.id];
+          d.ribbon=document.createElement('div');d.ribbon.id='preview';d.ribbon.dataset.zone='restore';
+          d.ribbon.innerHTML='<b>Return to dock</b>';
+          place(d.ribbon,{...r,y:r.y+viewport.scrollTop-reveal(r,d.returning.next.frame)});
+          d.ribbon.style.zIndex=19;bench.append(d.ribbon);window.dockPaint?.();
+        } else if (!home && d.returning) {d.ribbon.remove();d.returning=null;window.dockPaint?.();}
+      }
+    }
   }
   function finish(ok) {
     const d=drag;drag=null;
@@ -456,22 +545,41 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     if (!d.started) return;
     if (bench.hasPointerCapture(d.pointer)) bench.releasePointerCapture(d.pointer);
     delete document.body.dataset.drag;
+    d.xGuide?.el.remove();d.yGuide?.el.remove();
+    $('return-strip').hidden=true; $('return-strip').classList.remove('armed'); d.ribbon?.remove();
     if (d.mode==='dock') {
+      const flight = !reduced.matches && !ghost.classList.contains('hide-card') && ghost.firstElementChild;
+      const lift = ghost.style.transform;
+      d.navigation.close(); ghost.className='';
       $('rail').classList.remove('armed'); ghost.hidden=true;ghost.replaceChildren();
-      pane(d.n).classList.remove('source'); d.overlay.remove();
+      pane(d.n)?.classList.remove('source'); d.overlay.remove();
       if (ok && d.drop) apply(d.drop,true);
       else {viewport.scrollTop=d.startScroll;$('notice').textContent='Move canceled';}
+      if (flight) {
+        const destination=ok && d.drop ? $('tab-'+d.drop.active) : $('tab-'+(d.key || d.n.active));
+        const r=destination?.getBoundingClientRect();
+        if (r && r.top>=0 && r.bottom<=innerHeight) {
+          // Fly only the sampled bitmap. Neither the destination nor its neighbors chase it.
+          const layer=document.createElement('div');layer.className='landing';layer.setAttribute('aria-hidden','true');
+          layer.style.width=d.width+'px';layer.append(flight);document.body.append(layer);
+          const land='translate3d('+r.x+'px,'+r.y+'px,0) scale(.32)';
+          layer.animate([{transform:lift,opacity:.78},{transform:land,opacity:0}],{duration:145,easing:'cubic-bezier(.18,.76,.31,1)'}).finished.then(()=>layer.remove(),()=>layer.remove());
+        }
+      }
       window.dockPaint?.();
-    } else if (!ok) {state=d.prior; render();} else save(d.prior);
+    } else if (ok && d.returning) {state=d.prior;apply(d.returning,true);}
+    else if (!ok) {state=d.prior; render();}
+    else if (JSON.stringify(d.prior)!==JSON.stringify(state)) save(d.prior);
     setTimeout(()=>suppress=false,0);
   }
   document.addEventListener('pointermove',e=>{
     if (drag?.pointer!==e.pointerId) return;
-    drag.event=e; schedule(drag);
+    if (drag.side && Math.hypot(e.clientX-drag.pinX,e.clientY-drag.pinY)>7) drag.side=null;
+    drag.keys=null;drag.event=e; schedule(drag);
   });
   document.addEventListener('pointerup',e=>{
     if (drag?.pointer!==e.pointerId) return;
-    motion(drag,e,true);finish(true);
+    drag.keys=null;drag.event=e;motion(drag,e,true);finish(true);
   });
   viewport.addEventListener('scroll',()=>{
     if (drag?.overlay && drag.scroll!==viewport.scrollTop) schedule(drag);
@@ -483,7 +591,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   let narrow=innerWidth<730;
   window.addEventListener('resize',()=>{
     finish(false);
-    if (narrow!==(innerWidth<730) && !history.length) {
+    if (narrow!==(innerWidth<730) && !history.length && !future.length) {
       const active=byId(state,'wave').active;
       state=initial(); byId(state,'wave').active=active; render();
     } else position();

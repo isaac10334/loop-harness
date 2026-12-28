@@ -79,11 +79,11 @@ try {
     console.log(`${study}: submitted frames, switched ${variant}`);
   }
   await p.goto(new URL('index.html#dock+dock',root).href);
-  for (const [index,look] of ['ember','opal'].entries()) {
+  for (const [index,look] of ['liquid','opal'].entries()) {
     await p.frameLocator('iframe').nth(index).locator(`html[data-renderer=gpu][data-finish=${look}]`).waitFor();
   }
   await p.click('#compare');
-  await p.frameLocator('iframe').locator('html[data-finish=ember]').waitFor();
+  await p.frameLocator('iframe').locator('html[data-finish=liquid]').waitFor();
   await p.close();
   const backup = await page(true);
   await backup.setViewportSize({width:375,height:810});
