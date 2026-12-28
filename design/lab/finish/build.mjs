@@ -8,7 +8,7 @@ const { build } = require('esbuild');
 const { transformWgsl } = require('@vgpu/wgsl/loader-vite');
 await build({
   absWorkingDir: import.meta.dirname,
-  entryPoints: { engine: 'engine.js', dock: '../dock/meniscus.js' },
+  entryPoints: { engine: 'engine.js', dock: '../dock/meniscus.js', primitives: '../dock/primitives.ts' },
   nodePaths: [resolve(import.meta.dirname, '../liquid/node_modules')],
   outdir: 'dist',
   banner: { js: `/*! vgpu — https://vgpu.sh/examples/liquid-layout\n${await readFile(new URL('../liquid/vgpu/LICENSE', import.meta.url), 'utf8')}*/` },
@@ -16,6 +16,8 @@ await build({
   plugins: [{
     name: 'vgpu',
     setup(builder) {
+      // The SDK entries register custom elements even though they export only types.
+      builder.onResolve({filter:/^@ui-sdk\/web\/(button|scroll-area|toolbar)$/}, ({path})=>({path:require.resolve(path),sideEffects:true}));
       // Only this bundle gets the Dock field. The independent cue rack
       // still builds against its original field, with no runtime branching.
       builder.onResolve({ filter: /^\.\/field\.wgsl$/ }, () => ({path:resolve(import.meta.dirname,'../dock/field.wgsl')}));

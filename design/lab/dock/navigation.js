@@ -25,9 +25,37 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
   const readout = document.createElement('div'); readout.id='intent';
   d.overlay.append(string,readout);
   d.ratio = controls.ratio();
-  strip.hidden = false;
+  strip.hidden = !!d.launcher;
   strip.innerHTML = icon(returning?'dock':'fold') + (returning?'Return to dock':'Fold to shelf');
   const cache = new Map();
+  const guides=document.createElement('div');guides.id='projected-cuts';d.overlay.prepend(guides);
+  let projected;
+  function project(drop) {
+    if (projected===drop && guides.dataset.offset===String(d.offset)) return;
+    projected=drop;guides.dataset.offset=d.offset;guides.replaceChildren();
+    if (!drop) return;
+    for (const [id,r] of Object.entries(drop.next.panes)) {
+      const old=grid.panes[id];
+      if (id===drop.id || !old || (d.zone!=='swap' && ['x','y','w','h'].every(k=>old[k]===r[k]))) continue;
+      if (d.zone==='swap' && id!==d.n.id) continue;
+      const outline=document.createElement('i');
+      if (d.zone==='swap') {outline.dataset.swap='';outline.textContent=names[d.target.active];}
+      place(outline,{...r,y:r.y+d.offset});guides.append(outline);
+    }
+  }
+  // Point at the resting edge, not the future cut. Keep the cue on its
+  // visible span and leave room for a carried tab beside the pointer.
+  function edgeCue(side,target,scroll,px,py) {
+    const r=target ? grid.panes[target.id] : box(0,scroll,grid.frame.w,viewport.clientHeight);
+    const top=Math.max(scroll,r.y), bottom=Math.min(scroll+viewport.clientHeight,r.y+r.h);
+    const chip=d.tab && d.movingKey;
+    const midX=chip ? clamp(px-70,r.x+54,r.x+r.w-54) : r.x+r.w/2;
+    const midY=chip ? clamp(py-30,top+16,bottom-16) : (top+bottom)/2;
+    const x=side==='west' ? r.x : side==='east' ? r.x+r.w : midX;
+    const y=side==='top' ? top : side==='bottom' ? bottom : midY;
+    readout.dataset.edge=side;
+    readout.style.transform=`translate(${x}px,${y}px)`;
+  }
   function proposal(zone, target, slot) {
     const guide=!d.locked && !d.manual;
     const key = [d.movingKey,zone,target?.id,slot,d.ratio,guide].join(':');
@@ -161,8 +189,7 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
         draw(n.id,box(r.x,r.y+header,r.w,r.h-header),band,only || (mode!=='split' && !own && 'stack'));
       }
       if (['auto','group','split'].includes(mode)) {
-        const width=steer.rim;
-        draw('desk',grid.frame,{west:width,east:width,top:width,bottom:width});
+        draw('desk',grid.frame,steer.rim);
       }
       svg('circle',{r:4},map);
     }
@@ -171,7 +198,8 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     map.lastElementChild.setAttribute('transform',`translate(${x},${y})`);
   }
   function update(e, keys=d.keys || e) {
-    const mode=controls.action(keys), x=e.clientX-b.left, sy=e.clientY-b.top;
+    const mode=d.swap && !keys.shiftKey && !keys.ctrlKey && !keys.altKey && !keys.metaKey ? 'swap' : controls.action(keys);
+    const x=e.clientX-b.left, sy=e.clientY-b.top;
     const scroll=viewport.scrollTop, y=sy+scroll;
     const over=x>=0 && x<grid.frame.w && sy>=0 && sy<viewport.clientHeight;
     const beside=!over && sy>=0 && sy<viewport.clientHeight && e.clientX>=0 && e.clientX<innerWidth;
@@ -185,9 +213,12 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     // the target for explicit pin/arrow intent even in the departure band.
     if (d.tab && !inBox(d.r,x,y,6)) d.departed=true;
     let zone='', target=null;
-    const free=!d.locked && !hit?.rect && ['auto','group','split'].includes(mode);
-    const rim=(over || beside) && free && steer.perimeter(x,y,grid.frame,d.rim);
-    const splice=trace(x,y,over && !inserting && !rim && free);
+    const free=!d.locked && ['auto','group','split'].includes(mode);
+    // The window edge is a second catch beyond the fold/float strips. It
+    // still works over a floating panel and when the rack is scrolled.
+    const edge=free && steer.windowEdge(e,b);
+    const rim=edge || (free && (over || beside) && steer.perimeter(x,y,grid.frame,d.rim));
+    const splice=trace(x,y,over && !inserting && !rim && free && !hit?.rect);
     d.rim=rim;
     d.drop=null;
     if (rim) {
@@ -207,7 +238,7 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
       if (target && !leaving) zone=aim(target,x,y,scroll,mode);
     }
     if (zone!=='insert') cursor.remove();
-    strip.classList.toggle('armed',top && !!d.drop);
+    strip.classList.toggle('armed',(zone==='fold' || zone==='restore') && !!d.drop);
     rail.classList.toggle('armed',zone==='float' && !!d.drop);
     string.hidden=!d.locked || !target;
     d.overlay.toggleAttribute('data-locked',!!d.locked);
@@ -219,14 +250,27 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     Object.assign(d,{zone,target,scroll});
     const split=zone==='splice' || sides.includes(zone);
     controls.legend(d.locked?'steer':mode==='auto' && zone?zone:mode,split && d.drop ? d.percent/100 : d.ratio);
+    const side=d.drop && sides.includes(zone) && thread.hidden;
+    const action=(rim?'Desk · ':'') + labels[zone];
     const label = !thread.hidden ? (d.trace.seam.x ? 'Trace ↕ to splice' : 'Trace ↔ to splice') :
-      !d.drop ? (rim ? 'No room at desk edge' : zone ? 'No change' : 'Release to cancel') : zone==='splice' ? `Splice · ${d.percent}%` : (rim?'Desk · ':'') + labels[zone] +
-      (sides.includes(zone) ? ` · ${d.percent}%` : target ? ` · ${names[target.active]}` : '');
-    if (label!==readout.textContent) readout.textContent=label;
+      !d.drop ? (rim ? 'No room at desk edge' : zone ? 'No change' : 'Release to cancel') : zone==='splice' ? `Splice · ${d.percent}%` : action +
+      (side ? ` · ${d.percent}%` : target ? ` · ${names[target.active]}` : '');
+    // Keep the full percentage in the accessible preview and footer. Only
+    // bring it to the hand for explicit sizing, pinning or tracing a splice.
+    const simple=side && !d.locked && !d.manual;
+    const intent=simple ? action : label;
+    if (intent!==readout.textContent) readout.textContent=intent;
     readout.hidden=(!over && !rim) || (!zone && !d.locked);
     d.preview.toggleAttribute('data-rim',!!rim);
     debug(mode,zone,target,rim,x,y);
-    readout.style.transform=`translate(${clamp(x,80,b.width-80)}px,${y+(sy<62?33:-57)}px) translateX(-50%)`;
+    const cue=simple && !showZones.checked;
+    d.preview.toggleAttribute('data-cue',!!cue);
+    if (cue) edgeCue(zone,target,scroll,x,y);
+    else {
+      delete readout.dataset.edge;
+      const labelY=clamp(sy+(sy<62?33:-57),10,b.height-40);
+      readout.style.transform=`translate(${clamp(x,80,b.width-80)}px,${scroll+labelY}px) translateX(-50%)`;
+    }
     d.offset=0;
     if (d.drop && zone!=='insert' && zone!=='fold') {
       const r=d.drop.next.panes[d.drop.id], frame=d.drop.next.frame;
@@ -242,6 +286,8 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
       if (d.preview.firstChild.textContent!==label) d.preview.firstChild.textContent=label;
       if (!d.preview.isConnected) d.overlay.prepend(d.preview);
     } else d.preview.remove();
+    d.overlay.toggleAttribute('data-compact',!!(d.tab && d.movingKey));
+    project((split && showZones.checked) || zone==='swap' ? d.drop : null);
   }
   return {update, key, spin, lock, close(){strip.hidden=true;strip.classList.remove('armed');}};
 };

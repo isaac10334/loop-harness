@@ -15,6 +15,13 @@
   <link rel="stylesheet" href="navigation.css">
   <link rel="stylesheet" href="liquid.css">
   <link rel="stylesheet" href="blueprints.css">
+  <link rel="stylesheet" href="../finish/dist/primitives.css">
+  <link rel="stylesheet" href="workspace.css">
+  <link rel="stylesheet" href="skin.css">
+  <link rel="stylesheet" href="stacks.css">
+  <script defer src="../finish/dist/primitives.js"></script>
+  <script defer src="../studies.js"></script>
+  <script defer src="../plates.js"></script>
   <script defer src="../finish/dist/dock.js"></script>
   <script defer src="finish.js"></script>
   <script defer src="../../assets/icons.js"></script>
@@ -23,6 +30,8 @@
   <script defer src="navigation.js"></script>
   <script defer src="kinetics.js"></script>
   <script defer src="blueprints.js"></script>
+  <script defer src="workspace.js"></script>
+  <script defer src="stacks.js"></script>
   <script defer src="dock.js"></script>
   <script defer src="sound.js"></script>
 </head>
@@ -30,15 +39,16 @@
   <noscript>Enable JavaScript to play Magnetic Dock.</noscript>
   <a class="skip" href="#bench">Skip to instruments</a>
   <header>
-    <a href="../index.html" target="_top"><i data-icon="back"></i>Lab</a>
+    <a href="../index.html#dock" target="_top" title="Compare studies &amp; open references"><i data-icon="back"></i>Lab</a>
     <h1><svg viewBox="0 0 34 30" aria-hidden="true" fill="currentColor"><path d="M0 25 6 5h7L7 25zm10 0 6-20h7l-6 20zm10 0 6-20h7l-6 20z"/></svg>Magnetic dock</h1>
-    <div class="transport">
-      <button id="play" title="Play loop (Space)" aria-label="Play loop"><i data-icon="play"></i></button>
-      <button id="stop" title="Stop and rewind" aria-label="Stop and rewind"><i data-icon="stop"></i></button>
+    <ui-toolbar class="transport" aria-label="Transport">
+      <ui-toolbar-button><button id="play" title="Play loop (Space)" aria-label="Play loop"><i data-icon="play"></i></button></ui-toolbar-button>
+      <ui-toolbar-button><button id="stop" title="Stop and rewind" aria-label="Stop and rewind"><i data-icon="stop"></i></button></ui-toolbar-button>
       <output id="clock" aria-label="Bar, beat, step" aria-live="off">01<span>.</span>01<span>.</span>01</output>
-      <label><input id="tempo" type="number" min="60" max="180" value="112" aria-label="Tempo in beats per minute">BPM</label>
-    </div>
+      <label><ui-toolbar-input><input id="tempo" type="number" min="60" max="180" value="112" aria-label="Tempo in beats per minute"></ui-toolbar-input>BPM</label>
+    </ui-toolbar>
     <nav aria-label="Layout actions">
+      <ui-button><button id="instruments" aria-label="Instruments" title="Add or find instruments" popovertarget="catalog"><i data-icon="arrange"></i><span>Instruments</span></button></ui-button>
       <button id="finish" aria-label="Panel material" title="Panel material" popovertarget="finish-shelf"><i class="swatch" data-look="liquid"></i><span>Liquid</span></button>
       <div id="finish-shelf" popover aria-labelledby="finish-title">
         <div class="title"><h2 id="finish-title">Panel material</h2><output id="renderer">Starting…</output></div>
@@ -46,22 +56,14 @@
           <button data-material="liquid" data-depth="100" aria-pressed="true"><i class="swatch" data-look="liquid"></i>Liquid<small>Stretch &amp; separate</small></button>
           <button data-material="pool" data-depth="200" aria-pressed="false"><i class="swatch" data-look="pool"></i>Pool<small>One outer rim</small></button>
           <button data-material="jello" data-depth="155" aria-pressed="false"><i class="swatch" data-look="jello"></i>Jello<small>Pressed slices</small></button>
-          <button data-material="metal" data-depth="130" aria-pressed="false"><i class="swatch" data-look="metal"></i>Liquid metal<small>Mirror pools</small></button>
-          <button data-material="gel" data-depth="145" aria-pressed="false"><i class="swatch" data-look="gel"></i>Gel<small>Soft silicone</small></button>
-          <button data-material="ferro" data-depth="150" aria-pressed="false"><i class="swatch" data-look="ferro"></i>Ferrofluid<small>Magnetic peaks</small></button>
-          <button data-material="resin" data-depth="120" aria-pressed="false"><i class="swatch" data-look="resin"></i>Resin<small>Dichroic film</small></button>
-          <button data-material="frost" data-depth="105" aria-pressed="false"><i class="swatch" data-look="frost"></i>Sea glass<small>Frosted grain</small></button>
-          <button data-material="ooze" data-depth="160" aria-pressed="false"><i class="swatch" data-look="ooze"></i>Oobleck<small>Pull fast to stiffen</small></button>
+          <button data-material="reef" data-depth="0" aria-pressed="false"><i class="swatch" data-look="reef"></i>Reef<small>Molded hardware</small></button>
           <button data-material="mica" data-depth="140" aria-pressed="false"><i class="swatch" data-look="mica"></i>Mica<small>Pearl pigment</small></button>
-          <button data-material="celadon" data-depth="110" aria-pressed="false"><i class="swatch" data-look="celadon"></i>Celadon<small>Glazed ceramic</small></button>
           <button data-material="prism" data-depth="100" aria-pressed="false"><i class="swatch" data-look="prism"></i>Prism<small>Rigid cut glass</small></button>
           <button data-material="aerogel" data-depth="135" aria-pressed="false"><i class="swatch" data-look="aerogel"></i>Aerogel<small>Blue scattering</small></button>
-          <button data-material="sand" data-depth="110" aria-pressed="false"><i class="swatch" data-look="sand"></i>Kinetic sand<small>Shear &amp; pack</small></button>
-          <button data-material="alloy" data-depth="125" aria-pressed="false"><i class="swatch" data-look="alloy"></i>Aluminum<small>Bead-blasted</small></button>
-          <button data-material="taba" data-depth="150" aria-pressed="false"><i class="swatch" data-look="taba"></i>Taba<small>Slow rebound</small></button>
-          <button data-material="matte" data-depth="125" aria-pressed="false"><i class="swatch" data-look="matte"></i>Elastomer<small>Soft-touch matte</small></button>
           <button data-material="wax" data-depth="120" aria-pressed="false"><i class="swatch" data-look="wax"></i>Beeswax<small>Warm paraffin</small></button>
         </div>
+        <label for="inset">Panel inset<input id="inset" type="range" min="0" max="22" value="6"><output for="inset">6 px</output></label>
+        <button id="inherit" hidden>Follow parent material and inset</button>
         <label for="depth">Intensity<input id="depth" type="range" value="100" min="0" max="250"><output id="intensity-value" for="depth">100%</output></label>
         <div id="liquid-levels" role="group" aria-label="Liquid intensity">
           <button data-level="8" aria-pressed="false">Subtle</button>
@@ -87,13 +89,26 @@
   </header>
   <main aria-label="Modular sound desk"><div id="bench" tabindex="-1"></div><canvas id="alloy" aria-hidden="true"></canvas></main>
   <footer>
-    <div id="hint"><i data-icon="move"></i>Drag a tab<span>Center stacks · Rim splits desk · Z shows zones</span></div>
+    <div id="hint"><i data-icon="move"></i>Drag a tab<span>Center stacks · Hold then drag to swap · Z shows zones</span></div>
     <div id="back-hint"><i data-icon="inspect"></i>Drag a divider to try the fit.<span> Pull past a size guide to stretch. Esc to flip back.</span></div>
     <div id="shelf" aria-label="Folded groups" role="group"></div>
     <div id="rail"><i data-icon="float"></i>Drop here to float</div>
     <span id="gpu-status" aria-hidden="true"></span><div id="counts"></div>
   </footer>
+  <div id="catalog" popover aria-labelledby="catalog-heading">
+    <h2 id="catalog-heading">Instruments</h2>
+    <ui-scroll-area><ui-scroll-area-viewport aria-label="Instrument library"><ui-scroll-area-content id="catalog-items"></ui-scroll-area-content></ui-scroll-area-viewport>
+      <ui-scroll-area-scrollbar><ui-scroll-area-thumb></ui-scroll-area-thumb></ui-scroll-area-scrollbar>
+    </ui-scroll-area>
+  </div>
   <div id="notice" class="sr" role="status"></div>
+  <div id="stack-modes" popover aria-label="Stack view">
+    <strong>Stack view</strong>
+    <ui-button><button data-view="tabs"><span><b>Tabs</b>Named tabs</span></button></ui-button>
+    <ui-button><button data-view="keys"><span><b>Keys</b>Compact icons</span></button></ui-button>
+    <ui-button><button data-view="fan"><span><b>Fan</b>Side carousel</span></button></ui-button>
+    <ui-button><button data-view="drum"><span><b>Drum</b>Vertical carousel</span></button></ui-button>
+  </div>
   <dialog id="guide" aria-labelledby="guide-title"></dialog>
   <dialog id="arranger" aria-labelledby="move-title">
     <h2 id="move-title">Arrange panels</h2>
@@ -101,17 +116,19 @@
     <label>To<select id="destination"></select></label>
     <div id="choices"></div>
     <details id="splices"><summary>Insert along a divider</summary><div></div></details>
-    <div class="actions"><button id="cancel">Cancel</button><button id="exchange" data-zone="swap">Swap</button><button id="compact" data-zone="fold">Fold</button><button id="detach"><i data-icon="float"></i>Float</button></div>
+    <div class="actions"><button id="cancel">Cancel</button><button id="exchange" data-zone="swap">Swap</button><button id="close-tab">Close tab</button><button id="compact" data-zone="fold">Fold</button><button id="detach"><i data-icon="float"></i>Float</button></div>
   </dialog>
   <div id="rack" hidden>
     <section id="presets">
       <div class="bank"><label><i data-icon="search"></i><input type="search" id="query" placeholder="Search presets" aria-label="Search presets"></label><button id="stars" title="Favorites only" aria-label="Favorites only" aria-pressed="false"><i data-icon="star"></i></button></div>
-      <div id="patches"></div>
+      <ui-scroll-area><ui-scroll-area-viewport id="patches" aria-label="Presets"><ui-scroll-area-content id="patch-list"></ui-scroll-area-content></ui-scroll-area-viewport>
+        <ui-scroll-area-scrollbar><ui-scroll-area-thumb></ui-scroll-area-thumb></ui-scroll-area-scrollbar>
+      </ui-scroll-area>
     </section>
     <section id="wave">
       <div class="screen">
         <canvas id="terrain" role="img" aria-label="Layered oscillator waveforms"></canvas>
-        <div class="patch-info"><div><small id="type"></small><h2 id="patch"></h2></div><button id="prev" aria-label="Previous preset"><i data-icon="left"></i></button><button id="next" aria-label="Next preset"><i data-icon="right"></i></button></div>
+        <div class="patch-info"><div><small id="type"></small><h2 id="patch-name"></h2></div><button id="prev" aria-label="Previous preset"><i data-icon="left"></i></button><button id="next" aria-label="Next preset"><i data-icon="right"></i></button></div>
         <div id="readout"><span>01</span><span>16</span><span>32</span><span>48</span><span>64</span></div>
       </div>
       <div class="wave-tools"><div id="shapes"></div><label>Scan<input type="range" id="scan" min="0" max="100"><output id="amount"></output></label></div>

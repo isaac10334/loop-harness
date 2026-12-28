@@ -25,16 +25,11 @@ main { margin:20px 24px 8px }
 [data-finish] footer { padding:0 27px }
 :root[data-finish=pool] { --orange:#8df2eb; --mint:#aab9ff }
 :root[data-finish=prism] { --orange:#bdccff; --mint:#95eafc }
-:root[data-finish=gel] { --orange:#ffb2d2; --mint:#efb0ff }
 
-[data-finish=gel][data-flat] .panel { border-radius:34px; background:#211828 }
 [data-finish=jello][data-flat] .panel { border-radius:15px; background:color-mix(in srgb,var(--key) 16%,#120b16); box-shadow:inset 0 -6px 0 #05071055,inset 0 2px 2px #ffffff3d }
-:is([data-finish=metal],[data-finish=alloy],[data-finish=ferro])[data-flat] .panel { background:linear-gradient(145deg,#263343,#10121b 48%,#182532); border-color:#92a8bb }
-:is([data-finish=frost],[data-finish=celadon],[data-finish=matte])[data-flat] .panel { background:#112727; border-color:#69988d }
-:is([data-finish=mica],[data-finish=resin],[data-finish=taba])[data-flat] .panel { background:linear-gradient(135deg,#32203c,#1c1930 55%,#422733) }
-:is([data-finish=wax],[data-finish=sand])[data-flat] .panel { background:#2e2217; border-color:#917445 }
+[data-finish=mica][data-flat] .panel { background:linear-gradient(135deg,#32203c,#1c1930 55%,#422733) }
+[data-finish=wax][data-flat] .panel { background:#2e2217; border-color:#917445 }
 [data-finish=aerogel][data-flat] .panel { background:#132038; border-color:#79a6eb }
-[data-finish=ooze][data-flat] .panel { background:#222916; border-color:#accc8d }
 [data-finish=pool][data-flat] #bench { border-radius:24px; background:#10212a; box-shadow:inset 0 0 0 1px #82f6ef }
 [data-finish=pool][data-flat] .panel:not(.floating,.held) { border-color:transparent; background:none; box-shadow:none }
 [data-finish=prism][data-flat] .panel { border-radius:6px; background:#111a2e }
@@ -67,7 +62,9 @@ main { margin:20px 24px 8px }
 #finish-shelf:has(#contour:not([hidden])) #surfaces { max-height:max(105px,calc(100dvh - 384px)) }
 [data-finish] #gpu-status { color:var(--dim) }
 [data-finish] #gpu-status::before { content:''; width:6px; height:6px; margin:0 8px 1px 0; border-radius:50%; display:inline-block; background:#ffba82 }
-[data-finish][data-renderer=gpu] #gpu-status::before { background:#75edbd; box-shadow:0 0 9px #75edbd66 }
+[data-finish][data-renderer=gpu]:not([data-flat]) #gpu-status::before { background:#75edbd; box-shadow:0 0 9px #75edbd66 }
+[data-finish=reef] :is(#liquid-levels,label[for=depth]) { display:none }
+[data-finish=reef] #gpu-status::before { background:currentColor }
 
 /* Keep native dials, plots and small text in front of the moving glass. */
 [data-finish]:not([data-flat]) #alloy { z-index:-1 }
@@ -75,12 +72,8 @@ main { margin:20px 24px 8px }
 [data-finish]:not([data-flat]) .panel #tone { background:none }
 [data-finish]:not([data-flat]) .panel :is(.screen,.response,#orbit) { background:none; box-shadow:none; border-color:transparent }
 [data-finish] .panel>section { margin:0 6px 6px }
-[data-finish]:not([data-flat]) [data-drag=dock] .panel:not(.held) { opacity:.4 }
-[data-finish]:not([data-flat]) [data-drag=dock] .panel.contact { opacity:.57 }
-[data-finish]:not([data-flat]) .panel:is(.held,.arriving) { background:radial-gradient(ellipse at center,#070c17de 0%,#070c17aa 57%,transparent 77%) }
 [data-finish]:not([data-flat]) .panel.floating:not(.held) { background:color-mix(in srgb,var(--key) 8%,#070d19); border-color:color-mix(in srgb,var(--key) 64%,transparent); box-shadow:0 10px 30px #02040ba3 }
 [data-finish] .panel:is(.floating,.held) .bar { background:none; box-shadow:none }
-:is([data-finish=prism],[data-finish=alloy],[data-finish=frost],[data-finish=mica],[data-finish=celadon]):not([data-flat]) .panel.held { background:#0d1322df; border-radius:20px; box-shadow:inset 0 0 0 1px #b1c6ff82 }
 [data-finish] .panel.held :focus-visible { outline:0 }
 [data-finish] .bar [role=tab]:focus-visible { outline-offset:-3px }
 [data-finish] .panel.held [role=tab] { transition:none }

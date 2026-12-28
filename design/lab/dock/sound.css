@@ -29,7 +29,7 @@ input[type=range]::-moz-range-thumb {border:0; background:var(--orange)}
 .patch-info {position:absolute; left:4%; top:6%; display:flex; align-items:center; right:4%; line-height:1.15; gap:5px}
 .patch-info>div {margin-right:auto}
 #type {color:#b1b3bc; font-size:12px}
-#patch {font-size:clamp(20px,4.3cqw,32px); font-weight:560; letter-spacing:-.8px; margin-top:5px}
+#patch-name {font-size:clamp(20px,4.3cqw,32px); font-weight:560; letter-spacing:-.8px; margin-top:5px}
 .patch-info button,#shapes,#patterns {border-radius:5px; background:#27282f; color:#d8dadf; border:1px solid #3a3c42; padding:0 5px}
 .patch-info button:hover {background:#3e4046}
 #readout {position:absolute; bottom:10px; left:5%; right:5%; display:flex; justify-content:space-between; font:10px var(--digit); color:#888b99}
@@ -112,7 +112,7 @@ input[type=range]::-moz-range-thumb {border:0; background:var(--orange)}
   .bank {padding:8px 6px}
   #patches {padding:0 3px}
   .patch-info {gap:2px}
-  #patch {font-size:16px}
+  #patch-name {font-size:16px}
   .patch-info button {width:20px; height:22px}
   .wave-tools,.seq-tools {flex-wrap:wrap; height:auto; padding-block:6px; gap:3px}
   .wave-tools label {width:100%}
@@ -128,7 +128,7 @@ input[type=range]::-moz-range-thumb {border:0; background:var(--orange)}
   .dial {width:clamp(45px,calc(46cqh - 65px),86px)}
   #wave {grid-template-rows:minmax(92px,1fr) auto; padding:7px 7px 0}
   #readout {display:none}
-  #patch {font-size:19px}
+  #patch-name {font-size:19px}
   .patch-info {top:7px; left:10px; right:10px}
   #type {display:none}
 }

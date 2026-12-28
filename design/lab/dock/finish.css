@@ -15,7 +15,7 @@ main { isolation:isolate }
 #finish-shelf .title,#finish-shelf label { display:flex; justify-content:space-between; align-items:center; gap:10px }
 #finish-shelf h2 { font:600 15px 'Segoe UI',sans-serif; letter-spacing:-.2px }
 #finish-shelf output { color:var(--dim); font:12px var(--digit) }
-[data-renderer=gpu] #finish-shelf #renderer { color:#86e5cb }
+[data-renderer=gpu]:not([data-flat]) #finish-shelf #renderer { color:#86e5cb }
 #surfaces { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; max-height:max(112px,calc(100dvh - 254px)); overflow:auto; overscroll-behavior:contain }
 #surfaces button { display:grid; grid-template-columns:42px 1fr; grid-template-rows:18px 16px; width:100%; height:52px; padding:8px; border-radius:9px; background:#181d26; border:1px solid transparent; text-align:left; color:#ebeff8; line-height:18px; gap:0 10px; font-size:13px; font-weight:600 }
 #surfaces button[aria-pressed=true] { border-color:var(--orange); color:var(--orange) }
@@ -32,22 +32,11 @@ main { isolation:isolate }
   #surfaces small { font-size:10px }
 }
 .swatch[data-look=jello] { background:linear-gradient(155deg,#ff9c60,#d01146 40%,#631238 86%); box-shadow:inset 1px 2px 2px #ffdda6,inset -3px -6px 2px #870428,inset 1px -9px 4px #ff4b40 }
-.swatch[data-look=metal] { background:linear-gradient(156deg,#161e2e 4%,#eef9ff 24%,#39405b 44%,#040608 48%,#7388aa 62%,#f4d8a7 73%,#171924 84%) }
-.swatch[data-look=ferro] { background:repeating-radial-gradient(ellipse at 0 80%,#000312,#42386e 18%,#bcceff 19%,#302554 25%,#080913 32%) }
-.swatch[data-look=resin] { background:linear-gradient(145deg,#fdba80,#f778ce 20%,#856aff 45%,#5de4fd 69%,#151b3c) }
-.swatch[data-look=frost] { background:radial-gradient(ellipse at 15% 20%,#b1f2df,#629d9d 50%,#3f626e); box-shadow:inset 0 0 5px #cffeef }
-.swatch[data-look=ooze] { background:radial-gradient(ellipse at 66% 48%,#4a6825,#92a94b 53%,#e5ff9e 85%) }
 .swatch[data-look=mica] { background:linear-gradient(126deg,#613840,#35203b 26%,#cd8366 47%,#ffe5ac 50%,#8d5162 60%,#3e2a4c) }
-.swatch[data-look=celadon] { background:radial-gradient(ellipse at 35% 60%,#546956,#8eaa8b 76%,#f1f5dd 83%,#64847b 89%) }
 .swatch[data-look=liquid] { background:radial-gradient(ellipse at 27% 0%,#d7fffd 0%,#70cdd977 18%,transparent 54%),radial-gradient(ellipse at 84% 100%,#cfb5fe 0%,#5950a260 35%,transparent 66%),linear-gradient(163deg,#2f7788 0%,#16223b 49%,#346baa 100%); box-shadow:inset 0 1.5px 2px #cbfcffb8,inset 0 -2px 3px #81b7f6ab,inset -2px 0 2px #f3ceff60 }
 .swatch[data-look=pool] { background:linear-gradient(155deg,#18698d,#0e263b 60%,#1e7378); box-shadow:inset 0 2px 3px #83a8ff,inset 0 -2px 4px #52ffe4,inset 0 0 11px #a9ecff9c }
-.swatch[data-look=gel] { background:radial-gradient(ellipse at 60% 110%,#ff609a,#c2246980 45%,transparent 64%),radial-gradient(ellipse at 5% 0%,#fdb0ff,#6b2857 48%,#210f2c 75%) }
 .swatch[data-look=prism] { background:conic-gradient(from -48deg at 72% 28%,#1e2c54,#7abfee 64deg,#152549 65deg,#baeaff 150deg,#42659d 151deg,#1d3a66 218deg,#a9bfff 220deg,#1a3861) }
 .swatch[data-look=aerogel] { background:radial-gradient(ellipse at 17% 30%,#c3e4fb,#487fbe 29%,#282d53 82%,#e49874) }
-.swatch[data-look=sand] { background:repeating-radial-gradient(ellipse at 130% 0,#ba7f4c,#7b4c37 6%,#d29b67 10%) }
-.swatch[data-look=alloy] { background:linear-gradient(110deg,#2b3546 20%,#778ba6 65%,#1e2834); box-shadow:inset 1px 1px 1px #d0ecff,inset -1px -1px 1px #070c14 }
-.swatch[data-look=taba] { background:radial-gradient(ellipse at 58% 46%,#5e3e8d 7%,#b18eff 56%,#ffe5fc 95%) }
-.swatch[data-look=matte] { background:linear-gradient(130deg,#475351,#232d2c); box-shadow:inset 1px 2px 5px #b1d1bd4d,inset -2px -3px 8px #0009 }
 .swatch[data-look=wax] { background:radial-gradient(ellipse at 0% 10%,#fff7b5,#df9429 42%,#93521b 90%) }
 #depth { flex:1; min-width:50px; accent-color:var(--orange) }
 #intensity-value { flex:0 0 38px; text-align:right }

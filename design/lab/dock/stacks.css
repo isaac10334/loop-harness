@@ -1,0 +1,50 @@
+#stack-modes {
+  position:fixed; inset:auto; margin:0; width:min(286px,100vw - 12px); max-height:calc(100dvh - 12px); overflow:auto;
+  border:1px solid var(--dock-edge); border-radius:19px; padding:12px; color:var(--dock-ink);
+  background:var(--dock-glaze),var(--dock-case); box-shadow:var(--dock-lift),0 12px 32px #0207119c;
+  &:popover-open { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  strong { grid-column:1/-1; padding:1px 4px 4px; font-size:14px }
+  button { height:auto; min-height:98px; line-height:1.4; gap:6px; padding:10px 2px; flex-direction:column; color:var(--dock-dim); font-size:11px; border:1px solid transparent; background:var(--dock-face); box-shadow:var(--dock-lift); border-radius:11px }
+  button:hover,button:focus-visible { border-color:var(--dock-focus) }
+  button[aria-pressed=true] { background:var(--dock-active); color:var(--dock-active-ink); box-shadow:var(--dock-down); border-color:var(--dock-trim) }
+  b { display:block; color:var(--dock-ink); font-size:14px; margin-bottom:1px }
+  [aria-pressed=true] b { color:inherit }
+  button>i { display:flex; justify-content:center; align-items:center; width:78px; height:34px; gap:3px; perspective:85px }
+  i i { width:20px; height:21px; border-radius:4px; background:var(--dock-glaze),var(--dock-trim); box-shadow:0 1px 2px #02071999,inset 0 1px #fff7 }
+  i i:nth-child(2) { background:var(--dock-glaze),var(--dock-accent); z-index:1 }
+  [data-view=tabs] i i { height:11px; border-radius:4px 4px 0 0 }
+  [data-view=tabs] i i:nth-child(2) { width:31px }
+  [data-view=keys] i i { width:15px; height:15px; box-shadow:inset 0 1px #fff8,0 2px #080d1b88 }
+  [data-view=fan] i i:nth-child(2) { height:28px; width:29px }
+  [data-view=fan] i i:first-child { transform:rotateY(42deg) rotateZ(-12deg) }
+  [data-view=fan] i i:last-child { transform:rotateY(-42deg) rotateZ(12deg) }
+  [data-view=drum]>i { flex-direction:column; gap:2px }
+  [data-view=drum] i i { width:40px; height:7px; transform:rotateX(46deg) }
+  [data-view=drum] i i:nth-child(2) { height:15px; width:48px; transform:none }
+}
+.panel .bar [data-act=next] svg { transform:rotate(180deg) }
+.panel[data-view=drum] .bar [data-act=prev] svg { transform:rotate(90deg) }
+.panel[data-view=drum] .bar [data-act=next] svg { transform:rotate(-90deg) }
+#bench .panel:not([data-count="1"],.held) .bar>[role=tablist] { flex-shrink:1; max-width:none }
+#bench .panel[data-view=keys] .bar [role=tab] { padding:0; width:30px; border-radius:8px }
+#bench .panel[data-view=keys] .name { display:none }
+#bench .panel:is([data-view=fan],[data-view=drum]) {
+  .bar [role=tablist] { padding:3px; border-radius:11px; background:var(--dock-well); box-shadow:var(--dock-inset) }
+  .bar [role=tab] { height:29px; border-radius:8px; transition:none }
+  .bar .name { width:96px; overflow:hidden; text-overflow:ellipsis; text-align:left }
+  .bar [role=tab][aria-selected=true] { background:var(--dock-face); box-shadow:var(--dock-lift); color:var(--dock-ink) }
+  .bar [role=tab][aria-selected=false] { width:30px; padding:0 }
+  .bar [aria-selected=false] .name { display:none }
+  .bar [data-act=prev],.bar [data-act=next] { background:var(--dock-face); color:var(--dock-ink); box-shadow:var(--dock-lift); width:25px; margin:0 2px }
+  .bar [data-act=prev]:active,.bar [data-act=next]:active { box-shadow:var(--dock-down) }
+}
+#bench .panel[data-view=fan] .bar [aria-selected=false] { transform:perspective(70px) rotateY(31deg) rotateZ(-6deg) scale(.9); background:var(--dock-glaze),var(--dock-case) }
+#bench .panel[data-view=fan] .bar [aria-selected=true]~[aria-selected=false] { transform:perspective(70px) rotateY(-31deg) rotateZ(6deg) scale(.9) }
+#bench .panel[data-view=drum] .bar [role=tablist] { background:linear-gradient(#0005,transparent 45%,#ffffff14 64%,#0006),var(--dock-well) }
+#bench .panel[data-view=drum] .bar [aria-selected=true] { background:linear-gradient(#0003,#fff2 18%,transparent 48%,#0001 55%,#0004),var(--dock-cap) }
+#bench .panel[data-density=rows] .bar>[role=tablist] { order:-1; flex-basis:100%; height:32px }
+#bench .panel[data-density=rows] .bar>[data-act] { width:22px; margin:0 }
+#bench .panel[data-density=rows] .bar { gap:1px }
+.turn-away { position:absolute; inset:0; pointer-events:none; overflow:clip; border-radius:13px }
+.turn-away>section { position:absolute; inset:0; min-height:0; min-width:0; overflow:hidden; margin:0 var(--panel-inset,6px) var(--panel-inset,6px) }
+#bench .panel[data-view=drum]:has(.turn-away) .bar { backdrop-filter:blur(6px); background:var(--dock-glaze) }

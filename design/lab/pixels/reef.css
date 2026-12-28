@@ -100,6 +100,28 @@ button:disabled, input:disabled { cursor: default; opacity: .65; }
   h2 { margin-bottom: 6px; }
   .transport button { height: 57px; grid-auto-flow: row; }
 }
+html[data-embedded] {
+  body { display:block; padding:0; background:var(--dock-well) }
+  main { width:100%; min-height:100svh; padding:8px; border:0; border-radius:0; background:var(--dock-case); box-shadow:none }
+  header { height:0; overflow:hidden; padding:0 }
+  .bezel { padding:6px 6px 0; border-radius:12px }
+  #display { width:min(100%,max(220px,200svh - 324px)); margin:auto }
+  .legend { min-height:31px; font-size:12px }
+  fieldset { margin:9px 0 0; padding:0 3px 5px; gap:12px; grid-template-columns:1fr auto }
+  .keys,.transport { gap:6px }
+  .transport { grid-column:auto }
+  .keys button,.transport button { min-width:0; height:35px; gap:4px; padding:4px 6px; font-size:12px; grid-auto-flow:column; border-radius:7px }
+  .transport svg { width:15px; height:15px }
+  h2 { position:absolute; clip-path:inset(50%) }
+  .fader { grid-column:1/-1; grid-row:2; display:flex; gap:12px; align-items:center }
+  label { color:var(--dock-ink); margin:0; white-space:nowrap; font-size:12px }
+  @media (width < 550px) {
+    #display { width:100% }
+    fieldset { grid-template-columns:1fr }
+    .keys button { flex:1 }
+    .fader { grid-row:3 }
+  }
+}
 @media (max-width: 365px) {
   .mark { display: none; }
   h1 { font-size: 18px; }

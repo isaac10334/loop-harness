@@ -18,7 +18,10 @@ const path=require('node:path');
     const center=async(sel,x=.5,y=.5)=>{const r=await box(sel);assert(r,sel);return [r.x+x*r.width,r.y+y*r.height];};
     const move=async(x,y)=>{await p.mouse.move(x,y,{steps:5});await frames(2);};
     const frames=n=>p.evaluate(async n=>{while(n-->0)await new Promise(requestAnimationFrame);},n);
-    const hold=async(src,dst,x,y)=>{await p.mouse.move(...await center(src));await p.mouse.down();await move(...await center(dst,x,y));};
+    const hold=async(src,dst,x,y)=>{
+      const target=await center(dst,x,y);
+      await p.mouse.move(...await center(src));await p.mouse.down();await move(...target);
+    };
     const keys=p.keyboard;
     const undo=()=>p.click('#undo');
     const zone=async expected=>{await frames(3);assert.equal(await p.locator('#preview').first().getAttribute('data-zone'),expected);};
@@ -83,6 +86,10 @@ const path=require('node:path');
     await hold('#tab-seq','footer');await up();const floating=await box('#p-seq');
     await hold('.floating .bar>.grip','header');await zone('restore');await shot('return');
     await keys.press('Escape');await up();assert.deepEqual(await box('#p-seq'),floating);
+    await p.mouse.move(...await center('.floating .bar>.grip'));await p.mouse.down();
+    await move(p.viewportSize().width-1,380);await zone('east');
+    const right=await box('#preview');assert.equal(right.height,(await box('main')).height);
+    await up();assert.deepEqual(await box('#p-seq'),right);await undo();
     await hold('.floating .bar>.grip','header');const home=await box('#preview');await up();assert.deepEqual(await box('#p-seq'),home);
     await undo();await hold('.floating .bar>.grip','#p-wave');await keys.press('Space');await zone('stack');await up();
     assert.deepEqual(await order('#p-wave'),['wave','phase','seq']);await undo();
@@ -106,12 +113,16 @@ const path=require('node:path');
     assert.equal(await p.locator('.landing').count(),0);
     await p.setViewportSize({width:820,height:680});await p.reload();
     await p.waitForSelector('html:not([data-boot]) #seam2');
-    const seam=await finger('#seam2'), wave=await box('#p-wave');
-    for (const end of ['touchCancel','touchEnd']) {
-      await dispatch('touchStart',seam);await dispatch('touchMove',{...seam,y:seam.y+24});
+    const wave=await box('#p-wave');
+    for (const [tip,end] of [['near','touchCancel'],['far','touchEnd']]) {
+      const seam=await finger(`#seam2 [data-tip=${tip}]`);
+      await dispatch('touchStart',seam);await dispatch('touchMove',{...seam,x:seam.x+16,y:seam.y+14});
       await p.locator('.cut-target').last().waitFor();
-      await dispatch('touchMove',await finger('.cut-target:last-child'));
-      await p.locator('.cut-target[data-selected]').waitFor();
+      assert.equal(await p.textContent('.cut-target[data-selected]'),'Grow Wavetable');
+      await dispatch('touchMove',{...seam,x:seam.x-28,y:seam.y+16});await frames(2);
+      assert.equal(await p.textContent('.cut-target[data-selected]'),'Grow Presets');
+      await dispatch('touchMove',{...seam,x:seam.x+28,y:seam.y+16});await frames(2);
+      assert.match(await p.textContent('#cut-hint'),/Wavetable/);
       assert.deepEqual(await box('#p-wave'),wave);
       await dispatch(end);await frames(2);assert.equal(await p.locator('.cut-layer').count(),0);
       if (end==='touchCancel') {assert.deepEqual(await box('#p-wave'),wave);assert(await p.isDisabled('#undo'));}

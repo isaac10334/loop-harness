@@ -31,7 +31,8 @@ window.dockKinetics = function (bench,viewport) {
   function fitKeys(el,w) {
     const n=Number(el.dataset.count);
     if (!n || el.classList.contains('held')) return;
-    const room=w-(el.classList.contains('floating') ? 30 : 0);
+    const buttons=n===1 ? 0 : ['fan','drum'].includes(el.dataset.view) ? 92 : 31;
+    const room=w-buttons-(el.classList.contains('floating') ? 30 : 0);
     const density=n===1 || room>=118*n+140 ? 'full' :
       room>=118+32*(n-1)+140 ? 'spares' :
       room>=118+32*(n-1)+70 ? 'strip' :
@@ -50,6 +51,7 @@ window.dockKinetics = function (bench,viewport) {
     d.grabX=d.x-d.bounds.left-start.x;
     d.grabY=d.y-d.bounds.top+viewport.scrollTop-start.y;
     d.source=source;
+    if (d.launcher) {d.grabX=55;d.grabY=18;}
     const handle=source?.querySelector('.bar>.grip');
     if (handle && !d.key) {
       const grip=rect(handle,d.bounds);
@@ -65,59 +67,25 @@ window.dockKinetics = function (bench,viewport) {
       const face=rect(tab,d.bounds);
       d.face={x:face.x-start.x,y:face.y-start.y,w:face.w,glyph:face.w<42};
       d.grabRight=Math.min(start.w,Math.max(d.grabRight,d.face.x+face.w+8));
-      if (d.n.tabs.length>1) d.tab={el:tab,list:tab.parentElement,w:tab.offsetWidth,scroll:tab.parentElement.scrollLeft};
+      if (d.n.tabs.length>1) {
+        d.tab=tab;
+        d.chip=document.createElement('div');d.chip.id='tab-carry';
+        d.chip.innerHTML=icon(d.key);d.chip.append(tab.ariaLabel);d.overlay.append(d.chip);
+      }
     }
   }
-  // Peeling a tab borrows its actual instrument. There is never a second
-  // sequencer, a frozen canvas, or a copy of the Web Audio graph.
   function lift(d) {
-    const peel=d.tab && d.movingKey;
-    if (d.held && d.peel===peel) return;
-    if (d.held) {
-      d.held.classList.remove('held');
-      d.held.querySelector('[role=tablist]').style.transform='';
-      if (d.backing) {
-        d.backing.removeAttribute('data-backing');
-        d.source.dataset.voice=d.n.active;
-        d.backing=null;
-      }
-      if (d.peel) {
-        d.spacer.replaceWith(d.tab.el);
-        d.tab.list.scrollLeft=d.tab.scroll;
-        document.getElementById('rack').append(d.held.querySelector('section'));
-        d.held.remove();
-        const other=d.source.querySelector('section');
-        if (other.id!==d.n.active) document.getElementById('rack').append(other);
-        d.source.append(document.getElementById(d.n.active));
-      }
-    }
-    d.peel=peel;
-    if (peel || !d.source) {
-      const el=document.createElement('article'); el.className='panel';
-      el.dataset.voice=peel || d.n.active;
+    if (d.held) return;
+    if (!d.source) {
+      const el=document.createElement('article');el.className='panel';
+      el.dataset.voice=d.n.active;
       el.innerHTML='<div class="bar"><div role="tablist"></div><span class="grip"></span></div>';
-      const list=el.querySelector('[role=tablist]');
-      if (peel) {
-        d.spacer=document.createElement('span');d.spacer.className='tab-gap';
-        d.spacer.style.flex=`0 0 ${d.tab.w}px`;
-        d.tab.el.replaceWith(d.spacer);
-        list.append(d.tab.el);
-        if (d.n.active===peel) {
-          const next=d.n.tabs.find(t=>t!==peel);
-          d.source.dataset.voice=next;
-          d.backing=document.getElementById('tab-'+next);
-          d.backing.dataset.backing='';
-          d.source.append(document.getElementById(next));
-        }
-      } else {
-        const item=document.querySelector(`[data-shelf="${d.n.id}"]`);
-        list.innerHTML=item.innerHTML;
-      }
-      el.append(document.getElementById(peel || d.n.active));
-      bench.append(el);d.held=el;
+      el.querySelector('[role=tablist]').innerHTML=d.launcher?.innerHTML || document.querySelector(`[data-shelf="${d.n.id}"]`).innerHTML;
+      bench.append(el);dockMove(el,document.getElementById(d.n.active));d.held=el;
+      d.attach?.(el,d.n.active);
     } else d.held=d.source;
     d.held.classList.add('held');
-    d.held.dataset.count=peel?1:d.n.tabs.length;
+    d.held.dataset.count=d.n.tabs.length;
     if (d.grip) {
       d.held.dataset.grip='';
       d.held.style.setProperty('--pin',`${d.grip.center-1}px`);
@@ -136,36 +104,48 @@ window.dockKinetics = function (bench,viewport) {
       tab.parentElement.style.transform=`translate(${x}px,${y}px)`;
     }
   }
-  // Attraction and damping apply only to free edges. Sand shears away as a
-  // packed slab; wax yields slowly; a gel follows the opening under tension.
-  const response={sand:[.10,50],wax:[.22,20],aerogel:[.34,45],matte:[.12,50],
-    gel:[.72,25],jello:[.52,30],taba:[.44,17],pool:[.86,44],liquid:[.76,39]};
+  // Only compliant finishes pull their free edges towards the opening.
+  const response={wax:[.22,20],aerogel:[.34,45],jello:[.52,30],pool:[.86,44],liquid:[.76,39]};
   function move(d) {
     const now=performance.now(), ms=clamp(now-d.time,1,50), dt=ms/1000;
     d.time=now;
-    // Reordering within the strip doesn't need a second panel, nor a
-    // temporary switch of the live instrument underneath the pointer.
-    if (!d.held && d.tab && d.zone==='insert' && d.target===d.n) return false;
-    lift(d);
     const {clientX:x,clientY:y}=d.event, flow=d.flow;
-    const drag=Math.hypot(x-d.x,y-d.y);
-    const material=document.documentElement.dataset.finish;
-    const rigid=window.rigidDock();
-    const [attraction,rate]=response[material] || response.liquid;
-    const release=clamp((drag-8)/106,0,1);
-    const r=d.carry.r, w=d.r?.w || 324, h=d.r?.h || 220;
-    let width=clamp(w*.66,Math.min(286,w),Math.max(286,Math.min(490,d.bounds.width*.5)));
-    let height=clamp(h*.75,Math.min(208,h),274);
-    r.x=x-d.bounds.left-d.grabX;r.y=y-d.bounds.top+viewport.scrollTop-d.grabY;
-    // Only the two free edges can be pulled into the opening. The grip and
-    // pointer never take part in the attraction, even when the split flips.
-    if (d.drop && (sides.includes(d.zone) || d.zone==='splice' || d.zone==='float')) {
-      const slot=d.drop.next.panes[d.drop.id];
-      const reach=clamp(slot.x+slot.w-r.x,Math.min(width,210),width+88);
-      const depth=clamp(slot.y+slot.h+d.offset-r.y,Math.min(height,174),height+62);
-      width+=attraction*(reach-width);height+=attraction*(depth-height);
+    if (d.tab) {
+      d.chip.hidden=!d.movingKey;
+      if (d.movingKey) {
+        if (d.held) {
+          d.held.classList.remove('held');
+          d.tab.parentElement.style.transform='';d.tab.style.width='';d.tab.removeAttribute('data-glyph');
+          paint(d.held,d.r,d.r);d.held=null;window.dockFlow=null;flush();
+        }
+        const left=clamp(x-d.bounds.left+14,0,d.bounds.width-162);
+        const top=y-d.bounds.top+viewport.scrollTop+(y>d.bounds.bottom-50?-42:14);
+        d.chip.style.transform=`translate(${left}px,${top}px)`;
+        return false;
+      }
     }
-    const active=step(d.carry,{x:r.x,y:r.y,w:rigid?w:Math.max(d.grabRight,w+(width-w)*release),h:rigid?h:h+(height-h)*release},dt,rate);
+    lift(d);
+    const r=d.carry.r, w=d.r?.w || 324, h=d.r?.h || 220;
+    r.x=x-d.bounds.left-d.grabX;r.y=y-d.bounds.top+viewport.scrollTop-d.grabY;
+    let active=false;
+    const material=d.held.dataset.finish || document.documentElement.dataset.finish;
+    if (!response[material]) {
+      r.w=w;r.h=h;d.carry.v.w=d.carry.v.h=0;
+    } else {
+      const [attraction,rate]=response[material];
+      const release=clamp((Math.hypot(x-d.x,y-d.y)-8)/106,0,1);
+      let width=clamp(w*.66,Math.min(286,w),Math.max(286,Math.min(490,d.bounds.width*.5)));
+      let height=clamp(h*.75,Math.min(208,h),274);
+      // Only the two free edges can be pulled into the opening. The grip and
+      // pointer never take part in the attraction, even when the split flips.
+      if (d.drop && (sides.includes(d.zone) || d.zone==='splice' || d.zone==='float')) {
+        const slot=d.drop.next.panes[d.drop.id];
+        const reach=clamp(slot.x+slot.w-r.x,Math.min(width,210),width+88);
+        const depth=clamp(slot.y+slot.h+d.offset-r.y,Math.min(height,174),height+62);
+        width+=attraction*(reach-width);height+=attraction*(depth-height);
+      }
+      active=step(d.carry,{x:r.x,y:r.y,w:Math.max(d.grabRight,w+(width-w)*release),h:h+(height-h)*release},dt,rate);
+    }
     const direct=reduced.matches ? 1 : 1-Math.exp(-ms/30);
     flow.vx=reduced.matches ? 0 : flow.vx+direct*(clamp((x-flow.x)/ms,-2,2)-flow.vx);
     flow.vy=reduced.matches ? 0 : flow.vy+direct*(clamp((y-flow.y)/ms,-2,2)-flow.vy);
@@ -224,6 +204,7 @@ window.dockKinetics = function (bench,viewport) {
     landing=null;delete bench.dataset.settling;
   }
   function tick(now) {
+    if (!landing) return;
     const dt=clamp(now-landing.last,0,50)/1000;
     landing.last=now;
     let more=false;

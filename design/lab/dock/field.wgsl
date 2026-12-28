@@ -41,7 +41,7 @@ fn perimeter(p:vec2f,d:f32,settings:vec4f)->f32 {
     let relief=diff*inverseSqrt(1.+diff*diff/100.);
     let shell=edge+(1.-settings.x)*relief;
     // A shallow compression well stays below the top face of the jelly.
-    if (field.prims[1].z==4.) {return max(shell,min(d,-20.-settings.w*8.));}
+    if (field.prims[1].z==3.) {return max(shell,min(d,-20.-settings.w*8.));}
     return shell;
   }
   // During tear-off clip only protrusions. No new surface over empty seats.
@@ -63,6 +63,7 @@ fn dye(hue:f32)->vec2f {
   var nearest=4096.;
   var previousK=1.;
   var tint=vec2f(0.);
+  var signal=.5;
   let settings=field.prims[127]; // rim mix, radius, seated count, softness
   let count=min(field.count,31u);
   for (var i=0u;i<=count;i++) {
@@ -79,43 +80,14 @@ fn dye(hue:f32)->vec2f {
     let k=max(1.,max(previousK,b.y));
     if (abs(local.x)-half.x>d+k+40. || abs(local.y)-half.y>d+k+40.) {continue;}
     if (f.w>0.) {half+=bow(clamp(local/half,vec2f(-1.),vec2f(1.)),c.x,f.w);}
-    if (mode==13.) {
-      // Sand carries its grains with the slab. A fast pull shears bands
-      // transverse to travel; pressure packs the broken face into a lip.
-      // Take a hard union: air between clumps never becomes a liquid neck.
-      // A divider exposes more of a stationary bed; it doesn't translate
-      // every grain on its far side. Only a mobile slab carries its texture.
-      let cell=select(local+half,p,f.z>0.);
-      let bands=fract(52.982*fract(floor(cell.yx/13.)*vec2f(.06711,.005837)));
-      let lag=c.xy*c.w*(2.+6.*bands);
-      let grain=fract(52.982*fract(dot(floor(cell+lag),vec2f(.06711,.005837))));
-      let along=select(cell.x,cell.y,abs(local.x)-half.x>abs(local.y)-half.y);
-      let chips=fract(floor(along/5.)*.618034);
-      let relief=(grain-.5)*1.8+(chips-.5)*2.6;
-      let face=rounded(local+lag,half,b.x)+c.w*(relief*(1.-.65*c.z)-2.8*c.z);
-      if (face<d) {d=face;tint=cell+lag;}
-      nearest=d;
-      continue;
-    }
     var dist=rounded(local,half,b.x)+f.x;
-    if (mode==8.) {
-      // A comb of raised peaks crowds the rim near the magnetic pole.
-      let pole=1.-smoothstep(12.,186.,distance(p,c.yz));
-      let tangent=select(local.x,local.y,abs(local.x)-half.x>abs(local.y)-half.y);
-      let tooth=pow(.5+.5*cos(tangent*.34),3.);
-      dist-=pole*c.w*tooth;
-    }
-    if (mode==12.) {
+    if (mode==5.) {
       let crush=1.-smoothstep(18.,148.,distance(p,c.yz));
       dist+=crush*f.z*min(c.w,16.);
     }
-    if (mode==15. || mode==16.) {
-      let press=1.-smoothstep(0.,96.,distance(p,c.yz));
-      dist+=press*c.w*select(.36,.98,mode==15.);
-    }
     nearest=min(nearest,dist);
     var colour=vec2f(b.w,f.y);
-    if (mode==3.) {
+    if (mode==2.) {
       // A cut crystal: four planar bevels and four diagonal facets.
       // Select by surface normal, so the glint changes at the cut itself.
       let side=abs(local)-half;
@@ -130,11 +102,21 @@ fn dye(hue:f32)->vec2f {
     let h=clamp(.5+.5*(dist-d)/k,0.,1.);
     d=mix(dist,d,h)-k*h*(1.-h);
     previousK=mix(b.y,previousK,h);
-    if (mode==4.) {
+    if (mode<=2. && f.x==0.) {
+      let bands=vec4f(c.yzw,f.z);
+      let u=clamp(1.5+2.*local.x/half.x,0.,3.);
+      let j=min(2u,u32(u));
+      let level=mix(bands[j],bands[j+1u],smoothstep(0.,1.,u-f32(j)));
+      signal=mix(level,signal,h);
+    }
+    if (mode==3.) {
       let spread=.06+.14*settings.w;
       tint=mix(dye(b.w),tint,smoothstep(.5-spread,.5+spread,h));
     } else {tint=mix(colour,tint,h);}
   }
+  // Vary the shared bezelReach only at the merged outer lens. The dividers,
+  // actual hit geometry and flat instrument faces never follow the controls.
+  if (mode<=2.) {tint.y*=1.+(signal-.5)*(1.-smoothstep(0.,24.,-d));}
   // Pool has a single dye, so the hue channel carries contact softness.
   if (mode==1.) {tint.x=settings.w;}
   return vec4f(clamp(d,-256.,256.),clamp(nearest,-256.,256.),tint);

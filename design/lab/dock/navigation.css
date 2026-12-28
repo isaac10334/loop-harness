@@ -1,3 +1,16 @@
+#tab-carry,#swap-ready { position:absolute; left:0; top:0; z-index:24; display:flex; align-items:center; gap:7px; height:32px; max-width:160px; padding:0 12px; border-radius:10px; color:var(--dock-ink); background:var(--dock-cap); border:1px solid var(--dock-accent); box-shadow:var(--dock-lift); pointer-events:none; font-weight:600; white-space:nowrap }
+#tab-carry svg { color:var(--dock-focus) }
+#overlay[data-compact] #lift-seat { display:none }
+#lift-seat {
+  position:absolute; z-index:0; border-radius:21px; pointer-events:none;
+  background:var(--dock-glaze),color-mix(in srgb,var(--dock-case) 75%,var(--dock-accent));
+  box-shadow:var(--dock-inset); opacity:.32;
+}
+#swap-ready { position:fixed; background:#ffe3ac; color:#39270d; border-color:#f5b85e }
+#projected-cuts i { position:absolute; z-index:11; border:1px dashed color-mix(in srgb,var(--dock-focus) 74%,transparent); border-radius:12px; pointer-events:none }
+#projected-cuts i[data-swap] { display:grid; place-content:center; z-index:14; color:#ffdb92; font:600 14px 'Segoe UI',sans-serif; text-shadow:0 2px 4px #000; border:2px solid currentColor; background:#624b1a44 }
+#overlay[data-compact] #preview { border-radius:9px; border-color:var(--dock-focus); background:color-mix(in srgb,var(--dock-focus) 8%,transparent) }
+#overlay[data-compact] #preview::before { filter:drop-shadow(0 0 4px currentColor) }
 #redo { width:30px; padding:0 }
 #redo svg { transform:scaleX(-1) }
 #hint { white-space:nowrap }
@@ -10,8 +23,25 @@
 #zones [data-hit].hit { fill:#f8ffff52; stroke:white; stroke-width:2.5 }
 #zones text { font:600 12px system-ui; text-anchor:middle; dominant-baseline:central; paint-order:stroke; fill:#dcfff6; stroke:#061720; stroke-width:4; stroke-linejoin:round }
 #zones circle { fill:white; stroke:#071621; stroke-width:2 }
-#overlay #preview[data-rim] { color:#ffbf58; border-radius:8px; background:#ffbf5812 }
+#overlay #preview:is([data-zone=west],[data-zone=east],[data-zone=top],[data-zone=bottom],[data-zone=splice]) {
+  z-index:13; color:var(--dock-focus); border-color:currentColor;
+  background:var(--dock-glaze),color-mix(in srgb,currentColor 12%,transparent);
+  box-shadow:var(--dock-lift),inset 0 0 0 1px #090f1d66;
+}
+#overlay #preview[data-rim][data-zone] { color:#ffbf58; border-radius:10px; border:2px solid currentColor; background:var(--dock-glaze),#ffbf5824 }
+#overlay:has(#preview[data-rim]) #intent { background:#ffca74; color:#241601 }
 #overlay #preview[data-zone=stack] { border:2px solid var(--mint); background:color-mix(in srgb,var(--mint) 7%,transparent) }
+/* Keep the landing rectangle measurable. Only the little edge key paints. */
+#overlay #preview[data-zone][data-cue] { border-color:transparent; background:none; box-shadow:none }
+#preview[data-cue]::before { content:none }
+#overlay #intent[data-edge] {
+  z-index:25; padding:5px 10px; line-height:16px; color:#062137; background:#a6e6ff;
+  box-shadow:0 0 0 1px #07162299,0 2px 6px #04091266,inset 0 1px #ffffff80;
+}
+#intent[data-edge=west] { translate:0 -50%; border-radius:0 8px 8px 0 }
+#intent[data-edge=east] { translate:-100% -50%; border-radius:8px 0 0 8px }
+#intent[data-edge=top] { translate:-50% 0; border-radius:0 0 8px 8px }
+#intent[data-edge=bottom] { translate:-50% -100%; border-radius:8px 8px 0 0 }
 #shelf { display:flex; gap:5px; overflow-x:auto; padding:2px; scrollbar-width:none; margin-right:auto; min-width:0 }
 #shelf:empty,body[data-drag=dock] #shelf,body:has(#shelf:not(:empty)) #hint { display:none }
 #shelf button { flex:none; height:28px; padding:0 10px; font-size:12px; color:var(--ink); touch-action:none; cursor:grab; background:color-mix(in srgb,var(--mint) 10%,#191b24); border:1px solid color-mix(in srgb,var(--mint) 26%,#262831) }

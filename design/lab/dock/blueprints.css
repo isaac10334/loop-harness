@@ -49,6 +49,8 @@
 .draft rect:last-child { fill:color-mix(in srgb,var(--key) 14%,transparent); stroke:var(--key); stroke-dasharray:none; stroke-width:1.5px }
 .actual { margin-top:5px; text-align:center }
 .prefs { display:grid; align-content:center; gap:10px }
+.prefs label:has(select) { display:flex; align-items:center; justify-content:space-between; gap:6px }
+.prefs select { max-width:65%; min-width:0; height:26px; padding:0 5px; border-radius:5px; color:var(--dock-ink); background:var(--dock-cap) }
 .prefs p { color:#c0cddd; text-wrap:pretty; max-width:40ch }
 .measure { flex-wrap:wrap; gap:0; font-weight:550 }
 .measure output { margin-left:auto; color:var(--key); font-size:13px }
@@ -66,6 +68,11 @@
   .prefs { flex:1 1 55%; max-width:410px }
   .draft svg { width:100%; height:clamp(80px,33cqh,220px) }
 }
+@container (height < 500px) {
+  .blue-body { justify-content:safe center }
+  .prefs { gap:4px }
+  .draft svg { max-height:80px }
+}
 @container (height < 375px) {
   .blueprint { padding:12px 17px; gap:4px }
   .prefs { gap:5px }
@@ -76,6 +83,17 @@
   .draft svg { display:none }
   .actual { margin-top:0 }
   .blue-body { justify-content:start }
+}
+@container (height < 330px) {
+  .prefs p { display:none }
+  .blueprint { padding-block:9px }
+  .prefs { gap:3px }
+  .guide-size { min-height:24px }
+}
+@container (height < 330px) and (width >= 260px) {
+  .measure { display:grid; grid-template-columns:52px 1fr 54px; gap:4px; align-items:center }
+  .measure input[type=range] { grid-column:2; grid-row:1; min-width:0 }
+  .measure output { grid-column:3; grid-row:1; text-align:right }
 }
 @container (height < 260px) or (width < 240px) {
   .blueprint { padding:10px 12px; font-size:12px }

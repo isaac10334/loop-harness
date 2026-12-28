@@ -1,0 +1,15 @@
+const studies = {
+  widget: ['Live widget', 'Fork in place', '#c39fff', 'Right-click the instrument to fork it. Press F1 inside the study for a live guide.'],
+  library: ['Asset browser', 'One source, many views', '#66cdff', 'Shift-select a range, then open a record and change the way it appears.'],
+  dock: ['Magnetic dock', 'DAW · Liquid seams', '#7cdbc8', 'Drag an instrument by its name. Try Pool at Max for a single glass rim, or flip the panels with Inspect to adjust how they fit.'],
+  pixels: ['Pocket Reef', 'Interactive pixels', '#ff93bc', 'Steer the axolotl. Tap the reef and change its pixel size.'],
+  swarm: ['Swarm', 'Particle fields', '#ffb260', 'Bend the particle field. Change its shape and try the vortex.'],
+  foil: ['Foil', 'Diffraction platter', '#8ebcff', 'Turn the record, change the machining and compare its reflective finishes.'],
+  filament: ['Filament', 'Tension & light', '#84efd4', 'Move a pin and pluck the strands. Compare woven gold with phosphor.'],
+  relief: ['Relief', 'Sculpted surfaces', '#ec927d', 'Build up a ridge, carve into it and move the light across the surface.'],
+  pulse: ['Live activity', 'Motion & drift', '#ff8da8', 'Run a job, expand it and interrupt it. Test the shift detector with the deliberate glitch.'],
+  patch: ['Patch bay', 'Properties & bindings', '#95df61', 'Bind a parameter to a signal. Round-trip the patch as JSON or try a broken reference.'],
+  relay: ['Team relay', 'People & handoffs', '#ffd76a', 'Change the reporting structure, then follow an assignment into a fresh session.'],
+  liquid: ['Liquid layout', 'VGPU materials', '#67e1d5', 'Drag a tile and tune the material. Check the renderer indicator before comparing performance.'],
+  forecast: ['Forecast', 'Landing page', '#afbeff', 'Brief the team, change the weather and compare the two proposals in the scene.'],
+};

@@ -31,7 +31,6 @@
 .bar>[data-act]:hover { background:#ffffff13; color:var(--key) }
 .floating.panel { box-shadow:0 12px 40px #01060bca,0 0 0 2px #0d131a; border-color:color-mix(in srgb,var(--key) 50%,#1a2531) }
 .floating.panel .bar { background:linear-gradient(120deg,color-mix(in srgb,var(--key) 15%,var(--surface)),var(--surface)) }
-.tab-gap { height:31px; border-radius:8px; background:#070e1552; border:1px dashed #ffffff30 }
 @container (width < 320px) {
   .bar { gap:0; padding-inline:6px }
   .bar>[data-act] { width:26px }
@@ -62,9 +61,7 @@
 [data-density=rows] .bar>[role=tablist] { flex-basis:100%; max-width:100%; gap:0; height:32px; justify-content:space-evenly }
 [data-density=rows] .bar [role=tab] { flex:1; min-width:24px; max-width:36px; height:28px }
 [data-density=rows] .bar>.grip { height:30px }
-.bar [role=tab][data-backing] { box-shadow:inset 0 -2px var(--key); color:var(--ink) }
 
-/* The cut is the only projection. Its label travels with the hand. */
 #overlay { position:absolute; inset:0; pointer-events:none }
 #intent,#tab-slot { z-index:15 }
 #preview { z-index:10 }
@@ -98,5 +95,7 @@
 .panel.held .bar>[data-act] { display:none }
 .panel.arriving { z-index:11 }
 #bench[data-settling] .seam,[data-drag=dock] .seam { visibility:hidden }
+[data-drag=extend] .seam:not([data-resizing]) { opacity:.24 }
+[data-drag=extend] .seam[data-resizing]::after { opacity:0 }
 #hint span { margin-left:10px; color:var(--dim) }
 #hint { color:var(--ink) }
