@@ -130,7 +130,7 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
     p.setDefaultTimeout(6000);
     p.on("pageerror", error => errors.push(error.message));
     await p.goto(service.url);
-    await p.waitForFunction(() => !document.querySelector("textarea").disabled);
+    await p.waitForFunction(() => !document.querySelector("#draft").disabled);
     return p;
   };
   const first = await start(db, t);
@@ -175,7 +175,7 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
   const restarted = await start(db, t);
   assert.equal((await fetch(restarted.origin + "/chat", { headers: first.headers })).status, 403);
   const recovered = await open(restarted);
-  assert.equal(await recovered.locator("textarea").inputValue(), "restore this draft");
+  assert.equal(await recovered.locator("#draft").inputValue(), "restore this draft");
   assert.deepEqual((await restarted.read()).turns.map(t => t.status), ["cancelled", "interrupted"]);
   await recovered.close();
   await restarted.stop();
@@ -195,7 +195,7 @@ test("trusted browser: permission, streaming, detach, cancellation, recovery and
   await p.getByRole("button", { name: "Jump to latest" }).click();
   await p.getByText("Example 5000", { exact: true }).waitFor();
   assert.deepEqual(await rowIds(), windowOf(4995));
-  const draft = p.locator("textarea");
+  const draft = p.locator("#draft");
   await draft.fill("/count red blue");
   await draft.press("Control+Enter");
   await p.getByText(/I counted 2 words/).waitFor();

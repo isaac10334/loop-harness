@@ -20,7 +20,11 @@ Open the **complete private URL** from the terminal in a trusted browser. Its fr
 2. Send `/help`, type a new draft and wait for **Saved**. Close the tab and reopen the same URL. The run belongs to the service.
 3. Press Ctrl+C in the terminal during a reply. Restart, open the **new** URL and inspect the interrupted reply and your draft. No turn is automatically retried. A second process can't own the same conversation. If two views edit concurrently, copy unsaved text before reopening a stale view.
 
-SQLite stores prompts, replies and **acknowledged** drafts in plaintext in `local/chat.sqlite` by default. Do not enter secrets. A crash can lose unacknowledged keystrokes. This build upgrades a chat database from v1 to v2 in one transaction. **Before opening an older conversation**, stop the service and make a private backup. To roll back, use the previous build with the untouched v1 backup, not the upgraded database. Unknown formats are refused. A fresh `--db` starts empty.
+SQLite stores prompts, replies, briefs and **acknowledged** drafts in plaintext. Do not enter secrets. A crash can lose unacknowledged keystrokes. Development builds default to `local/chat.sqlite`. **Before opening older conversations**, stop the service and back up both the primary file and its `.second` sibling. The v1 or v2 upgrade to v3 is transactional per file, not across the pair: even a failed startup can upgrade one file. Roll back with the previous build and untouched backups, not the upgraded files. Unknown formats are refused.
+
+### Take the desk outside the checkout
+
+After `npm --prefix ui ci --ignore-scripts`, run `npm --prefix ui run package`. Copy `target/release/loop-harness` (`.exe` on Windows) to a trusted directory outside your project. This build embeds the browser client and requires `--db PATH` in a private directory. A fresh path starts empty. The packaged executable needs no checkout or Node at runtime. Stop before replacing it.
 
 ### Inspect a run without steering it
 
@@ -35,7 +39,13 @@ The observer follows only the selected conversation. It does not receive model u
 Default startup stays offline. Select one trusted, already-running model on IPv4 loopback. The operator owns the server: verify the listener and keep it under your control until Harness exits. Harness never launches a model or downloads weights.
 
 - For RustingStrata, set `LH_BACKEND=rustingstrata`, `LH_STRATA_PORT` and `LH_MODEL` to the installed model alias. Require authentication on the server and supply its matching `LH_BEARER` privately to Harness. Send streams `/v1/chat/completions`; the reply needs a stop reason and a terminal marker. Truncated responses are interrupted.
-- For Ollama, set `LH_OLLAMA_PORT` and `LH_MODEL`. Start the built binary with a fresh private `--db` outside the workspace. Optional `LH_BEARER` is an explicit host-only credential for that server; supply it only to the service, never through browser settings or build scripts. No proxy, redirects or automatic credential discovery. Only Send transmits the current prompt to `http://127.0.0.1:PORT/api/generate`, not prior turns or workspace data. This is single-prompt inference, not multi-turn model context. Open chat 2 in a second tab; each chat has separate Stop, history and draft (second database suffix `.second`). Replies over 4096 bytes, invalid streams and timeouts interrupt rather than retry.
+- For Ollama, set `LH_OLLAMA_PORT` and `LH_MODEL`. The `/api/generate` adapter accepts an optional `LH_BEARER`.
+
+Supply credentials only to the service, never through browser settings or build scripts. No proxy, redirects or automatic credential discovery. Start with a fresh private `--db` outside the workspace. Open chat 2 in a second tab. Each chat has its own Stop, history, brief and draft (second database suffix `.second`). Replies over 4096 bytes, invalid streams and timeouts interrupt rather than retry.
+
+**Edit what the model sees.** Open the work brief beside the conversation. Enter a task intent and paste only reviewed context. Save or discard edits before sending. Saving does not run a model or change earlier turns. Send transmits the saved brief plus the message as one prompt, not the transcript, folder or inspection results. The transcript shows that exact prompt. Clear the fields and save to stop including them. Fold the brief with the header button or Escape; compact desks start folded.
+
+**Read the outcome.** Connected means the local service answered, not that a provider is healthy. The brief shows the next decision and the latest turn’s reported RustingStrata input and output tokens, including cached input when supplied. Missing counters are unavailable, not zero; no cost is inferred. These are separate from the diagnostics sample. After a lost response, copy unsaved edits and reopen to reconcile before acting. A restart requires the new private URL.
 
 Optionally set `LH_LOOP` to the absolute path of a trusted native Loop 0.3.0 executable and `LH_WORKSPACE` to a disposable, stable directory you control. Keep both outside the checkout and don't swap paths while running. With an empty draft choose **List tasks…** and inspect the exact arguments before approving. The host checks the version and selected root, runs only `loop task list --root <root> --json` without a shell, and stores the result locally in plaintext (4096-byte limit). Restart never resubmits. No model can request a tool. Clear the variables to return to offline mode.
 

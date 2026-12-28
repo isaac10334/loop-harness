@@ -3,6 +3,48 @@ use rusqlite::Connection;
 use tempfile::tempdir;
 
 #[test]
+fn correction_is_revision_checked_and_never_rewrites_a_sent_prompt() {
+    let dir = tempdir().unwrap();
+    let file = dir.path().join("brief.sqlite");
+    let mut chat = Chat::open(&file).unwrap();
+    let edit = |revision, context: &str| Brief {
+        revision,
+        brief: super::Brief {
+            intent: "Review".into(),
+            context: context.into(),
+        },
+    };
+    chat.apply(edit(0, "first")).unwrap();
+    assert!(matches!(
+        chat.apply(edit(1, &"x".repeat(1025))),
+        Err(Error::Invalid)
+    ));
+    chat.apply(edit(1, "revised")).unwrap();
+    let send = |revision| Send {
+        revision,
+        text: "go".into(),
+    };
+    assert!(matches!(chat.commit(send(1), true), Err(Error::Conflict)));
+    let sent = chat.commit(send(2), true).unwrap().unwrap();
+    assert_eq!(
+        sent,
+        "Task intent:\nReview\n\nReviewed context:\nrevised\n\nMessage:\ngo"
+    );
+    chat.apply(edit(3, "next")).unwrap();
+    chat.apply(Stop {
+        revision: 4,
+        turn: 1,
+    })
+    .unwrap();
+    assert!(chat.commit(send(5), false).unwrap().is_none());
+    drop(chat);
+    let page = Chat::open(&file).unwrap().page(None).unwrap();
+    assert_eq!(page.brief.context, "next");
+    assert_eq!(page.turns[0].prompt, sent);
+    assert_eq!(page.turns[1].prompt, "go");
+}
+
+#[test]
 fn stop_preserves_partial_output_and_rejects_late_or_duplicate_commands() {
     let dir = tempdir().unwrap();
     let file = dir.path().join("test.sqlite");
@@ -81,7 +123,7 @@ fn rejects_foreign_and_newer_databases_without_modifying_them() {
     Chat::open(&file)
         .unwrap()
         .0
-        .execute_batch("PRAGMA user_version=3;")
+        .execute_batch("PRAGMA user_version=4;")
         .unwrap();
     assert!(Chat::open(&file).is_err());
 }

@@ -5,7 +5,8 @@
   "scripts": {
     "build": "tsc --noEmit && esbuild chat.ts --bundle --platform=browser --format=esm --outdir=dist",
     "start": "npm run build && cargo run --locked --manifest-path ../Cargo.toml --",
-    "test": "npm run build && cargo build --locked && node --test browser.test.mjs"
+    "package": "npm run build && cargo build --locked --release --features packaged",
+    "test": "npm run build && cargo build --locked && node --test browser.test.mjs stream.test.mjs workday.test.mjs"
   },
   "dependencies": {
     "@loop-kit/host": "0.1.3",

@@ -1,12 +1,14 @@
 import { h, type UiEvent, type UiNode } from "@loop-kit/ui";
 import { surface } from "./surface";
 import { diagnostics } from "./diagnostics";
+import { brief, type Brief } from "./brief";
 
-type Turn = { id: number; prompt: string; reply: string; status: string };
+type Usage = { input: number; output: number; cached: number | null };
+type Turn = { id: number; prompt: string; reply: string; status: string; usage: Usage | null };
 const second = location.search === "?room=2";
 const api = second ? "/chat?room=2" : "/chat";
-type Page = { model: string | null; root: string | null; turns: Turn[]; older: boolean; draft: string; revision: number; active: number | null };
-type Action = { kind: "inspect"; root: string } | { kind: "send" | "draft"; text: string } | { kind: "stop"; turn: number };
+type Page = { model: string | null; root: string | null; brief: Brief; turns: Turn[]; older: boolean; draft: string; revision: number; active: number | null };
+type Action = { kind: "brief"; brief: Brief } | { kind: "inspect"; root: string } | { kind: "send" | "draft"; text: string } | { kind: "stop"; turn: number };
 const byId = (key: string) => document.getElementById(key)!;
 const draft = byId("draft") as HTMLTextAreaElement;
 const transcript = byId("history");
@@ -28,6 +30,34 @@ let refresh = false;
 let debounce: number | undefined;
 let timer: number | undefined;
 
+const compact = matchMedia("(max-width: 820px)");
+let folded = compact.matches;
+const panel = byId("brief-panel");
+const toggle = byId("toggle-brief");
+const editor = brief(value => {
+  intent = { kind: "brief", brief: value };
+  render();
+  void pump();
+}, render);
+compact.addEventListener("change", () => { folded = compact.matches; render(); }, { signal });
+toggle.addEventListener("click", () => void view.emit(toggle.id), { signal });
+panel.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !event.isComposing) { folded = true; render(); toggle.focus(); }
+}, { signal });
+
+function decision(page: Page) {
+  if (failed) return "Contact lost. Copy unconfirmed edits before reopening.";
+  if (editor.dirty()) return "Save or discard the brief before sending.";
+  if (page.active) return "Reply in progress. Stop keeps the partial text.";
+  if (cursors.length) return "Jump to latest to review the current result.";
+  switch (page.turns.at(-1)?.status) {
+    case "interrupted": return "Review the partial result. Nothing was retried.";
+    case "cancelled": return "Stopped. Review the partial result before continuing.";
+    case "complete": return "Review the result. Correct the brief for your next message.";
+    default: return "Choose what to share with this chat.";
+  }
+}
+
 function button(key: string, label: string, disabled: boolean) {
   return h("button", { key, label, text: label, disabled: disabled || failed });
 }
@@ -35,7 +65,15 @@ function button(key: string, label: string, disabled: boolean) {
 function project(current: Page) {
   const last = current.turns.at(-1);
   const state = current.active ? "Streaming" : last && !cursors.length ? last.status : "Ready";
+  const usage = last?.usage;
   return h("column", { key: "chat" },
+    h("text", { key: "connection", text: failed ? "Offline" : "Connected" }),
+    h("button", { key: "toggle-brief", label: "Work brief", text: `${folded ? "Open" : "Fold"} brief${editor.dirty() ? " *" : ""}` }),
+    h("text", { key: "decision", text: decision(current) }),
+    h("text", { key: "workspace", text: current.root ? `Local only · ${current.root}` : "No folder selected" }),
+    h("text", { key: "usage", text: cursors.length ? "Viewing history" : usage
+      ? `${usage.input} input · ${usage.output} output tokens${usage.cached === null ? "" : ` · ${usage.cached} cached input`}`
+      : "Token usage unavailable" }),
     h("text", { key: "state", text: failed ? "Disconnected" : state }),
     button("older", "Earlier", !current.older), button("newer", "Newer", !cursors.length),
     button("latest", "Jump to latest", false),
@@ -50,7 +88,7 @@ function project(current: Page) {
     h("text", { key: "saved", text: failed ? "Check draft" : composing || dirty || saving ? "Not saved" : "Saved" }),
     button("inspect", "List tasks…", !current.root || !!current.active || !!intent || composing || dirty || saving || !!input),
     button("stop", "Stop", !current.active || !!intent),
-    button("send", "Send", !!current.active || !!intent || composing || !input.trim()),
+    button("send", "Send", !!current.active || !!intent || composing || editor.dirty() || !input.trim()),
   );
 }
 
@@ -68,7 +106,7 @@ function history(nodes: readonly UiNode[]) {
   if (!nodes.length) {
     const empty = document.createElement("p");
     empty.className = "empty";
-    empty.textContent = page?.model ? "No messages yet. Only the prompt you send goes to the model." : "No messages yet. Send /help for a tour, or try a word count.";
+    empty.textContent = page?.model ? "Start with a message or set a reusable work brief." : "No messages yet. Send /help for a tour, or try a word count.";
     transcript.append(empty);
   }
   for (const turn of nodes) {
@@ -97,7 +135,11 @@ function history(nodes: readonly UiNode[]) {
 
 function render() {
   if (!page || signal.aborted) return;
+  toggle.hidden = !page.model;
+  panel.hidden = folded || !page.model;
+  toggle.setAttribute("aria-expanded", String(!panel.hidden));
   if (page.model) {
+    editor.render(page.brief, !!intent, failed);
     const other = byId("other") as HTMLAnchorElement;
     other.hidden = false;
     other.href = `${second ? "/" : "/?room=2"}#${token}`;
@@ -125,6 +167,12 @@ function render() {
 }
 
 function onEvent(event: UiEvent) {
+  if (event.key === "toggle-brief") {
+    folded = !folded;
+    render();
+    if (!folded) byId("brief-intent").focus({ preventScroll: true });
+    return;
+  }
   if (failed || !page) return;
   if (event.key === "draft") {
     input = String(event.value);
@@ -140,6 +188,7 @@ function onEvent(event: UiEvent) {
     cursors.length = 0;
     follow = true;
   } else if (event.key === "send") {
+    if (editor.dirty()) return;
     intent = { kind: "send", text: input };
     cursors.length = 0;
     follow = true;
@@ -168,7 +217,7 @@ async function pump() {
   try {
     const payload = action?.kind === "inspect" ? { approve_task_list: action.root } : action;
     let response = await fetch(before && !action ? `${api}${second ? "&" : "?"}before=${before}` : api, {
-      signal, method: action ? "POST" : "GET",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]), method: action ? "POST" : "GET",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: action ? JSON.stringify({ ...payload, revision: page!.revision }) : undefined,
     });
@@ -182,10 +231,11 @@ async function pump() {
     const next: Page = await response.json();
     if (signal.aborted) return;
     if ((!action || lateStop) && page && next.revision !== page.revision &&
-        (dirty || composing || (intent && !lateStop))) throw new Error("409");
+        (dirty || editor.dirty() || composing || (intent && !lateStop))) throw new Error("409");
     if (action) byId("problem").textContent = lateStop ? "Stop arrived too late. Showing the current conversation." : "";
     if (action && "text" in action && input === action.text && !composing) dirty = false;
     if (!dirty && !composing) input = next.draft;
+    if (action?.kind === "brief") editor.acknowledge(next.brief);
     if (action === intent) intent = undefined;
     saving = false;
     // A mutation returns the live tail. Keep the current older window and
@@ -196,6 +246,7 @@ async function pump() {
   } catch (error) {
     if (signal.aborted) return;
     failed = true;
+    if (!page) setText(byId("connection"), "Offline");
     const cause = error instanceof Error && error.message === "409" ? "Conversation changed." : "Cannot confirm the last state.";
     byId("problem").textContent = `${cause} Copy any unsaved text and reopen the private URL. Commands are not retried.`;
     render();
