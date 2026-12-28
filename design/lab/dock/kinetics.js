@@ -1,5 +1,5 @@
-// Each seat keeps its own spring, separate from the immutable hit geometry.
-// The held panel has no positional spring: only its free edges have mass.
+// Only the free edges have mass during pickup. Seats settle after release,
+// so the visible instrument and its hit geometry agree while aiming.
 window.dockKinetics = function (bench,viewport) {
   const axes = ['x','y','w','h'];
   const sides = ['west','east','top','bottom'];
@@ -55,16 +55,11 @@ window.dockKinetics = function (bench,viewport) {
       const grip=rect(handle,d.bounds);
       d.grip={center:grip.x+grip.w/2-start.x,width:Math.min(43,grip.w-8)};
     }
-    d.scrolling=grid.frame.h>viewport.clientHeight;
-    d.seats=seats().map(el=>{
-      const r=rect(el,d.bounds);
-      return {el,base:grid.panes[el.dataset.group],...body(r),opening:body(r)};
-    });
+    d.seats=seats().map(el=>({el,base:grid.panes[el.dataset.group]}));
     d.carry=body(start);
     d.grabRight=Math.min(start.w,d.grabX+24);
     d.flow={x:d.x,y:d.y,vx:0,vy:0,pressure:0};
     d.time=performance.now()-8;
-    d.contact=0;
     if (d.key) {
       const tab=document.getElementById('tab-'+d.key);
       const face=rect(tab,d.bounds);
@@ -141,16 +136,10 @@ window.dockKinetics = function (bench,viewport) {
       tab.parentElement.style.transform=`translate(${x}px,${y}px)`;
     }
   }
-  function pressure(r,held,side) {
-    const crossing=Math.min(held.x+held.w-r.x,r.x+r.w-held.x,held.y+held.h-r.y,r.y+r.h-held.y);
-    if (crossing < -28 && !side) return r;
-    const depth=1-Math.exp(-Math.max(0,crossing+28)/54);
-    const nx=clamp((held.x+held.w/2-r.x-r.w/2)/r.w,-1,1);
-    const ny=clamp((held.y+held.h/2-r.y-r.h/2)/r.h,-1,1);
-    const dx=side ? (Number(side==='east')-Number(side==='west'))*(28+depth*48) : nx*depth*24;
-    const dy=side ? (Number(side==='bottom')-Number(side==='top'))*(28+depth*48) : ny*depth*24;
-    return {x:r.x-Math.min(0,dx),y:r.y-Math.min(0,dy),w:r.w-Math.abs(dx),h:r.h-Math.abs(dy)};
-  }
+  // Attraction and damping apply only to free edges. Sand shears away as a
+  // packed slab; wax yields slowly; a gel follows the opening under tension.
+  const response={sand:[.10,50],wax:[.22,20],aerogel:[.34,45],matte:[.12,50],
+    gel:[.72,25],jello:[.52,30],taba:[.44,17],pool:[.86,44],liquid:[.76,39]};
   function move(d) {
     const now=performance.now(), ms=clamp(now-d.time,1,50), dt=ms/1000;
     d.time=now;
@@ -162,6 +151,7 @@ window.dockKinetics = function (bench,viewport) {
     const drag=Math.hypot(x-d.x,y-d.y);
     const material=document.documentElement.dataset.finish;
     const rigid=window.rigidDock();
+    const [attraction,rate]=response[material] || response.liquid;
     const release=clamp((drag-8)/106,0,1);
     const r=d.carry.r, w=d.r?.w || 324, h=d.r?.h || 220;
     let width=clamp(w*.66,Math.min(286,w),Math.max(286,Math.min(490,d.bounds.width*.5)));
@@ -173,12 +163,9 @@ window.dockKinetics = function (bench,viewport) {
       const slot=d.drop.next.panes[d.drop.id];
       const reach=clamp(slot.x+slot.w-r.x,Math.min(width,210),width+88);
       const depth=clamp(slot.y+slot.h+d.offset-r.y,Math.min(height,174),height+62);
-      width+=.76*(reach-width);height+=.76*(depth-height);
+      width+=attraction*(reach-width);height+=attraction*(depth-height);
     }
-    // Prism translates a rigid plate. Gel trails at the two free edges,
-    // never at the grip or the hit-test boundary.
-    const rate=({gel:25,jello:30,taba:17})[material] || 39;
-    let active=step(d.carry,{x:r.x,y:r.y,w:rigid?w:Math.max(d.grabRight,w+(width-w)*release),h:rigid?h:h+(height-h)*release},dt,rate);
+    const active=step(d.carry,{x:r.x,y:r.y,w:rigid?w:Math.max(d.grabRight,w+(width-w)*release),h:rigid?h:h+(height-h)*release},dt,rate);
     const direct=reduced.matches ? 1 : 1-Math.exp(-ms/30);
     flow.vx=reduced.matches ? 0 : flow.vx+direct*(clamp((x-flow.x)/ms,-2,2)-flow.vx);
     flow.vy=reduced.matches ? 0 : flow.vy+direct*(clamp((y-flow.y)/ms,-2,2)-flow.vy);
@@ -189,35 +176,16 @@ window.dockKinetics = function (bench,viewport) {
     flow.pressure+=direct*(push-flow.pressure);
     if (Math.abs(flow.pressure-push)<.01) flow.pressure=push;
     window.dockFlow=flow;
-    const side=sides.includes(d.zone);
-    const contact=d.drop ? `${d.zone}:${d.target?.id}` : '';
-    if (d.lastDrop!==contact) {
-      d.lastDrop=contact;
-      d.contact=0;
-    }
-    d.contact=Math.min(1,d.contact+dt*6);
-    for (const seat of d.seats) {
-      const {el,base}=seat;
-      if (el===d.held) { el.classList.remove('contact'); continue; }
-      const id=el.dataset.group, target=d.target?.id===id && !!d.drop;
-      el.classList.toggle('contact',target);
-      const next=d.drop?.next.panes[id];
-      const fixed=d.zone==='insert' || el.classList.contains('floating');
-      // A scrolling rack must stay under the finger: its projected scroll
-      // origin can be a whole row away. Indent in place until release.
-      let goal=fixed || !next || d.scrolling ? base : {...next,y:next.y+d.offset};
-      if (target && d.zone==='swap' && d.r && !d.scrolling) goal=d.r;
-      // A fast local indentation leads the slower redistribution of the vacant space.
-      active=step(seat.opening,goal,dt,31) || active;
-      const aim={...seat.opening.r};
-      if (!rigid && !fixed && !(el===d.source && d.peel) && !reduced.matches) {
-        const force=pressure(base,r,target && side && d.zone);
-        const gain=d.scrolling ? .35 : d.drop ? (1-d.contact)**2 : 1;
-        for (const k of axes) aim[k]+=(force[k]-base[k])*gain;
-        if (!d.scrolling && gain>0 && d.drop) active=true;
+    // Never move a target out from under its hit zones. The outline previews
+    // the final allocation; only the drop can redistribute the vacated space.
+    for (const {el,base} of d.seats) {
+      const held=el===d.held;
+      el.classList.toggle('contact',!held && !!d.drop && d.target?.id===el.dataset.group);
+      if (!held && el.style.transform) {
+        // A group can become a single peeled tab when a modifier is released.
+        el.style.transform='';
+        el.style.width=base.w+'px';el.style.height=base.h+'px';fitKeys(el,base.w);
       }
-      active=step(seat,aim,dt,58) || active;
-      paint(el,seat.r,base);
     }
     paint(d.held,r,d.held===d.source?d.r:{x:0,y:0});
     flush();
@@ -233,7 +201,14 @@ window.dockKinetics = function (bench,viewport) {
   }
   function capture(d) {
     window.dockFlow=null;
-    return snapshot(d.held?.querySelector('section').id,d.flow);
+    const before=snapshot(d.held?.querySelector('section').id,d.flow);
+    if (d.drop && (d.zone==='stack' || d.zone==='insert')) {
+      // The selected tab changes, but its new frame is the recipient's. Don't
+      // replay the pointer velocity or grow the stack out of the lifted tab.
+      before.poses[d.drop.active]=d.seats.find(s=>s.el.dataset.group===d.drop.id).base;
+      before.key=null;
+    }
+    return before;
   }
   function stop(reset=true) {
     cancelAnimationFrame(frame);

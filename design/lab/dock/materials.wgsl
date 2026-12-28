@@ -138,11 +138,13 @@ fn specimen(uv:vec2f,f:vec4f,mode:u32)->vec3f {
       surface+=gain*(sky*haze*(.12+.11*light)+vec3f(.27,.09,.04)*edge*max(-incidence,0.));
     }
     case 13u: {
-      // The cursor combs parallel ridges into a granular cut face.
+      // Field BA follows each slipping band, not the screen or drag clock.
+      let grit=grain(floor(f.ba));
       let track=1.-smoothstep(34.,158.,length(q));
-      let rake=sin(p.y*.63+q.x*.21+.0009*q.x*q.x+speck*.8)*track;
-      let grains=grain(floor(p*.5))*speck;
-      surface=vec3f(.97,.58,.29)*(.026+.014*rake+.048*grains+.059*gain*bevel);
+      let rake=sin(f.a*.63+q.x*.21+.0009*q.x*q.x+grit*.8)*track;
+      let grains=grain(floor(f.ba*.5))*grit;
+      let cut=bevel*(.059+.10*grains);
+      surface=vec3f(.97,.58,.29)*(.026+.014*rake+.048*grains+gain*cut);
       surface*=1.+.39*bevel*incidence;
     }
     case 14u: {

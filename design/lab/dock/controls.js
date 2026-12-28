@@ -23,7 +23,7 @@
   guide.innerHTML = `
     <form method="dialog">
       <h2 id="guide-title">Dock guide</h2>
-      <p>Drag a tab or grip the whole group. Push into an edge to split, or meet in the middle to stack. Hold a key to change the move.</p>
+      <p>Drag a tab or grip a group. Stack in the center, split at a panel edge, or pull to the outer rim to split the whole desk.</p>
       <div class="drag-profile">
         <div class="drag-bindings">
           ${bindings.map(([id, key, initial]) => `
@@ -44,6 +44,7 @@
         <strong>Split size</strong>
         ${ratios.map(n => `<label><input type="radio" name="drag-ratio" value="${n}" ${n === .5 ? 'checked' : ''}><span style="--size:${Math.round(n*100)}%">${Math.round(n*100)}%</span></label>`).join('')}
       </div>
+      <label class="zone-switch"><input id="show-zones" type="checkbox" aria-keyshortcuts="z">Show drop zones while dragging <kbd>Z</kbd></label>
       <details id="guide-keys">
         <summary>Gestures &amp; shortcuts</summary>
         <dl>
@@ -63,6 +64,18 @@
       <div class="drag-actions"><button type="button" id="drag-reset">Restore defaults</button><button class="primary" id="guide-done">Done</button></div>
     </form>`;
 
+  const zones = guide.querySelector('#show-zones');
+  const hint = document.querySelector('#hint span'), originalHint=hint.textContent;
+  function zoneHint() {
+    hint.textContent=zones.checked?'Drop zones on · Z to hide':originalHint;
+  }
+  document.addEventListener('keydown',event=>{
+    if (event.key.toLowerCase()!=='z' || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+        event.target.closest('input,select,textarea,[contenteditable]')) return;
+    zones.checked=!zones.checked;
+    zoneHint();
+    document.getElementById('notice').textContent=zones.checked?'Drag to see drop zones':'Drop zones hidden';
+  });
   const form = guide.querySelector('form');
   const example = guide.querySelector('#drag-example');
   const choice = key => form.elements[`drag-${key}`].value;
@@ -90,13 +103,14 @@
     if (['Shift','Control','Meta','Alt'].includes(event.key)) preview(modifier(event));
   };
   form.onchange = event => {
+    if (event.target===zones) return zoneHint();
     const key = event.target.closest('[data-binding]')?.dataset.binding;
     if (key) preview(key);
     else preview('', 'split');
     refresh();
   };
   guide.querySelector('#drag-reset').onclick = () => {
-    form.reset();
+    form.reset();zoneHint();
     preview();
     refresh();
   };

@@ -20,7 +20,7 @@ function glassScene(pipeline) {
   let flex=0,velocity=0,previous=0;
   return ({panels,style,intensity,key,vx,vy,pressure,dt,rigid,rim,age})=>{
     const pool=style==='pool', gel=style==='gel', cut=style==='prism';
-    const speed=Math.min(1,Math.hypot(vx,vy)/2);
+    const magnitude=Math.hypot(vx,vy), speed=Math.min(1,magnitude/2);
     const t=Math.min(1,intensity), over=Math.max(0,intensity-1);
     const mode=modes[style];
     if (style==='jello' && dt) {
@@ -63,9 +63,11 @@ function glassScene(pipeline) {
       const [left,top,w,h]=box;
       if (bank) {
         banks++;
-        // Inflate every tile by half the 18px divider on each side. In a
-        // split tree those areas exactly partition the inflated desk.
-        area+=(w+18)*(h+18);
+        // Layout allocates integer CSS pixels. Fractional display scaling
+        // perturbs DOMRect sizes by hundredths; multiplying those raw sizes
+        // can flip the entire lighting model as one divider moves. Only
+        // quantize the tiling test, never the actual surface or motion.
+        area+=(Math.round(w)+18)*(Math.round(h)+18);
         x0=Math.min(x0,left);y0=Math.min(y0,top);
         x1=Math.max(x1,left+w);y1=Math.max(y1,top+h);
       }
@@ -102,10 +104,23 @@ function glassScene(pipeline) {
         k=gummy ? 9+14*t+lift*128 : 4+lift*8;
         corner=gummy ? 37+lift*19 : 21;
         wobble=0;
-      } else if (style==='sand' || style==='wax' || style==='aerogel') {
-        k=10+18*over+lift*(style==='sand' ? 45 : 108);
-        corner=style==='sand' ? 12 : 26;
-        wobble=0;
+      } else if (style==='sand') {
+        // Below the yield speed the grains move as a block. Above it,
+        // opposing rows slip by different amounts, not a travelling wave.
+        const slip=speed>.18 ? lift*(speed-.18)/(.82*magnitude) : 0;
+        data.set([
+          left+w/2,top+h/2,w/2,h/2, 10,1,mode,hue,
+          vx*slip,vy*slip,lift*pressure,t+.2*over, 0,energy,Number(bank),0,
+        ],count++*16);
+        continue;
+      } else if (style==='aerogel') {
+        // The porous face caves in locally without drawing its neighbours in.
+        k=1;corner=26;wobble=0;
+      } else if (style==='wax') {
+        // A firm edge until compressed; even soft wax only bonds up close.
+        const yieldAmount=lift*t*Math.max(0,(pressure-.35)/.65);
+        k=8+yieldAmount*(46+8*over);
+        corner=19+yieldAmount*10;wobble=0;
       } else if (rigid) {
         k=1;corner=cut ? 11+intensity*8 : style==='frost' ? 28 : 15;wobble=0;
         energy=t*(.5+lift*.45);
@@ -116,7 +131,7 @@ function glassScene(pipeline) {
         left+w/2,top+h/2,w/2,h/2,
         corner,k,mode,hue,
         i*2.39996,key?.x ?? -500,key?.y ?? -500,5+intensity*7,
-        0,energy,1,wobble,
+        0,energy,style==='aerogel' ? lift*pressure*t : 1,wobble,
       ],count++*16);
     }
     // Keep all seated panels contiguous. Extra tongues belong to the free
@@ -128,7 +143,7 @@ function glassScene(pipeline) {
       }
     }
     const contour=(MAX_PRIMS-1)*16;
-    const tiled=banks && Math.abs(area-(x1-x0+18)*(y1-y0+18))<1;
+    const tiled=banks && area===(Math.round(x1-x0)+18)*(Math.round(y1-y0)+18);
     data[contour+4]=tiled && rim ? 1 : 0;
     if (banks) data.set([(x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2],contour+8);
     data.set([banks && rim ? rim.smooth/100 : 0,rim?.radius || 0,banks,softness],contour+12);

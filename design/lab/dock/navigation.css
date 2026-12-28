@@ -1,6 +1,17 @@
 #redo { width:30px; padding:0 }
 #redo svg { transform:scaleX(-1) }
 #hint { white-space:nowrap }
+#guide .zone-switch { display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; margin:0 0 14px }
+#show-zones { accent-color:var(--mint); width:16px; height:16px; margin:0 }
+#zones { position:absolute; inset:0; z-index:13; pointer-events:none; fill:#80c8ff18; stroke:#a7daffb0; stroke-width:1 }
+#zones [data-hit$="-stack"] { fill:#70eed428; stroke:#70eed4 }
+#zones [data-hit$="-insert"] { fill:#c7acff22; stroke:#c7acff; stroke-dasharray:4 3 }
+#zones [data-hit^="desk-"] { fill:#ffbf5840; stroke:#ffbf58 }
+#zones [data-hit].hit { fill:#f8ffff52; stroke:white; stroke-width:2.5 }
+#zones text { font:600 12px system-ui; text-anchor:middle; dominant-baseline:central; paint-order:stroke; fill:#dcfff6; stroke:#061720; stroke-width:4; stroke-linejoin:round }
+#zones circle { fill:white; stroke:#071621; stroke-width:2 }
+#overlay #preview[data-rim] { color:#ffbf58; border-radius:8px; background:#ffbf5812 }
+#overlay #preview[data-zone=stack] { border:2px solid var(--mint); background:color-mix(in srgb,var(--mint) 7%,transparent) }
 #shelf { display:flex; gap:5px; overflow-x:auto; padding:2px; scrollbar-width:none; margin-right:auto; min-width:0 }
 #shelf:empty,body[data-drag=dock] #shelf,body:has(#shelf:not(:empty)) #hint { display:none }
 #shelf button { flex:none; height:28px; padding:0 10px; font-size:12px; color:var(--ink); touch-action:none; cursor:grab; background:color-mix(in srgb,var(--mint) 10%,#191b24); border:1px solid color-mix(in srgb,var(--mint) 26%,#262831) }

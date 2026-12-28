@@ -56,8 +56,8 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   });
 
   // One geometry pass serves both the live layout and the proposed drop.
-  function layout(s) {
-    const panes = {}, seams = [], frame = main();
+  function layout(s,frame=main()) {
+    const panes = {}, seams = [];
     function measure(n) {
       if (n.tabs) return {n,w:156,h:165};
       const a = measure(n.a), b = measure(n.b);
@@ -93,19 +93,30 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     frame.h = Math.max(frame.h, Math.round(tree.h * (innerWidth<730 ? 1.68 : 1))); assign(tree,frame);
     return {frame,panes,seams};
   }
-  function geometry(s) {
-    const g = layout(s.root);
+  function geometry(s,frame) {
+    const g = layout(s.root,frame);
     for (const n of s.floats) g.panes[n.id] = fit(n.rect,g.frame);
     return g;
   }
-  function position() {
-    grid = geometry(state); bench.style.height = grid.frame.h+'px';
+  function position(resizing=false) {
+    // A live split changes neither topology nor viewport. Keep reads out of
+    // the write loop, especially when the sizing blueprints are showing.
+    const previous=resizing ? grid : null;
+    grid=geometry(state,previous ? {...previous.frame} : undefined);
+    if (!previous) bench.style.height=grid.frame.h+'px';
     for (const n of groups(state)) {
-      const el=pane(n), r=grid.panes[n.id];
-      place(el,r);physics.fitKeys(el,r.w);plans.refresh(el);
+      const el=pane(n), r=grid.panes[n.id], old=previous?.panes[n.id];
+      if (old && old.x===r.x && old.y===r.y && old.w===r.w && old.h===r.h) continue;
+      place(el,r);physics.fitKeys(el,r.w);plans.refresh(el,r);
     }
     grid.seams.forEach(({n,r,x,span,size,lo,hi,pair,joint,branches},i) => {
-      const el = $('seam'+i); place(el,r); el.className = 'seam '+(x?'x':'y');
+      const el = $('seam'+i); place(el,r);
+      for (const [key,v] of Object.entries({now:size,min:lo,max:hi})) {
+        const name='aria-value'+key, value=String(Math.round(100*v/span));
+        if (el.getAttribute(name)!==value) el.setAttribute(name,value);
+      }
+      if (previous) return;
+      el.className = 'seam '+(x?'x':'y');
       const parent=pair?.parent;
       if (joint || branches.length) {
         el.dataset.end=joint ? joint.n.a===n?'far':'near' : 'both';
@@ -113,11 +124,12 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       } else {delete el.dataset.end;el.title='Drag to resize · Double-click to equalize';}
       el.setAttribute('aria-description',el.title);
       el.toggleAttribute('data-linked',!!parent?.linked);
-      el.toggleAttribute('data-resizing',drag?.seam?.n===n || !!parent?.linked && drag?.seam?.pair?.parent===parent);
       el.setAttribute('aria-orientation',x?'vertical':'horizontal');
-      for (const [key,v] of Object.entries({now:size,min:lo,max:hi})) el.setAttribute('aria-value'+key,Math.round(100*v/span));
     });
-    window.dockPaint?.();
+    // Motion already runs inside RAF. Draw the finish against these boxes
+    // now rather than showing the old rims for a frame on every move.
+    if (resizing) window.dockFlush();
+    else window.dockPaint?.();
   }
   function render(focus) {
     physics.stop();
@@ -241,6 +253,15 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
         piece.rect=box(old.x+(old.w-w)/2+26,old.y+30,w,h);
         s.floats.push(piece);
       }
+    } else if (zone==='rim') {
+      // The outer edge wraps the surviving dock, not whichever leaf happens
+      // to touch it. Never silently turn a column into a row on narrow desks.
+      const axis=['west','east'].includes(slot)?'x':'y';
+      const first=['west','top'].includes(slot);
+      s.root=first ? split(axis,ratio,piece,s.root) : split(axis,1-ratio,s.root,piece);
+      const next=geometry(s), cut=next.seams[0];
+      if (cut.x!==(axis==='x')) return;
+      return {s,id,active,next,zone:slot,share:next.panes[id][cut.x?'w':'h']/cut.span};
     } else if (zone==='splice') {
       // Remove the lifted leaf before looking up the two surviving banks.
       const seam=grid.seams[slot];
@@ -395,13 +416,13 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   // Rotate a T without inventing a new panel. For example Y(X(P,W),S)
   // becomes X(P,Y(W,S)); pulling the long cut back reverses the rotation.
   // Work on a copy so the projected and committed minimum sizes agree.
-  function turn(seam,travel,cross) {
+  function turn(seam,travel,alternate) {
     const {n,joint,branches,x}=seam;
     const extend=joint && (joint.n.a===n ? travel>0 : travel<0);
     const outer=extend ? joint.n : n;
-    const inner=extend ? n : branches[cross>10 ? branches.length-1 : 0];
+    const inner=extend ? n : branches[alternate ? branches.length-1 : 0];
     if (!inner) return;
-    const slot=outer.a===inner?'a':'b', grow=(extend ? cross<=10 : travel>0)?'a':'b';
+    const slot=outer.a===inner?'a':'b', grow=(extend ? !alternate : travel>0)?'a':'b';
     const rest=grow==='a'?'b':'a';
     const s=structuredClone(state);
     let rotated,cut;
@@ -428,11 +449,14 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   // while extending; reversing or escaping costs no layout history.
   function previewSpan(d,e,travel) {
     const {pair,x,n,r,size,span}=d.seam;
+    // Separate enter/leave thresholds keep a shaky hand (including the
+    // final pointerup sample) from repeatedly swapping entire banks.
+    const threshold=d.ready ? 18 : 28;
     let guide=r, prompt='Pull toward the next panel';
     if (pair) {
       const {parent,lo,tail}=pair;
       const toward=parent.a===n ? travel : -travel;
-      d.ready=(parent.linked ? -toward : toward)>=28;
+      d.ready=(parent.linked ? -toward : toward)>=threshold;
       const peer=grid.seams.find(s=>s.pair===pair && s.n!==n).r;
       if (!parent.linked) {
         const [a,b]=parent.a===n ? [r,peer] : [peer,r];
@@ -443,17 +467,21 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       if (d.ready) prompt=parent.linked?'Separate dividers':'Extend divider';
     } else {
       const cross=x?e.clientX-d.x:e.clientY-d.y;
-      const choice=Math.abs(travel)<28 ? '' : `${Math.sign(travel)}:${cross>10}`;
+      d.alternate=cross>(d.alternate ? 5 : 14);
+      const choice=Math.abs(travel)<threshold ? '' : `${Math.sign(travel)}:${d.alternate}`;
       if (choice!==d.choice) {
         d.choice=choice;
-        d.turn=choice && turn(d.seam,travel,cross);
-        d.tiles?.remove();
-        if (d.turn) {
-          d.tiles=document.createElement('div');d.tiles.className='cut-tiles';
-          for (const rect of d.turn.tiles) {
-            const tile=document.createElement('i');place(tile,rect);d.tiles.append(tile);
-          }
-          bench.append(d.tiles);
+        d.turn=choice && turn(d.seam,travel,d.alternate);
+        if (d.turn && !d.tiles) {
+          d.tiles=document.createElement('div');d.tiles.className='cut-tiles';bench.append(d.tiles);
+        }
+        if (d.tiles) {
+          const rects=d.turn ? d.turn.tiles : [];
+          while (d.tiles.children.length<rects.length) d.tiles.append(document.createElement('i'));
+          Array.from(d.tiles.children).forEach((tile,i)=>{
+            tile.hidden=!rects[i];
+            if (rects[i]) place(tile,rects[i]);
+          });
         }
       }
       d.ready=!!d.turn;
@@ -464,26 +492,28 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       d.line=document.createElement('div');d.line.id='cut-guide';
       d.hint=document.createElement('div');d.hint.id='cut-hint';
       bench.append(d.line,d.hint);
-      d.bounds=bench.getBoundingClientRect();
     }
     const offset=gap/2-1;
     place(d.line,x ? box(guide.x+offset,guide.y,2,guide.h) : box(guide.x,guide.y+offset,guide.w,2));
     d.line.toggleAttribute('data-ready',d.ready);
-    d.hint.textContent=prompt;
+    if (d.hint.textContent!==prompt) d.hint.textContent=prompt;
     d.hint.style.left=clamp(e.clientX-d.bounds.left-76,4,grid.frame.w-172)+'px';
     d.hint.style.top=Math.max(4,e.clientY-d.bounds.top-44)+'px';
   }
   function resize(seam,delta,marks) {
     let length=seam.size+delta;
     if (marks) length=plans.catchSize(length,seam.size,marks);
-    if (Math.abs(length-seam.span/2)<5) length=seam.span/2;
-    setSplit(seam,clamp(length,seam.lo,seam.hi)/seam.span);
+    length=clamp(length,seam.lo,seam.hi);
+    // Returning to the pickup pixel restores the original ratio exactly.
+    const live=drag?.seam===seam;
+    const f=live && Math.round(length)===seam.size ? drag.startRatio : length/seam.span;
+    if (!live || f!==seam.n.f) setSplit(seam,f);
   }
   function setSplit(seam,f) {
     const parent=seam.pair?.parent;
     if (parent?.linked) parent.a.f=parent.b.f=f;
     else seam.n.f=f;
-    position();
+    position(drag?.seam===seam);
   }
   // A small capture band and a wider release band keep adjacent seam guides
   // from flickering. Always measure from the pickup, not the snapped window.
@@ -516,7 +546,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const span=(axis,v)=>d && !skip ? plans.catchFloat(n.active,r,axis,v) : v;
     n.rect=fit(size ? box(r.x,r.y,Math.min(span('w',r.w+dx),grid.frame.w-r.x),Math.min(span('h',r.h+dy),grid.frame.h-r.y)) : box(r.x+dx,r.y+dy,r.w,r.h),grid.frame);
     if (d) { magnet(d,'x','w',n.rect,size,skip);magnet(d,'y','h',n.rect,size,skip); }
-    grid.panes[n.id]=n.rect; place(pane(n),n.rect); physics.fitKeys(pane(n),n.rect.w); plans.refresh(pane(n));window.dockPaint?.();
+    grid.panes[n.id]=n.rect; place(pane(n),n.rect); physics.fitKeys(pane(n),n.rect.w); plans.refresh(pane(n),n.rect);window.dockPaint?.();
   }
   document.addEventListener('keydown',e=>{
     if (document.querySelector('dialog[open]')) return;
@@ -540,7 +570,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       e.preventDefault();
       const seam=grid.seams[e.target.dataset.seam];
       if (seam.pair) toggleSpan(seam);
-      else applyTurn(turn(seam,seam.joint ? (seam.joint.n.a===seam.n?1:-1) : (e.shiftKey?1:-1),e.shiftKey?20:0));
+      else applyTurn(turn(seam,seam.joint ? (seam.joint.n.a===seam.n?1:-1) : (e.shiftKey?1:-1),e.shiftKey));
       return;
     }
     if (!e.key.startsWith('Arrow')) return;
@@ -591,6 +621,13 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const interrupted=bench.hasAttribute('data-settling');
     physics.stop(mode!=='dock');
     drag={n,mode,key,seam,marks:seam && plans.guide(seam),interrupted,r:n && grid.panes[n.id],x:e.clientX,y:e.clientY,pointer:e.pointerId,prior:structuredClone(state),startScroll:viewport.scrollTop};
+    if (seam) {
+      // Hold even before the first RAF without retargeting a double-click
+      // to the bench. The bench takes capture once this becomes a drag.
+      el.setPointerCapture(e.pointerId);
+      drag.grip=el;drag.startRatio=seam.n.f;
+      drag.bounds=bench.getBoundingClientRect();
+    }
     suppress=false;
   }
   document.addEventListener('selectstart',e=>{ if (drag) e.preventDefault(); });
@@ -631,6 +668,13 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       if ((d.seam?.joint || d.seam?.branches.length) && Math.abs(d.seam.x?dy:dx)>1.5*Math.abs(d.seam.x?dx:dy)) d.mode='extend';
       d.started=true;suppress=true;document.body.dataset.drag=d.mode;
       if (!release) bench.setPointerCapture(e.pointerId);
+      if (d.seam) {
+        d.grip.toggleAttribute('data-resizing',true);
+        if (d.mode==='seam' && d.seam.pair?.parent.linked) {
+          const peer=grid.seams.findIndex(s=>s.pair===d.seam.pair && s!==d.seam);
+          $('seam'+peer).toggleAttribute('data-resizing',true);
+        }
+      }
       if (d.mode==='dock') pickup(d);
       if (d.mode==='move') {
         $('return-strip').innerHTML=icon('dock')+'Return to dock';
@@ -678,6 +722,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     cancelAnimationFrame(d.frame);
     if (d.seam) bench.querySelectorAll('[data-resizing]').forEach(el=>el.removeAttribute('data-resizing'));
     if (!d.started) {
+      if (d.grip?.hasPointerCapture(d.pointer)) d.grip.releasePointerCapture(d.pointer);
       if (d.interrupted) {
         // Keep the pressed node alive through click. Rebuilding would swallow it.
         bench.querySelectorAll('.panel').forEach(el=>el.style.transform='');
@@ -695,6 +740,10 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
         if (d.turn) applyTurn(d.turn);
         else toggleSpan(d.seam);
       }
+    } else if (d.seam) {
+      // A canceled resize only restores ratios, never the panel tree.
+      if (!ok) {state=d.prior;position(true);}
+      else if (d.seam.n.f!==d.startRatio) save(d.prior);
     } else if (d.mode==='dock') {
       const before=physics.capture(d);
       d.navigation.close(); d.overlay.remove();
@@ -732,7 +781,9 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     window.dockPaint?.();
   });
   document.addEventListener('pointercancel',e=>{if (drag?.pointer===e.pointerId) finish(false);});
-  bench.addEventListener('lostpointercapture',e=>{if (e.target===bench && drag?.pointer===e.pointerId) finish(false);});
+  bench.addEventListener('lostpointercapture',e=>{
+    if (drag?.pointer===e.pointerId && (e.target===bench || (!drag.started && e.target===drag.grip))) finish(false);
+  });
   window.addEventListener('blur',()=>finish(false));
   let narrow=innerWidth<730;
   window.addEventListener('resize',()=>{

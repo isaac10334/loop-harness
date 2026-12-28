@@ -18,12 +18,12 @@ function installFixture() {
   probe.width=1; probe.height=480;
   const ctx=probe.getContext('2d',{willReadFrequently:true});
   let floor;
-  window.pose = async ({gap,pressure=0,vy=0,mode='held'}) => {
+  window.pose = async ({gap,pressure=0,vx=0,vy=0,mode='held'}) => {
     b.classList.toggle('held',mode==='held');
     b.classList.toggle('arriving',mode==='arriving');
     b.style.left=a.offsetLeft+a.offsetWidth+gap+'px';
     const r=a.getBoundingClientRect(), s=b.getBoundingClientRect();
-    window.dockFlow=mode==='rest' ? null : {x:s.left+30,y:s.top+s.height/2,vx:0,vy,pressure};
+    window.dockFlow=mode==='rest' ? null : {x:s.left+30,y:s.top+s.height/2,vx,vy,pressure};
     const work=window.flushWork();
 
     // Read the opaque compositor output before presentation. A glow alone
@@ -58,7 +58,19 @@ function installFixture() {
       // where the panel join met the outer shell about 40px from the edge.
       let reversal=0;
       for (let v=81;v<=145;v++) reversal=Math.max(reversal,distance(mid,v)-distance(mid,v-1));
-      return {work,span,center:sum/Math.max(span,1),worst,visible,peak,rim:distance(mid,80),reversal};
+      // Sample the moving face itself, excluding the corner arcs. A single
+      // smooth bulge can change the mean but can't create grain-scale relief.
+      let clearance=Infinity;
+      const face=Array.from({length:240},(_,i)=>{
+        let row=-Infinity;
+        for (let u=0;u<gap;u++) row=Math.max(row,distance(u,120+i));
+        clearance=Math.min(clearance,row);
+        return distance(gap-1,120+i);
+      });
+      const mean=face.reduce((a,b)=>a+b,0)/face.length;
+      const roughness=Math.sqrt(face.reduce((a,b)=>a+(b-mean)**2,0)/face.length);
+      return {work,span,center:sum/Math.max(span,1),worst,visible,peak,rim:distance(mid,80),reversal,
+        mean,roughness,clearance,press:face[120]-face[0]};
     } finally { buffer.destroy(); }
   };
 }
@@ -141,6 +153,37 @@ function installFixture() {
     await p.locator('#p-seq #steps.playing').waitFor();
     await p.click('#stop'); await idle();
 
+    // Read back the submitted field *inside* each live resize flush. A second
+    // RAF here would conceal the one-frame lag between the DOM and the rim.
+    await choose('sand');
+    await p.evaluate(()=>{
+      const {device,field,dockFlush}=window;
+      window.seams=[];
+      window.dockFlush=()=>{
+        dockFlush();
+        const r=document.querySelector('#seam2').getBoundingClientRect();
+        const x=Math.round(r.x+r.width/2),y=Math.round(r.y+r.height/2);
+        const buffer=device.createBuffer({size:512,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+        const encoder=device.createCommandEncoder();
+        encoder.copyTextureToBuffer({texture:field,origin:[x-18,y]},{buffer,bytesPerRow:512},[37,1]);
+        device.queue.submit([encoder.finish()]);
+        seams.push(buffer.mapAsync(GPUMapMode.READ).then(()=>{
+          const row=new Float16Array(buffer.getMappedRange());
+          return [row[0],row[18*4],row[36*4]];
+        }).finally(()=>buffer.destroy()));
+      };
+      window.finishResize=()=>{window.dockFlush=dockFlush;return Promise.all(seams);};
+    });
+    const seam=await p.locator('#seam2').boundingBox();
+    await p.mouse.move(seam.x+9,seam.y+90);await p.mouse.down();
+    for (const dx of [32,60,88,44,16]) {
+      await p.mouse.move(seam.x+9+dx,seam.y+90);await settle();
+    }
+    await p.keyboard.press('Escape');await p.mouse.up();
+    const samples=await p.evaluate(()=>finishResize());
+    assert.equal(samples.length,6,'five new sizes plus rollback');
+    for (const [a,gap,b] of samples) assert.ok(a<0 && gap>0 && b<0,'GPU seam must follow the live DOM');
+    await choose('liquid');
     await p.evaluate(installFixture);
     const pose = async (gap,opts={}) => {
       const result=await p.evaluate(args=>window.pose(args),{gap,...opts});
@@ -197,6 +240,28 @@ function installFixture() {
     await choose('prism');
     const separate=await rest(18);
     assert.ok(separate.worst>0 && separate.span===0,'Prism leaves the crystal plates apart');
+    await choose('sand');
+    await rest(38);
+    const block=await pose(38), creep=await pose(38,{vx:.25});
+    const left=await pose(38,{vx:-2}), right=await pose(38,{vx:2});
+    const packed=await pose(38,{pressure:1});
+    assert.equal(creep.mean,block.mean,'slow pulls carry the block intact');
+    assert.ok(left.mean-right.mean>6 && right.roughness>block.roughness*1.3,'fast pulls shear uneven bands in the drag direction');
+    assert.ok(packed.mean<block.mean-2 && packed.roughness<block.roughness*.6,'pressure packs the broken face');
+    await preset(250);
+    const grit=await pose(18,{vx:2,pressure:1});
+    assert.ok(grit.clearance>0,'even Max sand cannot bridge a divider');
+    await idle();
+    await p.emulateMedia({reducedMotion:'reduce'});
+    assert.equal((await pose(38,{vx:-2})).mean,(await pose(38,{vx:2})).mean,'reduced motion stops sand shear');
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await choose('aerogel');
+    const foam=await pose(38,{pressure:1});
+    assert.ok(foam.press>8 && foam.span===0,'Aerogel compresses under the grip without bonding');
+    await choose('wax');
+    const solid=await pose(18,{pressure:.3}), fused=await pose(18,{pressure:1});
+    assert.ok(solid.worst>0 && fused.worst<0 && (await pose(38,{pressure:1})).worst>0,'wax yields only under pressure at close range');
+    console.log(`Sand: ${Math.round(left.mean-right.mean)}px shear reversal, relief ${block.roughness.toFixed(2)} → ${packed.roughness.toFixed(2)}px packed; Max gap ${grit.clearance}px. Aerogel dent ${foam.press}px, wax seam ${solid.worst} → ${fused.worst}px.`);
     await choose('ooze');
     await rest(85);
     const slow=await pose(85), fast=await pose(85,{vy:2});

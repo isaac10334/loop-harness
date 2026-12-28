@@ -11,11 +11,14 @@ for (const [w,h] of [[800,260],[260,800],[156,165],[1320,720]]) {
   for (const [x,y,side] of [[.08,.5,'west'],[.92,.5,'east'],[.5,.1,'top'],[.5,.9,'bottom']]) {
     assert.equal(at(x,y),side);
   }
-  const cut=.705;
+  const cut=1-Math.min(208,w*.265)/w;
   assert.equal(at(cut+3/w,.5,'stack'),'stack');
   assert.equal(at(cut+6/w,.5,'stack'),'east');
-  assert.equal(at(cut-8/w,.5,'east'),'east');
-  assert.equal(at(cut-11/w,.5,'east'),'stack');
+  assert.equal(at(cut-6/w,.5,'east'),'east');
+  assert.equal(at(cut-9/w,.5,'east'),'stack');
+  for(const prior of ['east','west','top','bottom']) {
+    assert.equal(edge(r.x+w/2,r.y+h/2,r,prior,false,64),'stack');
+  }
 }
 assert.equal(pull(31,0,'stack'),'stack');
 assert.equal(pull(35,0,'stack'),'east');

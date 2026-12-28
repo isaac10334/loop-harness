@@ -79,6 +79,24 @@ fn dye(hue:f32)->vec2f {
     let k=max(1.,max(previousK,b.y));
     if (abs(local.x)-half.x>d+k+40. || abs(local.y)-half.y>d+k+40.) {continue;}
     if (f.w>0.) {half+=bow(clamp(local/half,vec2f(-1.),vec2f(1.)),c.x,f.w);}
+    if (mode==13.) {
+      // Sand carries its grains with the slab. A fast pull shears bands
+      // transverse to travel; pressure packs the broken face into a lip.
+      // Take a hard union: air between clumps never becomes a liquid neck.
+      // A divider exposes more of a stationary bed; it doesn't translate
+      // every grain on its far side. Only a mobile slab carries its texture.
+      let cell=select(local+half,p,f.z>0.);
+      let bands=fract(52.982*fract(floor(cell.yx/13.)*vec2f(.06711,.005837)));
+      let lag=c.xy*c.w*(2.+6.*bands);
+      let grain=fract(52.982*fract(dot(floor(cell+lag),vec2f(.06711,.005837))));
+      let along=select(cell.x,cell.y,abs(local.x)-half.x>abs(local.y)-half.y);
+      let chips=fract(floor(along/5.)*.618034);
+      let relief=(grain-.5)*1.8+(chips-.5)*2.6;
+      let face=rounded(local+lag,half,b.x)+c.w*(relief*(1.-.65*c.z)-2.8*c.z);
+      if (face<d) {d=face;tint=cell+lag;}
+      nearest=d;
+      continue;
+    }
     var dist=rounded(local,half,b.x)+f.x;
     if (mode==8.) {
       // A comb of raised peaks crowds the rim near the magnetic pole.
@@ -87,9 +105,9 @@ fn dye(hue:f32)->vec2f {
       let tooth=pow(.5+.5*cos(tangent*.34),3.);
       dist-=pole*c.w*tooth;
     }
-    if (mode==13.) {
-      let granule=fract(52.982*fract(dot(floor(p),vec2f(.06711,.005837))));
-      dist+=granule*1.8;
+    if (mode==12.) {
+      let crush=1.-smoothstep(18.,148.,distance(p,c.yz));
+      dist+=crush*f.z*min(c.w,16.);
     }
     if (mode==15. || mode==16.) {
       let press=1.-smoothstep(0.,96.,distance(p,c.yz));
