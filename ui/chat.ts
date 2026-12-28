@@ -1,5 +1,6 @@
 import { h, type UiEvent, type UiNode } from "@loop-kit/ui";
 import { surface } from "./surface";
+import { diagnostics } from "./diagnostics";
 
 type Turn = { id: number; prompt: string; reply: string; status: string };
 const second = location.search === "?room=2";
@@ -12,6 +13,7 @@ const transcript = byId("history");
 const view = surface(onEvent);
 const { signal } = view;
 const token = location.hash.slice(1);
+diagnostics(token, second);
 const cursors: number[] = [];
 let page: Page | undefined;
 let input = "";
@@ -206,7 +208,7 @@ async function pump() {
   }
 }
 
-for (const button of document.querySelectorAll("button")) {
+for (const button of document.querySelectorAll("nav button, .composer button")) {
   button.addEventListener("click", () => void view.emit(button.id), { signal });
 }
 transcript.addEventListener("scroll", () => {
