@@ -6,6 +6,9 @@
   <title>Magnetic dock · Loop Lab</title>
   <link rel="stylesheet" href="dock.css">
   <link rel="stylesheet" href="sound.css">
+  <link rel="stylesheet" href="finish.css">
+  <script defer src="../finish/dist/engine.js"></script>
+  <script defer src="finish.js"></script>
   <script defer src="../../assets/icons.js"></script>
   <script defer src="dock.js"></script>
   <script defer src="sound.js"></script>
@@ -21,26 +24,37 @@
       <label><input id="tempo" type="number" min="60" max="180" value="112" aria-label="Tempo in beats per minute">BPM</label>
     </div>
     <nav aria-label="Layout actions">
+      <button id="finish" aria-label="Panel material" title="Panel material" popovertarget="finish-shelf"><i class="swatch" data-look="ember"></i><span>Ember</span></button>
+      <div id="finish-shelf" popover aria-labelledby="finish-title">
+        <div class="title"><h2 id="finish-title">Panel material</h2><output id="renderer">Starting…</output></div>
+        <div id="surfaces">
+          <button data-material="ember" aria-pressed="true"><i class="swatch" data-look="ember"></i>Ember</button>
+          <button data-material="lattice" aria-pressed="false"><i class="swatch" data-look="lattice"></i>Lattice</button>
+          <button data-material="opal" aria-pressed="false"><i class="swatch" data-look="opal"></i>Opal</button>
+          <button data-material="ink" aria-pressed="false"><i class="swatch" data-look="ink"></i>Ink</button>
+        </div>
+        <label for="depth">Intensity<input id="depth" type="range" value="70" min="0" max="100"><output id="intensity-value" for="depth">70%</output></label>
+      </div>
       <button id="undo" title="Undo layout (Ctrl Z)" aria-label="Undo layout" disabled><i data-icon="undo"></i><span>Undo</span></button>
       <button id="reset" title="Reset layout" aria-label="Reset layout"><i data-icon="reset"></i><span>Reset</span></button>
       <button id="help" title="Dock guide" aria-label="Dock guide"><i data-icon="guide"></i><span>Dock guide</span></button>
     </nav>
   </header>
-  <main aria-label="Modular sound desk"><div id="bench"></div></main>
+  <main aria-label="Modular sound desk"><div id="bench"></div><canvas id="alloy" aria-hidden="true"></canvas></main>
   <footer>
     <div id="hint"><i data-icon="move"></i>Drag a tab to split or stack<span> · Drag the grip to move a group</span></div>
     <div id="rail"><i data-icon="float"></i>Drop here to float</div>
-    <div id="counts"></div>
+    <span id="gpu-status" aria-hidden="true"></span><div id="counts"></div>
   </footer>
   <div id="notice" class="sr" role="status"></div>
   <div id="ghost" hidden></div>
   <dialog id="guide" aria-labelledby="guide-title">
     <form method="dialog">
       <h2 id="guide-title">Fit the pieces together</h2>
-      <p><i data-icon="move"></i><span><strong>Drag a tab</strong> to another panel. Aim for an edge to split or the center to stack. The striped outline is your new panel.</span></p>
+      <p><i data-icon="move"></i><span><strong>Drag a tab</strong> to another panel. Aim for an edge to split or the center to stack. The lit frame shows where it will land. Hold near the top or bottom to scroll.</span></p>
       <p><i data-icon="grip"></i><span><strong>Move a group</strong> by its dotted grip. Drag the seams to resize, or focus a seam and use the arrow keys.</span></p>
       <p><i data-icon="float"></i><span><strong>Float a tab</strong> with the pop-out button or drop it on the bottom rail. Drag a floating grip to move the window; drag its tab or use Dock to return it.</span></p>
-      <p><i data-icon="arrange"></i><span><strong>No drag needed.</strong> Open a panel’s Arrange menu to place a tab or group. Arrow keys switch tabs. Press Esc to cancel or Ctrl Z to undo a layout change.</span></p>
+      <p><i data-icon="arrange"></i><span><strong>Reorder tabs</strong> by dropping on a tab label or using Ctrl+Shift+←/→. Shift+F10 on a tab opens Arrange. Esc cancels a move; Ctrl+Z undoes a layout change.</span></p>
       <button class="primary">Got it</button>
     </form>
   </dialog>

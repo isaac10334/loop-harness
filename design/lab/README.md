@@ -4,6 +4,8 @@ Open [the lab](index.html) directly in desktop Edge. No server, login or service
 
 ## How to explore
 
+[Open the VGPU rack](index.html#dock) to try the new material studies. **VGPU** filters the list without restarting either pane; turn it off for all fourteen. For a direct comparison of panel finishes try [Ember and Opal](index.html#dock+dock). Pick a material with the swatch in the sound desk header and try dragging **Phase** to the center of **Tone** during playback. Drag a grip for the entire group. Hover near the top or bottom to scroll a tall layout. Escape cancels a gesture, Ctrl+Z undoes a committed move. Drag onto a tab label to insert at the marker. Ctrl+Shift+Left/Right moves a tab in its group; Shift+F10 opens Arrange.
+
 **Compare** opens a second, independent copy at its defaults. Change the selector above either pane. On narrow screens the panes stack; scroll the outer rail between them. [Try two activity controls](index.html#pulse+pulse): set one to Restrained, leave the other Expressive, start both and interrupt each. Compare does not copy edits or synchronize clocks. Changing a pane, closing the second pane or resetting it discards that instance. Switching the sidebar or opening references leaves the instances alone.
 
 Flag a **study** to add it to the shortlist. Open the flag count in the study browser to take notes and download Markdown before leaving. Flags refer to experiments, not to an exact snapshot of each pane. Nothing is automatically saved, promoted or sent. The new-tab arrow opens a fresh, larger copy.
@@ -15,6 +17,12 @@ Flag a **study** to add it to the shortlist. Open the flag count in the study br
 | [Live widget](widget/index.html) | Right-click Loom or use **…** → **+ Fork**. Change the palette, choose **Preview**, **Check**, **Switch**, **Roll back**. Use F1 with the instrument focused, or the guide button. | A preview is not a switch. Editing invalidates a check. Rollback leaves the fork in history. The expanded surface stays playable. |
 | [Asset browser](library/index.html) | Hover or focus a row. Shift-select a range, open it, then move between side peek, modal, full view and tab. Try the layout grid, filters, grouping and spatial navigation. | One selection across views. No column jump when row actions appear. |
 | [Magnetic dock](dock/index.html) | Drag a tab to a center, edge or the bottom rail. Try a group grip, resize a seam and undo. **Arrange** provides a non-drag path. | Does the drop match the highlighted rectangle? Floats are inside this page, not OS windows. |
+| [Flux](flux/index.html) | Pull the magnets apart or try Split, Bloom and Fuse. Swap Prism for Petrol. | Can the reflective liquid signal the attraction between two targets? |
+| [Pocket Reef](pixels/index.html) | Steer Pico through the reef, hatch a jellyfish, lower the resolution and try Lunar. | Compare discrete pixel steps with the fluid response of the creatures. |
+| [Swarm](swarm/index.html) | Switch from Bloom to Moth, choose Vortex and pin a force in the field. | Drag a formation apart and watch it resolve. |
+| [Foil](foil/index.html) | Spin the platter, then change the groove density and finish. | Does light make direction and momentum easier to read? |
+| [Filament](filament/index.html) | Stretch the pins, pluck the fibers and compare Silk with Woven gold. | Follow the change in tension without moving the controls. |
+| [Relief](relief/index.html) | Raise a ridge, carve a channel, change the angle of the light and undo. | Which details should stay legible on a physical-looking control? |
 | [Live activity](pulse/index.html) | Expand a running render, cancel, inject failure and retry. Then **Test glitch**. | The previous and next controls stay fixed. The deliberate glitch should register in the shift meter. |
 | [Patch bay](patch/index.html) | Bind Scale to Pulse. Edit JSON, export and re-import. Try a missing reference, then revert. | Property references are validated data, never executable expressions. Failed drafts keep the last good graph. |
 | [Team relay](relay/index.html) | Try flat leads, then one or two directors. Send a request, accept, hand off to a new session and deliver. | The request survives a change of context. Watch the route and remaining budget, not just the reporting lines. |
@@ -23,18 +31,22 @@ Flag a **study** to add it to the shortlist. Open the flag count in the study br
 
 ## Reproduce and check
 
-Use Node 24, npm, Edge and the repo's existing Playwright Core dependency. The optional GPU bundle is local build output, not checked into Git. A checkout without it still supports the other studies and the liquid study's fallback.
+Use Node 24, npm, Edge and the repo's existing Playwright Core dependency. Both optional GPU bundles are local build output, not checked into Git. They share one pinned dependency tree. The new studies have their own original WGSL shaders, not variations on the Liquid Layout shader. The [small adapter](finish/engine.js) gives them one full-screen VGPU pass with a 16-vector uniform block and a maximum pixel ratio of 1.5. The browser still owns layout, input and sound. The [build](finish/build.mjs) carries VGPU’s [MIT notice](liquid/vgpu/LICENSE).
+
+Use the renderer indicator, not the appearance, to tell whether WebGPU started. When it cannot run, expect labeled CSS or Canvas approximations, or a still frame for the reef. A fresh checkout may log missing local scripts until built. The liquid study keeps its own renderer and [attribution](liquid/README.md).
 
 ```sh
 npm --prefix ui ci --ignore-scripts
 npm --prefix design/lab/liquid ci --ignore-scripts
 npm --prefix design/lab/liquid run build
+node design/lab/finish/build.mjs
 node design/tools/check-lab.mjs
+node design/tools/check-finishes.mjs
 node design/lab/dock/check.cjs
 npm --prefix design/lab/liquid test
 ```
 
-Set `CAPTURE=1` for the lab runner to write screenshots under `design/exports/lab/`. It opens file URLs offline, exercises all eight journeys, checks independent panes, focus, reduced motion and desktop/phone widths. The dedicated liquid test needs WebGPU and also checks its fallback. Use [the desk checks](../README.md) separately; the three existing portable pages do not embed this collection.
+Set `CAPTURE=1` for the lab runner to write screenshots under `design/exports/lab/`. It opens all fourteen studies offline and checks independent panes, focus, reduced motion and desktop/phone widths. The two GPU runners require WebGPU. `check-finishes.mjs` verifies actual GPU submissions, style changes, independent dock finishes, transport state during drag, inactivity at rest and no-GPU fallback. Pass `LAB_ROOT` pointing to an extracted `design/lab` to test the same files outside the checkout. These checks do not measure GPU time, audio quality or physical touchscreen behavior. Use [the desk checks](../README.md) separately; the three existing portable pages do not embed this collection.
 
 **Movement rule:** mark neighbors that must stay still with `data-stable`. Use the lab runner's `guard` around a real interaction. It samples x, y, width and height on animation frames, rejects disconnected witnesses and allows at most 0.25 CSS px drift on positive paths. A negative control must move. This catches transient shifts after input, including transforms that CLS alone can overlook. Do not mark the object that intentionally morphs. It is a regression check for specific paths, not proof of universal stability, throughput or accessibility.
 

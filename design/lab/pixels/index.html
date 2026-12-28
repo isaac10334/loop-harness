@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pocket Reef · Loop Lab</title>
+  <link rel="icon" href="../../assets/loop.svg">
+  <link rel="stylesheet" href="reef.css">
+  <script defer src="../finish/dist/engine.js"></script>
+  <script defer src="water.js"></script>
+  <script defer src="reef.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../index.html" target="_top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Lab</a>
+      <h1><svg class="mark" viewBox="0 0 19 12" aria-hidden="true"><path fill="#f9636d" d="M0 0h2v1h2v2h1v2H3V4H1V3H0zm19 0h-2v1h-2v2h-1v2h2V4h2V3h1zM0 5h4v2H0zm15 0h4v2h-4zM1 9h2V8h2v2H3v1H1zm17 0h-2V8h-2v2h2v1h2z"/><path fill="currentColor" fill-rule="evenodd" d="M7 1h5v1h2v2h2v6h-2v1h-2v1H7v-1H5v-1H3V4h2V2h2zM5 6h2v2H5zm7 0h2v2h-2zm-4 3h3v1H8z"/></svg>Pocket Reef</h1>
+      <span id="renderer" role="status">Starting…</span>
+      <span class="speaker" aria-hidden="true"></span>
+    </header>
+    <div class="bezel" data-stable="screen">
+      <div id="display">
+        <img src="still.png" alt="A pink axolotl floats over a sunlit pixel reef with jellyfish.">
+        <canvas id="water" tabindex="-1" role="application" aria-label="Pico’s reef" aria-describedby="keys"></canvas>
+      </div>
+      <div class="legend">
+        <p id="hint">Tap to hatch a jelly. Drag to guide Pico.</p>
+        <span id="keys">Arrow keys guide Pico. Space hatches a jelly.</span>
+        <output id="count" aria-label="Jellyfish">2 / 8</output>
+      </div>
+    </div>
+    <fieldset disabled aria-label="Reef controls">
+      <div class="bank" role="group" aria-labelledby="palette-label">
+        <h2 id="palette-label">Palette</h2>
+        <div class="keys">
+          <button data-palette="lagoon" aria-pressed="true"><span></span>Lagoon</button>
+          <button data-palette="sorbet" aria-pressed="false"><span></span>Sorbet</button>
+          <button data-palette="lunar" aria-pressed="false"><span></span>Lunar</button>
+        </div>
+      </div>
+      <div class="fader">
+        <label for="pixels">Resolution <output id="resolution" for="pixels">200 × 100</output></label>
+        <input id="pixels" type="range" min="100" max="320" step="20" value="200">
+      </div>
+      <div class="transport">
+        <button id="reset" title="Reset reef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 6"/></svg>Reset</button>
+        <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg><span>Pause</span></button>
+        <button id="hatch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13V8h2V6h2V4h8v2h2v2h2v5zM6 16v3H4m6-3v5m4-5v3h2m3-3v5"/></svg>Hatch</button>
+      </div>
+    </fieldset>
+  </main>
+</body>
+</html>

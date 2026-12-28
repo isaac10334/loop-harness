@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Relief · Loop Lab</title>
+  <link rel="stylesheet" href="press.css">
+  <script defer src="../finish/dist/engine.js"></script>
+  <script defer src="engrave.js"></script>
+  <script defer src="press.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="back" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+    <symbol id="undo-mark" viewBox="0 0 24 24"><path d="m8 5-5 5 5 5m-5-5h11c8 0 8 10 0 10h-3"/></symbol>
+    <symbol id="rewind" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 1 7"/></symbol>
+    <symbol id="raise-mark" viewBox="0 0 32 28"><path d="M2 23h5c5 0 4-8 9-8s4 8 9 8h5M16 12V2m-5 5 5-5 5 5"/></symbol>
+    <symbol id="carve-mark" viewBox="0 0 32 28"><path d="M2 15h5c5 0 4 8 9 8s4-8 9-8h5M16 2v11m-5-5 5 5 5-5"/></symbol>
+    <symbol id="light-mark" viewBox="0 0 32 28"><circle cx="16" cy="14" r="6"/><path d="M16 2v3m0 18v3M4 14h3m18 0h3M8 6l2 2m12 12 2 2M8 22l2-2M22 8l2-2"/></symbol>
+    <symbol id="pointer" viewBox="0 0 24 24"><path d="M5 2l15 11-8 1-4 7Z"/></symbol>
+  </svg>
+  <main class="case">
+    <header>
+      <a href="../index.html" target="_top"><svg><use href="#back"/></svg> Lab</a>
+      <h1><svg viewBox="0 0 42 36" aria-hidden="true"><path d="M1 26 15 5a7 7 0 0 1 12 0l14 21-5 3L23 9a2.35 2.35 0 0 0-4 0L6 29Zm7 4 11-17a2.35 2.35 0 0 1 4 0l11 17-5 3-8-13-8 13Zm8 4 5-8 5 8Z"/></svg>Relief</h1>
+      <span id="renderer" role="status">Preparing plate</span>
+      <nav aria-label="History">
+        <button type="button" id="undo" aria-label="Undo" title="Undo · Ctrl Z" disabled><svg><use href="#undo-mark"/></svg><span>Undo</span></button>
+        <button type="button" id="redo" aria-label="Redo" title="Redo · Ctrl Shift Z" disabled><svg><use href="#undo-mark"/></svg><span>Redo</span></button>
+        <button type="button" id="reset" aria-label="Reset press" title="Reset press"><svg><use href="#rewind"/></svg><span>Reset</span></button>
+      </nav>
+    </header>
+    <section class="bed" aria-label="Relief plate">
+      <div class="bezel">
+        <div id="plate" tabindex="0" role="application" aria-label="Sculpting plate" aria-describedby="help keys">
+          <canvas id="flat" aria-hidden="true" hidden></canvas>
+          <canvas id="surface" aria-label="Sculpted metal relief"></canvas>
+          <span class="edge top"></span><span class="edge left"></span>
+          <span class="edge right"></span><span class="edge bottom"></span>
+          <span class="fastener nw"></span><span class="fastener ne"></span>
+          <span class="fastener sw"></span><span class="fastener se"></span>
+          <div id="brush" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="instructions"><svg aria-hidden="true"><use href="#pointer"/></svg><span id="help">Drag to raise the surface.</span><span id="keys">Arrows to aim · Space to press</span></div>
+      <div class="dies" role="group" aria-label="Load a new relief">
+        <button data-die="massif" aria-pressed="true"><svg viewBox="0 0 60 22"><path d="M1 19h5c7 0 7-7 12-7s5 3 9 3c5 0 5-13 12-13s4 17 19 17"/></svg>Massif</button>
+        <button data-die="rift" aria-pressed="false"><svg viewBox="0 0 60 22"><path d="M1 19C10 19 9 5 17 5s7 14 12 14S34 2 42 2s6 17 16 17"/></svg>Rift</button>
+        <button data-die="caldera" aria-pressed="false"><svg viewBox="0 0 60 22"><path d="M1 19C9 19 8 3 14 3s8 10 16 10S40 3 46 3s5 16 12 16"/></svg>Caldera</button>
+        <button data-die="blank" aria-pressed="false"><svg viewBox="0 0 60 22"><path d="M1 19h58"/></svg>Blank</button>
+      </div>
+    </section>
+    <aside aria-label="Press controls">
+      <fieldset class="tools"><legend>Tool</legend>
+        <div class="buttons">
+          <button data-tool="raise" aria-pressed="true"><svg><use href="#raise-mark"/></svg>Raise</button>
+          <button data-tool="carve" aria-pressed="false"><svg><use href="#carve-mark"/></svg>Carve</button>
+          <button data-tool="light" aria-pressed="false"><svg><use href="#light-mark"/></svg>Light</button>
+        </div>
+      </fieldset>
+      <div class="sliders">
+        <label>Radius <output for="radius"></output><input type="range" id="radius" min="5" max="30" step="1" value="14"></label>
+        <label>Depth <output for="depth"></output><input type="range" id="depth" min="1" max="10" step="0.5" value="4.5"></label>
+        <label>Contours <output for="cuts"></output><input type="range" id="cuts" min="4" max="28" step="1" value="16"></label>
+      </div>
+      <fieldset class="materials"><legend>Finish</legend>
+        <div class="buttons">
+          <button data-style="patina" aria-pressed="true"><i></i>Patina</button>
+          <button data-style="garnet" aria-pressed="false"><i></i>Garnet</button>
+          <button data-style="cobalt" aria-pressed="false"><i></i>Cobalt</button>
+          <button data-style="pearl" aria-pressed="false"><i></i>Pearl</button>
+        </div>
+      </fieldset>
+      <div class="lamp">
+        <div class="ring">
+          <div id="azimuth" tabindex="0" role="slider" aria-label="Light direction" aria-valuemin="0" aria-valuemax="359" aria-valuenow="315" title="Turn the light with a drag or arrow keys"><i></i></div>
+        </div>
+        <div class="lamp-controls">
+          <div>Light <output for="azimuth"></output></div>
+          <label>Elevation <output for="lift"></output><input id="lift" type="range" min="6" max="80" value="26"></label>
+        </div>
+      </div>
+    </aside>
+    <span id="announcement" class="sr" aria-live="polite"></span>
+  </main>
+</body>
+</html>

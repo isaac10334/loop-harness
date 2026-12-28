@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, globSync } from 'node:fs';
 
 const { chromium } = createRequire(new URL('../../ui/package.json', import.meta.url))('playwright-core');
 const root = new URL('../lab/', import.meta.url);
-const dist = new URL('liquid/dist/glass.js', root);
+const optional = ['liquid/dist/glass.js','finish/dist/engine.js'].map(path => new URL(path, root));
 for (const file of globSync(['*.css', '*/*.css'], {cwd: root})) {
   const css = readFileSync(new URL(file.replaceAll('\\', '/'), root), 'utf8');
   assert.doesNotMatch(css, /\btransition(?:-property)?\s*:[^;{}]*\ball\b/i, `${file}: name the properties that are meant to move`);
@@ -19,7 +19,7 @@ const errors = [];
 p.setDefaultTimeout(15000);
 p.on('pageerror', err => errors.push(err.message));
 p.on('requestfailed', r => {
-  if (r.url() !== dist.href || existsSync(dist)) errors.push(`${r.url()}: ${r.failure()?.errorText}`);
+  if (!optional.some(url => r.url() === url.href && !existsSync(url))) errors.push(`${r.url()}: ${r.failure()?.errorText}`);
 });
 const click = selector => p.locator(selector).click();
 const attr = (selector, key) => p.locator(selector).getAttribute(key);
@@ -68,7 +68,12 @@ try {
   await p.emulateMedia({reducedMotion:'reduce'});
   await open();
   const studies = await p.locator('nav a').evaluateAll(items => items.map(a => a.dataset.key));
-  assert.equal(studies.length,8);
+  assert.equal(studies.length,14);
+  await click('#gpu-filter');
+  assert.equal(await count('nav a:visible'),8);
+  await p.locator('[data-key=flux]').first().press('ArrowUp');
+  assert.equal(await attr('nav :focus','data-key'),'dock');
+  await click('#gpu-filter');
   await p.frameLocator('iframe').locator('#plot').waitFor();
   await capture('gallery');
   await p.locator('nav a').first().press('ArrowDown');
@@ -215,7 +220,7 @@ try {
   await click('[data-demo=relay]');
   await p.frameLocator('#instrument iframe').locator('#advance').waitFor();
   await click('#back');
-  assert.equal(await count('#instrument iframe'),0);
+  await p.locator('#instrument iframe').waitFor({state:'detached'});
   assert.ok(await p.isVisible('#receipt'));
   await open('liquid');
   await click('#mix');
@@ -228,6 +233,10 @@ try {
     await p.setViewportSize({width,height:810});
     for (const id of ['',...studies]) {
       await open(id);
+      if (await count('#renderer')) {
+        await p.locator('html[data-renderer]').waitFor();
+        await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      }
       const overflow = await p.evaluate(() => document.documentElement.scrollWidth-innerWidth);
       assert.ok(overflow<=1,`${id || 'gallery'} at ${width}px overflows by ${overflow}`);
       await capture(`${id || 'lab'}-${width}`);

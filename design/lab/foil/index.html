@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Foil · Loop Harness Lab</title>
+  <link rel="icon" href="../../assets/loop.svg">
+  <link rel="stylesheet" href="foil.css">
+  <script defer src="../finish/dist/engine.js"></script>
+  <script defer src="alloy.js"></script>
+  <script defer src="foil.js"></script>
+</head>
+<body>
+  <header>
+    <a href="../index.html" target="_top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Lab</a>
+    <span id="renderer" role="status">Starting…</span>
+  </header>
+  <main>
+    <div class="identity">
+      <h1>Foil</h1>
+      <p>Diffraction platter</p>
+    </div>
+    <figure>
+      <div class="dial">
+        <svg id="scale" viewBox="-500 -500 1000 1000" aria-hidden="true"></svg>
+        <div id="platter" role="slider" tabindex="0" aria-label="Turn the platter" aria-valuemin="0" aria-valuemax="359" aria-valuenow="28" aria-describedby="hint">
+          <canvas aria-hidden="true"></canvas>
+          <svg class="etch" viewBox="-400 -400 800 800" aria-hidden="true">
+            <defs>
+              <path id="upper" d="M-75 0a75 75 0 0 1 150 0"/>
+              <path id="lower" d="M-85 0a85 85 0 0 0 170 0"/>
+            </defs>
+            <circle r="101" fill="none" stroke="currentColor" opacity=".32"/>
+            <text><textPath href="#upper" startOffset="50%">LOOP HARNESS</textPath></text>
+            <text><textPath id="engraving" href="#lower" startOffset="50%">PRISM</textPath></text>
+            <g fill="#ff7136"><circle cx="-80" r="3"/><circle cx="80" r="3"/><path d="M-6-396H6L0-375Z"/></g>
+            <path d="M-22-35l10-17h7l-10 17h-7Zm13 0 10-17h7L-2-35h-7Zm13 0 10-17h7L11-35H4Z"/>
+          </svg>
+        </div>
+      </div>
+      <figcaption id="hint">Drag to turn <span></span> <kbd>←</kbd><kbd>→</kbd> Nudge</figcaption>
+    </figure>
+    <section aria-label="Platter controls">
+      <div class="materials" role="group" aria-label="Metal finish">
+        <button data-material="prism" aria-pressed="true"><i></i>Prism</button>
+        <button data-material="bronze" aria-pressed="false"><i></i>Bronze</button>
+        <button data-material="cobalt" aria-pressed="false"><i></i>Cobalt</button>
+      </div>
+      <label>Rotation <span aria-hidden="true"></span><input type="range" id="angle" min="0" max="359" value="28"></label>
+      <label>Grooves <span aria-hidden="true"></span><input type="range" id="cut" min="24" max="156" value="86"></label>
+      <label>Diffraction <span aria-hidden="true"></span><input type="range" id="light" min="0" max="100" value="82"></label>
+      <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6m-6 0a8 8 0 1 1 1 7"/></svg>Reset</button>
+      <p id="fallback" hidden></p>
+    </section>
+  </main>
+</body>
+</html>

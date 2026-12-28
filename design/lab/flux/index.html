@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-renderer="fallback">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Flux · Magnetic liquid</title>
+  <link rel="stylesheet" href="flux.css">
+  <script defer src="../finish/dist/engine.js"></script>
+  <script defer src="surface.js"></script>
+  <script defer src="flux.js"></script>
+</head>
+<body>
+  <header>
+    <a href="../index.html" target="_top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7 7-7-7 7-7"/></svg>Lab</a>
+    <h1><svg class="drop" viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="mirror" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset=".27" stop-color="#b0ccff"/><stop offset=".46" stop-color="#4860bd"/><stop offset=".52" stop-color="#202a57"/><stop offset=".74" stop-color="#edfaff"/><stop offset="1" stop-color="#7988aa"/></linearGradient></defs><path fill="url(#mirror)" stroke="none" d="M5 22C5 13 18 1 18 1s13 12 13 21a13 13 0 0 1-26 0Z"/><path d="M10 20c0-3 3-7 5-9" stroke="white" stroke-width="2"/></svg>Flux</h1>
+    <span class="subtitle">Magnetic liquid</span>
+    <span id="renderer" role="status">2D fallback</span>
+    <button id="reset" aria-label="Reset instrument" title="Reset instrument" data-stable><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8.5 8.5 0 1 1 2 7"/></svg><span>Reset</span></button>
+  </header>
+  <main>
+    <section id="pool" aria-label="Magnetic field" aria-describedby="guide">
+      <canvas id="gpu" aria-hidden="true"></canvas>
+      <canvas id="preview" aria-hidden="true"></canvas>
+      <div class="scale" aria-hidden="true"></div>
+      <button class="pole" id="magnet-a" aria-label="Magnet A" aria-describedby="guide" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown">A</button>
+      <button class="pole" id="magnet-b" aria-label="Magnet B" aria-describedby="guide" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown">B</button>
+      <div class="deck">
+        <p id="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-3 3 3-3 3 3m-6 12 3 3 3-3m6-6H3m3-3-3 3 3 3m12-6 3 3-3 3"/></svg><span>Drag the magnets or use the arrow keys</span></p>
+        <div class="modes" role="group" aria-label="Arrange liquid" data-stable>
+          <button id="join"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h6m-3-3 3 3-3 3m17-3h-6m3-3-3 3 3 3M12 6V4m0 16v-2"/></svg>Fuse</button>
+          <button id="split"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h6m-3-3-3 3 3 3m17-3h-6m3-3 3 3-3 3M12 6V4m0 16v-2m0-8v4"/></svg>Split</button>
+          <button id="bloom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.1 6.2L20 5l-3 5.6 5 1.4-5 1.4 3 5.6-5.9-3.2L12 22l-2.1-6.2L4 19l3-5.6L2 12l5-1.4L4 5l5.9 3.2Z"/></svg>Bloom</button>
+        </div>
+      </div>
+    </section>
+    <section class="console" aria-label="Liquid controls" data-stable>
+      <div class="materials" role="group" aria-label="Material">
+        <button data-material="0" aria-pressed="true"><i></i>Prism</button>
+        <button data-material="1" aria-pressed="false"><i></i>Silver</button>
+        <button data-material="2" aria-pressed="false"><i></i>Ember</button>
+        <button data-material="3" aria-pressed="false"><i></i>Petrol</button>
+      </div>
+      <label>Field<output for="field"></output><input type="range" id="field" min="0" max="100" value="64"></label>
+      <label>Spikes<output for="spikes"></output><input type="range" id="spikes" min="0" max="100" value="20"></label>
+      <label>Light<output for="light"></output><input type="range" id="light" min="0" max="360" value="24"></label>
+    </section>
+  </main>
+  <div id="announce" role="status" aria-atomic="true"></div>
+</body>
+</html>
