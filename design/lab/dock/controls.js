@@ -53,7 +53,7 @@
           <dt>Splice</dt><dd>Trace a divider along its length to open a channel between both sides. Cross it normally to target just one panel.</dd>
           <dt>Scroll</dt><dd>Hold near the top or bottom edge.</dd>
           <dt>Split</dt><dd>Pin a side with the arrow keys. Scroll or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to resize. Double-click a seam for equal sizes.</dd>
-          <dt>Extend</dt><dd>Drag along a divider toward its end tick to extend it. At a T, steer sideways to choose which panel grows. Pull back to shorten. Or focus the divider and press <kbd>Enter</kbd> (Shift for the other side).</dd>
+          <dt>Extend</dt><dd>Pull along a divider to see connections. Aim at a target to preview the join, then release. Pull back or press <kbd>Esc</kbd> to cancel. On a focused divider, press <kbd>Enter</kbd> or <kbd>Shift + Enter</kbd> for the other side.</dd>
           <dt>Tabs</dt><dd>Drop anywhere on a header to insert. To split your own stack, leave it and come back, or press an arrow while dragging. <kbd>Ctrl + Shift + ← / →</kbd> reorders. <kbd>Shift + F10</kbd> opens Arrange.</dd>
           <dt>Shelf</dt><dd>Drag up to the top strip to fold, or double-click a panel header to fold its group. Click a shelf tab to restore, or drag it out to relocate.</dd>
           <dt>Float</dt><dd>Use Float (<kbd>Alt</kbd> by default) to place at the pointer, or drop on the bottom rail. Hold <kbd>Shift</kbd> to skip edge magnets when moving or resizing a window.</dd>

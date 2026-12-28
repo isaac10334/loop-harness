@@ -53,27 +53,34 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
 
     // A small wobble at either threshold should not flip the proposed bank,
     // shorten the guide, re-create tiles or change the live split.
-    move=await grab('#seam2',true);await move(0,31);
+    move=await grab('#seam2',true);await move(0,12);
+    assert.deepEqual(await p.locator('.cut-target').allTextContents(),['Grow Presets','Grow Wavetable']);
+    assert.equal(await p.locator('.cut-target[data-selected],#cut-guide[data-ready]').count(),0);
+    assert.deepEqual(await box('#p-presets'),before);
+    const target=await box('.cut-target:last-child'), grip=await box('#seam2');
+    const reach=(target.y+target.height/2-grip.y-grip.height+7)*.32;
+    await move(0,reach+2);
     const guide=await box('#cut-guide');
     assert.equal(guide.height,(await box('#bench')).height);
     await p.evaluate(()=>window.tile=document.querySelector('.cut-tiles i'));
-    for (const [dx,dy] of [[11,29],[9,27],[11,28],[10,26]]) {
-      await move(dx,dy);
+    for (const [dx,dy] of [[11,1],[9,-1],[11,0],[10,-2]]) {
+      await move(dx,reach+dy);
       assert.match(await p.textContent('#cut-hint'),/Presets/);
       assert.deepEqual(await box('#cut-guide'),guide);
     }
-    await move(22,35);await move(9,32);
+    await move(22,reach+6);await move(9,reach+3);
     assert.match(await p.textContent('#cut-hint'),/Wavetable/);
     assert(await p.evaluate(()=>tile===document.querySelector('.cut-tiles i')));
     assert.deepEqual(await box('#p-presets'),before);
     await move(0,10);await m.up();assert(await p.isDisabled('#undo'));
-    move=await grab('#seam2',true);await move(0,48);await m.up();
+    assert.equal(await p.locator('.cut-layer').count(),0);
+    move=await grab('#seam2',true);await move(0,118);await m.up();
     assert.equal((await box('#p-presets')).height,guide.height);
     move=await grab('#seam1');await move(0,-48);await m.up();
     assert.deepEqual(await box('#p-presets'),before);assert(await continuous());
     assert.equal(await p.locator('#cut-guide,#cut-hint,.cut-tiles').count(),0);
 
-    move=await grab('#seam1');await move(32,0);await move(26,0);await m.up();
+    move=await grab('#seam1');await move(100,0);await move(90,0);await m.up();
     assert.equal(await p.locator('[data-linked]').count(),2);
     const row=await box('#seam1');
     move=await grab('#seam3');await k.down('Shift');await move(0,-38);
@@ -83,6 +90,32 @@ const url=pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).h
     await p.locator('#seam1').press('Enter');assert.equal(await p.locator('[data-linked]').count(),0);
     await p.dblclick('#seam2');assert.notDeepEqual(await box('#p-presets'),before);
     await k.press('Control+z');assert.deepEqual(await box('#p-presets'),before);
+
+    // Offset cuts can meet at either height. Retarget without moving either
+    // bank, then release on the peer and undo the join in one step.
+    await start();move=await grab('#seam3');await move(0,-112);await m.up();
+    const left=await box('#seam1'), right=await box('#seam3');
+    move=await grab('#seam1');await move(14,0);
+    assert.deepEqual(await p.locator('.cut-target').allTextContents(),['Keep left','Keep right']);
+    const pointAt=async name=>{
+      const t=await p.locator('.cut-target',{hasText:name}).boundingBox();
+      await m.move(t.x+t.width/2,t.y+t.height/2);await frame();
+      assert.equal(await p.textContent('.cut-target[data-selected]'),name);
+    };
+    await pointAt('Keep left');await pointAt('Keep right');
+    assert.deepEqual(await box('#seam1'),left);assert.deepEqual(await box('#seam3'),right);
+    assert.equal((await box('#cut-guide')).y+1,right.y+right.height/2);
+    await m.up();assert.equal((await box('#seam1')).y,right.y);
+    await k.press('Control+z');assert.deepEqual(await box('#seam1'),left);assert.deepEqual(await box('#seam3'),right);
+    move=await grab('#seam3');await move(-14,0);await pointAt('Keep left');await m.up();
+    assert.equal((await box('#seam3')).y,left.y);
+    await k.press('Control+z');assert.deepEqual(await box('#seam3'),right);
+    await p.locator('#seam1').press('Shift+Enter');assert.equal((await box('#seam1')).y,right.y);
+    await k.press('Control+z');assert.deepEqual(await box('#seam1'),left);
+    move=await grab('#seam2');await move(0,14);await pointAt('Grow Wavetable');
+    await m.move(40,740);await frame();assert.equal(await p.locator('[data-selected],#cut-guide[data-ready]').count(),0);
+    await pointAt('Grow Presets');await cancel();assert.deepEqual(await box('#p-presets'),before);
+    assert.equal(await p.locator('.cut-layer').count(),0);
 
     // The midpoint must not steal the nearby catch from the sequencer.
     await p.setViewportSize({width:1360,height:860});await start();await k.press('i');
