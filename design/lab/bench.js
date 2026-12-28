@@ -1,8 +1,7 @@
 const studies = {
   widget: ['Live widget', 'Fork in place', '#c39fff', 'Right-click the instrument to fork it. Press F1 inside the study for a live guide.'],
   library: ['Asset browser', 'One source, many views', '#66cdff', 'Shift-select a range, then open a record and change the way it appears.'],
-  dock: ['Magnetic dock', 'DAW · Liquid seams', '#7cdbc8', 'Drag a tab into an edge or trace a divider to open a channel. Tap Space and pull to size a split. Remap keys in Dock guide.'],
-  flux: ['Flux', 'Magnetic liquid', '#81c6ff', 'Pull the two magnets apart. Tune the spikes, then draw the pools back together.'],
+  dock: ['Magnetic dock', 'DAW · Liquid seams', '#7cdbc8', 'Drag an instrument by its name. Try Pool at Max for a single glass rim, or flip the panels with Inspect to adjust how they fit.'],
   pixels: ['Pocket Reef', 'Interactive pixels', '#ff93bc', 'Steer the axolotl. Tap the reef and change its pixel size.'],
   swarm: ['Swarm', 'Particle fields', '#ffb260', 'Bend the particle field. Change its shape and try the vortex.'],
   foil: ['Foil', 'Diffraction platter', '#8ebcff', 'Turn the record, change the machining and compare its reflective finishes.'],
@@ -26,7 +25,7 @@ nav.innerHTML = Object.entries(studies).map(([id, [name, label, ink]]) => `
   <a href="#${id}" data-key="${id}" style="--ink:${ink}">
     ${plate(id)}<span>${name}<small>${label}</small></span><i aria-hidden="true"></i>
   </a>`).join('');
-const gpuStudies = new Set(['dock','flux','pixels','swarm','foil','filament','relief','liquid']);
+const gpuStudies = new Set(['dock','pixels','swarm','foil','filament','relief','liquid']);
 const gpuFilter = $('#gpu-filter');
 function filterRack(enabled) {
   gpuFilter.setAttribute('aria-pressed', enabled);
@@ -113,7 +112,7 @@ function render() {
     $('.instruction', pane).textContent = hint;
     const frame = $('iframe', pane);
     frame.title = name + (side ? ' comparison' : '');
-    const finish = id === 'dock' && side === 1 && chosen[0] === 'dock' ? '#opal' : '';
+    const finish = id === 'dock' && side === 1 && chosen[0] === 'dock' ? '#pool' : '';
     $('.launch', pane).href = frame.src = `${id}/index.html${finish}`;
     for (const [key, text] of [['pick', `Shortlist ${name}`], ['reset', `Reset ${name}`], ['launch', `Open fresh ${name} in a new tab`]]) {
       const el = $('.' + key, pane);

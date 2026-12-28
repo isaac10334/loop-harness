@@ -10,6 +10,7 @@ const path = require('node:path');
     const errors=[];
     page.on('pageerror',e=>{console.log(e);errors.push(e.message)});
     await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href,{timeout:60000});
+    await page.waitForSelector('#tab-phase',{state:'visible'});
     const box=s=>page.locator(s).first().boundingBox(), point=async(s,x=.5,y=.5)=>{
       const r=await box(s);assert(r,s);return [r.x+r.width*x,r.y+r.height*y];
     };
@@ -78,7 +79,7 @@ const path = require('node:path');
     await reset();await drag('#p-wave .bar>.grip','#p-master');await up();assert.equal(await page.locator('#p-master [role=tab]').count(),3);console.log('group passed');
     await reset();await click('#row1 .load');assert.equal(await page.innerText('#patch'),'Night Transit');await click('#play');
     await page.waitForTimeout(370);assert.notEqual(await page.innerText('#clock'),'01.01.01');await click('#stop');console.log('audio UI passed');
-    await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await page.reload();await snap('narrow');
+    await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await page.reload();await page.waitForSelector('#tab-phase',{state:'visible'});await snap('narrow');
     await reorder();await page.focus('#tab-wave');await page.keyboard.press('ArrowRight');assert.equal(await page.getAttribute('#tab-phase','aria-selected'),'true');
     await page.keyboard.press('ArrowLeft');const wave=await box('#p-wave');await page.focus('#seam0');await page.keyboard.press('ArrowDown');
     assert.equal((await box('#p-wave')).height,wave.height+14);await page.keyboard.press('Control+z');

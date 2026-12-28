@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const { chromium } = createRequire(new URL('../../ui/package.json', import.meta.url))('playwright-core');
 const root = process.env.LAB_ROOT ? pathToFileURL(resolve(process.env.LAB_ROOT) + '/') : new URL('../lab/', import.meta.url);
 const variants = {
-  dock: 'material=opal', flux: 'material="3"', pixels: 'palette=sorbet', swarm: 'shape=moth',
+  dock: 'material=pool', pixels: 'palette=sorbet', swarm: 'shape=moth',
   filament: 'style=gold', relief: 'style=cobalt', foil: 'material=bronze',
 };
 const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'msedge', headless:!process.env.HEADED});
@@ -45,7 +45,7 @@ try {
     }
     if (study === 'dock') {
       await p.locator('#depth').press('End');
-      assert.equal(await p.textContent('#intensity-value'),'100%');
+      assert.equal(await p.textContent('#intensity-value'),'250%');
       assert.equal(await p.textContent('#amount'), await p.inputValue('#scan')+'%');
       await p.keyboard.press('Escape');
       await p.waitForTimeout(300);
@@ -83,7 +83,7 @@ try {
     console.log(`${study}: submitted frames, switched ${variant}`);
   }
   await p.goto(new URL('index.html#dock+dock',root).href);
-  for (const [index,look] of ['liquid','opal'].entries()) {
+  for (const [index,look] of ['liquid','pool'].entries()) {
     await p.frameLocator('iframe').nth(index).locator(`html[data-renderer=gpu][data-finish=${look}]`).waitFor();
   }
   await p.click('#compare');
@@ -97,12 +97,12 @@ try {
     assert.match(await backup.textContent('#renderer'), /fallback|unavailable|static/i,study);
     if (study === 'dock') {
       await backup.click('#finish');
-      const sample = await backup.locator('button[data-material=ink]');
+      const sample = await backup.locator('button[data-material=prism]');
       assert.ok((await sample.boundingBox()).width > 95);
       await sample.click();
-      assert.equal(await backup.getAttribute('html','data-finish'),'ink');
+      assert.equal(await backup.getAttribute('html','data-finish'),'prism');
     }
     assert.deepEqual(errors,[],study);
   }
-  console.log('DAW drag during playback, independent dock finishes and seven no-GPU cases passed');
+  console.log(`DAW drag during playback, independent dock finishes and ${Object.keys(variants).length} no-GPU cases passed`);
 } finally { await browser.close(); }

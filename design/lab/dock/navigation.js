@@ -1,5 +1,5 @@
 // Resolve intent against the resting tree, never against the moving glass.
-window.dockNavigation = function (d, { state, groups, grid, propose, restore, viewport, place, box, fit, reveal, names }) {
+window.dockNavigation = function (d, { state, groups, grid, propose, restore, viewport, place, box, fit, reveal, names, gap }) {
   const controls = window.dragControls;
   const b = d.bounds;
   const directions = { ArrowLeft:'west', ArrowRight:'east', ArrowDown:'bottom', ArrowUp:'top' };
@@ -28,10 +28,11 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
   strip.innerHTML = icon(returning?'dock':'fold') + (returning?'Return to dock':'Fold to shelf');
   const cache = new Map();
   function proposal(zone, target, slot) {
-    const key = [d.movingKey,zone,target?.id,slot,d.ratio].join(':');
+    const guide=!d.locked && !d.manual;
+    const key = [d.movingKey,zone,target?.id,slot,d.ratio,guide].join(':');
     if (!cache.has(key)) {
       if (cache.size>=64) cache.clear();
-      cache.set(key,zone==='restore' ? restore(d.n) : propose(d.n.id,d.movingKey,target?.id,zone,slot,d.ratio));
+      cache.set(key,zone==='restore' ? restore(d.n) : propose(d.n.id,d.movingKey,target?.id,zone,slot,d.ratio,guide));
     }
     return cache.get(key);
   }
@@ -43,6 +44,7 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     }
   }
   function size(value) {
+    d.manual=true;
     d.ratio=value;
     if (d.locked) { d.base=value; d.locked.manual=true; }
   }
@@ -123,7 +125,7 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     const top=sy<0 && e.clientY>=0 && e.clientX>=0 && e.clientX<=innerWidth;
     const bottom=sy>=b.height && e.clientY<innerHeight && e.clientX>=0 && e.clientX<innerWidth;
     d.modeKey=mode; d.movingKey=mode==='group'?undefined:d.key;
-    const hit=over && available.find(n=>inBox(n===d.n && n.rect?strips.get(n).track:grid.panes[n.id],x,y,n.rect?0:5) && (n!==d.n || (d.movingKey && n.tabs.length>1)));
+    const hit=over && available.find(n=>inBox(n===d.n && n.rect?strips.get(n).track:grid.panes[n.id],x,y,n.rect?0:gap/2) && (n!==d.n || (d.movingKey && n.tabs.length>1)));
     const header=strips.get(hit);
     let zone='', target=null;
     const splice=trace(x,y,over && !d.locked && !hit?.rect && ['auto','group','split'].includes(mode));

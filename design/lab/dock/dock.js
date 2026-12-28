@@ -4,6 +4,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 Object.assign(paths, {
   back:'M20 12H4M10 6L4 12l6 6', undo:'M3 11h12a6 6 0 0 1 0 12M9 5l-6 6 6 6', reset:'M4 10a8.5 8.5 0 1 1 .5 6M4 4v6h6',
+  inspect:'M9 4 3 6v12l6 2zM15 4l6 2v12l-6 2zM12 2v2m0 4v2m0 4v2m0 4v2',
   guide:'M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17v.1',
   play:'M6 3l14 9-14 9Z', pause:'M6 4h4v16H6zM14 4h4v16h-4z', stop:'M5 5h14v14H5z', left:'M15 6l-6 6 6 6',
   move:'M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3M12 3v18M9 6l3-3 3 3M9 18l3 3 3-3',
@@ -21,7 +22,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
 (() => {
   const names = {presets:'Presets', wave:'Wavetable', phase:'Phase', tone:'Tone', seq:'Sequencer', master:'Master'};
   const zones = {top:'Above', west:'Left', stack:'Stack', east:'Right', bottom:'Below'};
-  const bench = $('bench'), viewport = bench.parentElement, history = [], future = [], gap = 10;
+  const bench = $('bench'), viewport = bench.parentElement, history = [], future = [], gap = 18;
   Object.assign(paths, {
     fold:'M4 16h16v4H4zM7 5l5 5 5-5',
     swap:'M4 8h16l-5-5m5 13H4l5 5',
@@ -48,6 +49,11 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   };
   let state = initial(), grid, drag, menu, suppress = false;
   const physics = dockKinetics(bench,viewport);
+  const plans = dockBlueprints(bench,names,()=>{
+    if (drag) return false;
+    physics.stop();
+    return true;
+  });
 
   // One geometry pass serves both the live layout and the proposed drop.
   function layout(s) {
@@ -79,7 +85,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     grid = geometry(state); bench.style.height = grid.frame.h+'px';
     for (const n of groups(state)) {
       const el=pane(n), r=grid.panes[n.id];
-      place(el,r);physics.fitKeys(el,r.w);
+      place(el,r);physics.fitKeys(el,r.w);plans.refresh(el);
     }
     grid.seams.forEach(({r,x,span,size,lo,hi},i) => {
       const el = $('seam'+i); place(el,r); el.className = 'seam '+(x?'x':'y');
@@ -102,6 +108,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     for (const n of groups(state)) {
       const content = $(n.active); content.setAttribute('role','tabpanel'); content.setAttribute('aria-labelledby','tab-'+n.active);
       pane(n).append(content);
+      plans.mount(pane(n),n);
     }
     position();
     bench.querySelectorAll('[aria-selected=true]').forEach(tab => tab.parentElement.scrollLeft = tab.offsetLeft);
@@ -115,7 +122,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       last.querySelector('[data-act=float]').disabled=leaves(state.root)[0].tabs.length===1;
     }
     $('counts').textContent = `${count} docked  /  ${state.floats.length} floating`;
-    if (focus) $('tab-'+focus)?.focus({preventScroll:true});
+    if (focus && !plans.open) $('tab-'+focus)?.focus({preventScroll:true});
   }
   function save(previous) {
     future.length=0; $('redo').disabled=true;
@@ -159,7 +166,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     return n.a && n.b ? n : n.a || n.b;
   }
   // Remove before inserting so vacating a split never leaves a dead tile.
-  function propose(from,key,to,zone,slot,ratio=.5) {
+  function propose(from,key,to,zone,slot,ratio=.5,guide=true) {
     const s=structuredClone(state), src=byId(s,from), moving=key?[key]:src.tabs;
     const active=key || src.active, whole=src.tabs.length===moving.length, folded=s.folded.includes(src);
     if (from===to && (whole || zone==='stack' || zone==='swap')) return;
@@ -202,7 +209,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       } else {
         if (src.rect && whole) return;
         const old=grid.panes[from] || box(0,viewport.scrollTop,grid.frame.w,300);
-        const w=clamp(old.w,324,530), h=clamp(old.h,260,400);
+        const {w,h}=plans.floatSize(active,old);
         piece.rect=box(old.x+(old.w-w)/2+26,old.y+30,w,h);
         s.floats.push(piece);
       }
@@ -230,7 +237,12 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       } else {
         if (target.rect) return;
         const [a,b] = ['west','top'].includes(zone) ? [piece,target] : [target,piece];
-        s.root = replace(s.root,to,split(['west','east'].includes(zone)?'x':'y',a===piece?ratio:1-ratio,a,b));
+        const axis=['west','east'].includes(zone)?'x':'y';
+        if (guide && ratio===.5) {
+          const dest=geometry(s).panes[to];
+          ratio=plans.share(active,axis==='x'?'w':'h',dest,gap);
+        }
+        s.root = replace(s.root,to,split(axis,a===piece?ratio:1-ratio,a,b));
       }
     }
     const next = geometry(s);
@@ -262,7 +274,23 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   }
   function activate(n,k) {
     if (n.active===k) return;
-    n.active=k; render(k);
+    // Change one bay only. Other tabs, scroll positions and form controls
+    // stay mounted, including a sequencer playing in another group.
+    physics.stop();
+    const el=pane(n), prior=$('tab-'+n.active), next=$('tab-'+k);
+    $('rack').append($(n.active));
+    n.active=el.dataset.voice=k;
+    prior.tabIndex=-1;prior.ariaSelected='false';
+    next.tabIndex=0;next.ariaSelected='true';
+    const active=$(k);active.inert=false;
+    active.setAttribute('role','tabpanel');active.setAttribute('aria-labelledby',next.id);
+    el.append(active);
+    el.querySelector('[role=tablist]').ariaLabel=names[k]+' group';
+    for (const b of el.querySelectorAll('[data-act=arrange],[data-act=float]')) {
+      b.title=b.ariaLabel=(b.dataset.act==='float'?'Float ':'Arrange ')+names[k];
+    }
+    next.focus({preventScroll:true});
+    window.dockPaint();
   }
   function arrange(n) {
     menu=n;
@@ -327,8 +355,9 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     state.floats.forEach((f,i)=>pane(f).style.zIndex=5+i);
   }
   bench.addEventListener('focusin',e=>e.target.closest('article') && elevate(byId(state,e.target.closest('article').dataset.group)));
-  function resize(seam,delta) {
+  function resize(seam,delta,marks) {
     let length=seam.size+delta;
+    if (marks) length=plans.catchSize(length,seam.size,marks);
     if (Math.abs(length-seam.span/2)<5) length=seam.span/2;
     seam.n.f=clamp(length,seam.lo,seam.hi)/seam.span;
     position();
@@ -361,9 +390,10 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     d[axis+'Guide']=pick;
   }
   function windowRect(n,r,dx,dy,size,d,skip) {
-    n.rect=fit(size ? box(r.x,r.y,Math.min(r.w+dx,grid.frame.w-r.x),Math.min(r.h+dy,grid.frame.h-r.y)) : box(r.x+dx,r.y+dy,r.w,r.h),grid.frame);
+    const span=(axis,v)=>d && !skip ? plans.catchFloat(n.active,r,axis,v) : v;
+    n.rect=fit(size ? box(r.x,r.y,Math.min(span('w',r.w+dx),grid.frame.w-r.x),Math.min(span('h',r.h+dy),grid.frame.h-r.y)) : box(r.x+dx,r.y+dy,r.w,r.h),grid.frame);
     if (d) { magnet(d,'x','w',n.rect,size,skip);magnet(d,'y','h',n.rect,size,skip); }
-    grid.panes[n.id]=n.rect; place(pane(n),n.rect); physics.fitKeys(pane(n),n.rect.w); window.dockPaint?.();
+    grid.panes[n.id]=n.rect; place(pane(n),n.rect); physics.fitKeys(pane(n),n.rect.w); plans.refresh(pane(n));window.dockPaint?.();
   }
   document.addEventListener('keydown',e=>{
     if (document.querySelector('dialog[open]')) return;
@@ -375,7 +405,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       if (e.key==='Enter') {if (drag.drop || drag.mode!=='dock') finish(true);return;}
       if (e.code==='Space' && drag.mode==='move') steerWindow(drag);
       if (drag.navigation) {drag.navigation.key(e);schedule(drag);}
-      if (e.key==='Shift' && ['move','size'].includes(drag.mode)) {drag.keys=e;schedule(drag);}
+      if (e.key==='Shift' && ['move','size','seam'].includes(drag.mode)) {drag.keys=e;schedule(drag);}
       return;
     }
     if (e.target.matches('input,select')) return;
@@ -404,7 +434,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     bench.append(d.overlay);
     d.bounds=viewport.getBoundingClientRect();
     physics.begin(d,grid);
-    d.navigation=window.dockNavigation(d,{state,groups,grid,propose,restore,viewport,place,box,fit,reveal,names});
+    d.navigation=window.dockNavigation(d,{state,groups,grid,propose,restore,viewport,place,box,fit,reveal,names,gap});
   }
   function steerWindow(d) {
     d.ribbon?.remove();d.returning=null;d.xGuide?.el.remove();d.yGuide?.el.remove();
@@ -414,22 +444,30 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     pickup(d); d.navigation.update(d.event); physics.move(d);
   }
   function begin(e) {
-    if (drag || e.button!==0 || !e.isPrimary) return;
+    if (drag || e.button!==0 || !e.isPrimary || (plans.open && !e.target.closest('.seam,.sizer'))) return;
     const shelf=e.target.closest('[data-shelf]');
     const n=byId(state,shelf?.dataset.shelf || e.target.closest('article')?.dataset.group);elevate(n);
     const el=shelf || e.target.closest('.bar,.sizer,.seam'); if (!el || e.target.closest('[data-act]')) return;
-    const key=e.target.closest('[data-tab]')?.dataset.tab, seam=grid.seams[el.dataset.seam];
+    // Do not let a pending drag start a native range or drag image. Keep
+    // keyboard focus explicit since the default mouse-down is suppressed.
+    e.preventDefault();
+    getSelection()?.removeAllRanges();
+    const tab=e.target.closest('[data-tab]');
+    (tab || el).focus({preventScroll:true});
+    const key=tab?.dataset.tab, seam=grid.seams[el.dataset.seam];
     const mode=seam?'seam':el.matches('.sizer')?'size':n.rect&&!key?'move':'dock';
     const interrupted=bench.hasAttribute('data-settling');
     physics.stop(mode!=='dock');
-    drag={n,mode,key,seam,interrupted,r:n && grid.panes[n.id],x:e.clientX,y:e.clientY,pointer:e.pointerId,prior:structuredClone(state),startScroll:viewport.scrollTop};
+    drag={n,mode,key,seam,marks:seam && plans.guide(seam),interrupted,r:n && grid.panes[n.id],x:e.clientX,y:e.clientY,pointer:e.pointerId,prior:structuredClone(state),startScroll:viewport.scrollTop};
     suppress=false;
   }
+  document.addEventListener('selectstart',e=>{ if (drag) e.preventDefault(); });
+  document.addEventListener('dragstart',e=>{ if (drag || bench.contains(e.target)) e.preventDefault(); });
   bench.addEventListener('pointerdown',begin);
   $('shelf').addEventListener('pointerdown',begin);
   window.addEventListener('keyup',e=>{
     if (!drag?.started) return;
-    if (e.key==='Shift' && ['move','size'].includes(drag.mode)) {drag.keys=e;schedule(drag);}
+    if (e.key==='Shift' && ['move','size','seam'].includes(drag.mode)) {drag.keys=e;schedule(drag);}
     if (drag.navigation) {e.preventDefault();drag.navigation.key(e);schedule(drag);}
   });
   function toggleSteering() {
@@ -476,7 +514,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       d.navigation.update(e);
       const moving=physics.move(d);
       if (!release && (moving || viewport.scrollTop!==before)) schedule(d);
-    } else if (d.seam) resize(d.seam,d.seam.x?dx:dy);
+    } else if (d.seam) resize(d.seam,d.seam.x?dx:dy,(d.keys || e).shiftKey ? null : d.marks);
     else {
       windowRect(d.n,d.r,dx,dy,d.mode==='size',d,(d.keys || e).shiftKey || (d.mode==='move' && e.clientY<d.bounds.top));
       pane(d.n).classList.add('drifting');

@@ -157,6 +157,8 @@ window.dockKinetics = function (bench,viewport) {
     lift(d);
     const {clientX:x,clientY:y}=d.event, flow=d.flow;
     const drag=Math.hypot(x-d.x,y-d.y);
+    const material=document.documentElement.dataset.finish;
+    const rigid=window.rigidDock();
     const release=clamp((drag-8)/106,0,1);
     const r=d.carry.r, w=d.r?.w || 324, h=d.r?.h || 220;
     let width=clamp(w*.66,Math.min(286,w),Math.max(286,Math.min(490,d.bounds.width*.5)));
@@ -170,7 +172,10 @@ window.dockKinetics = function (bench,viewport) {
       const depth=clamp(slot.y+slot.h+d.offset-r.y,Math.min(height,174),height+62);
       width+=.76*(reach-width);height+=.76*(depth-height);
     }
-    let active=step(d.carry,{x:r.x,y:r.y,w:Math.max(d.grabRight,w+(width-w)*release),h:h+(height-h)*release},dt,39);
+    // Prism translates a rigid plate. Gel trails at the two free edges,
+    // never at the grip or the hit-test boundary.
+    const rate=({gel:25,jello:30,taba:17})[material] || 39;
+    let active=step(d.carry,{x:r.x,y:r.y,w:rigid?w:Math.max(d.grabRight,w+(width-w)*release),h:rigid?h:h+(height-h)*release},dt,rate);
     const direct=reduced.matches ? 1 : 1-Math.exp(-ms/30);
     flow.vx=reduced.matches ? 0 : flow.vx+direct*(clamp((x-flow.x)/ms,-2,2)-flow.vx);
     flow.vy=reduced.matches ? 0 : flow.vy+direct*(clamp((y-flow.y)/ms,-2,2)-flow.vy);
@@ -202,7 +207,7 @@ window.dockKinetics = function (bench,viewport) {
       // A fast local indentation leads the slower redistribution of the vacant space.
       active=step(seat.opening,goal,dt,31) || active;
       const aim={...seat.opening.r};
-      if (!fixed && !(el===d.source && d.peel) && !reduced.matches) {
+      if (!rigid && !fixed && !(el===d.source && d.peel) && !reduced.matches) {
         const force=pressure(base,r,target && side && d.zone);
         const gain=d.scrolling ? .35 : d.drop ? (1-d.contact)**2 : 1;
         for (const k of axes) aim[k]+=(force[k]-base[k])*gain;

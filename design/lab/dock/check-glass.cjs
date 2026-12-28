@@ -1,4 +1,4 @@
-// node design/lab/dock/check-glass.cjs after building finish/dist/engine.js.
+// node design/lab/dock/check-glass.cjs after building finish/dist/dock.js.
 // Optional CAPTURE=1 and CAPTURE_DIR for offline Edge screenshots.
 const { chromium } = require('../../../ui/node_modules/playwright-core');
 const assert = require('node:assert/strict');
@@ -6,12 +6,66 @@ const { pathToFileURL } = require('node:url');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 
+// Run in Edge, using two real panels without the gesture spring. Compare the
+// same gap at rest and in hand, not an RGB golden file or the DOM styling.
+function installFixture() {
+  const a=document.getElementById('p-wave'), b=document.getElementById('p-seq');
+  for (const el of document.querySelectorAll('main .panel,.seam')) {
+    el.hidden = el!==a && el!==b;
+    if (!el.hidden) Object.assign(el.style,{left:'150px',top:'180px',width:'470px',height:'320px'});
+  }
+  const probe=document.createElement('canvas');
+  probe.width=1; probe.height=480;
+  const ctx=probe.getContext('2d',{willReadFrequently:true});
+  let floor;
+  window.pose = async ({gap,pressure=0,vy=0,mode='held'}) => {
+    b.classList.toggle('held',mode==='held');
+    b.classList.toggle('arriving',mode==='arriving');
+    b.style.left=a.offsetLeft+a.offsetWidth+gap+'px';
+    const r=a.getBoundingClientRect(), s=b.getBoundingClientRect();
+    window.dockFlow=mode==='rest' ? null : {x:s.left+30,y:s.top+s.height/2,vx:0,vy,pressure};
+    const work=window.flushWork();
+
+    // Read the opaque compositor output before presentation. A glow alone
+    // must not qualify as a bridge: also inspect the GPU's distance field.
+    const x=Math.round(r.right), y=Math.round(r.top-80), mid=Math.floor(gap/2);
+    ctx.drawImage(document.getElementById('alloy'),-x-mid,-y);
+    const pixels=ctx.getImageData(0,0,1,probe.height).data;
+    if (mode==='rest') floor=pixels;
+    let visible=0, peak=0;
+    for (let i=0;i<pixels.length;i+=4) {
+      const delta=Math.max(...[0,1,2].map(c=>Math.abs(pixels[i+c]-floor[i+c])));
+      if (delta>14) visible++;
+      peak=Math.max(peak,delta);
+    }
+
+    // The existing rgba16float target has COPY_SRC. Copy, never modify the
+    // texture or its usage. This separate readback submit is not a draw.
+    const {device,field}=window;
+    const stride=Math.ceil(gap*8/256)*256;
+    const buffer=device.createBuffer({size:stride*probe.height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+    try {
+      const encoder=device.createCommandEncoder();
+      encoder.copyTextureToBuffer({texture:field,origin:[x,y]},{buffer,bytesPerRow:stride},[gap,probe.height]);
+      device.queue.submit([encoder.finish()]);
+      await buffer.mapAsync(GPUMapMode.READ);
+      const values=new Float16Array(buffer.getMappedRange());
+      const distance=(u,v)=>values[v*stride/2+u*4]; // Red: negative inside the glass.
+      let span=0, sum=0, worst=-Infinity;
+      for (let v=0;v<probe.height;v++) if (distance(mid,v)<0) {span++;sum+=v;}
+      for (let u=0;u<gap;u++) worst=Math.max(worst,distance(u,probe.height/2));
+      return {work,span,center:sum/Math.max(span,1),worst,visible,peak};
+    } finally { buffer.destroy(); }
+  };
+}
+
 (async () => {
-  const browser = await chromium.launch({channel:'msedge',headless:!process.env.HEADED});
-  const url = pathToFileURL(path.join(__dirname,'index.html')).href;
+  const browser = await chromium.launch({channel:'msedge',headless:!process.env.HEADED,args:['--mute-audio']});
+  const root = process.env.LAB_ROOT ? path.resolve(process.env.LAB_ROOT,'dock') : __dirname;
+  const url = pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).href;
   try {
-    const p = await browser.newPage({offline:true,viewport:{width:1440,height:900},reducedMotion:'no-preference'});
-    p.setDefaultTimeout(10000);
+    const p = await browser.newPage({offline:true,viewport:{width:1440,height:900},deviceScaleFactor:1,reducedMotion:'no-preference'});
+    p.setDefaultTimeout(15000);
     const errors = [];
     p.on('pageerror',e=>errors.push(e.message));
     p.on('request',r=>{if (!r.url().startsWith('file:')) errors.push(r.url());});
@@ -19,14 +73,27 @@ const path = require('node:path');
       window.passes = window.submits = 0;
       const begin = GPUCommandEncoder.prototype.beginRenderPass;
       const submit = GPUQueue.prototype.submit;
-      const create = GPUDevice.prototype.createCommandEncoder;
+      const create = GPUDevice.prototype.createTexture;
       GPUCommandEncoder.prototype.beginRenderPass = function(...args) { window.passes++; return begin.apply(this,args); };
       GPUQueue.prototype.submit = function(...args) { window.submits++; return submit.apply(this,args); };
-      GPUDevice.prototype.createCommandEncoder = function(...args) { window.device = this; return create.apply(this,args); };
+      GPUDevice.prototype.createTexture = function(...args) {
+        const texture=create.apply(this,args);
+        if (texture.label.startsWith('liquid-layout-field')) { window.device=this; window.field=texture; }
+        return texture;
+      };
+      window.flushWork = () => {
+        const start=[window.passes,window.submits];
+        window.dockPaint(); window.dockFlush();
+        return [window.passes-start[0],window.submits-start[1]];
+      };
     });
     const snap = name => process.env.CAPTURE && p.screenshot({path:path.join(process.env.CAPTURE_DIR || tmpdir(),`gpu-dock-${name}.png`)});
     const settle = () => p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
-    const ready = () => p.waitForFunction(()=>document.querySelector('html[data-renderer=gpu] #alloy[data-ready]') && window.submits>0);
+    const ready = async () => {
+      assert.deepEqual(errors,[]);
+      await p.waitForFunction(()=>document.querySelector('html[data-renderer=gpu]:not([data-boot]) #alloy[data-ready]') && window.submits>0);
+      assert.equal(await p.evaluate(()=>window.field?.format),'rgba16float','expected a readable floating-point Liquid field');
+    };
     const submits = () => p.evaluate(()=>window.submits);
     const idle = async () => {
       await settle();
@@ -45,59 +112,100 @@ const path = require('node:path');
     await p.goto(url);
     await ready(); await idle(); await snap('desktop');
     const before=await submits();
+    assert.deepEqual(await p.evaluate(()=>window.flushWork()),[7,1]);
+    await settle();
+    assert.equal(await submits(),before+1,'dockFlush must cancel the pending frame');
     await p.hover('#tab-wave');
-    await p.waitForFunction(n=>window.submits>n,before);
+    await p.waitForFunction(n=>window.submits>n,before+1);
     await idle();
 
-    // Isolate two real panels. Pose them without the gesture spring so the
-    // separation is exact and the GPU result is independent of event timing.
-    await p.evaluate(()=>{
-      for (const panel of document.querySelectorAll('main .panel,.seam')) {
-        panel.hidden = !['p-wave','p-seq'].includes(panel.id);
-        if (!panel.hidden) Object.assign(panel.style,{left:'150px',top:'180px',width:'500px',height:'320px'});
-      }
-    });
-    const pose = async (gap, {pressure=1,vy=0,contact=true,arriving=false}={}) => {
-      const result = await p.evaluate(({gap,pressure,vy,contact,arriving})=>{
-        const a=document.getElementById('p-wave'), b=document.getElementById('p-seq');
-        a.classList.toggle('contact',contact);
-        b.classList.toggle('held',!arriving);
-        b.classList.toggle('arriving',arriving);
-        b.style.left=650+gap+'px';
-        const r=a.getBoundingClientRect(), s=b.getBoundingClientRect();
-        window.dockFlow={x:s.left+30,y:s.top+s.height/2,vx:0,vy,pressure};
-        const start=[window.passes,window.submits];
-        window.dockPaint(); window.dockFlush();
-        const work=[window.passes-start[0],window.submits-start[1]];
-        // Read the actual transparent WebGPU canvas in the same task, before
-        // its swapchain presents. No CSS, backdrop or other canvas can count.
-        const probe=document.createElement('canvas');
-        probe.width=1; probe.height=r.height;
-        const ctx=probe.getContext('2d');
-        ctx.drawImage(document.getElementById('alloy'),-Math.floor((r.right+s.left)/2),-Math.floor(r.top));
-        const rgba=ctx.getImageData(0,0,1,probe.height).data;
-        const rows=[];
-        for (let i=0;i<probe.height;i++) if (rgba[i*4+3]>127) rows.push(i);
-        return {work,span:rows.length,center:(rows[0]+rows.at(-1))/2,submitted:window.submits};
-      },{gap,pressure,vy,contact,arriving});
-      assert.deepEqual(result.work,[1,1],'dockFlush must synchronously submit one pass');
+    // Ordinary pickup, not a synthetic motion sample. Hold the sequencer
+    // off its seat while the transport advances, then cancel back to rest.
+    await p.click('#play');
+    await p.locator('#steps.playing').waitFor();
+    const tab=await p.locator('#tab-seq').boundingBox();
+    const x=tab.x+tab.width/2, y=tab.y+tab.height/2;
+    await p.mouse.move(x,y); await p.mouse.down();
+    await p.mouse.move(x+158,y+37,{steps:8});
+    await p.locator('.held > #seq #steps.playing').waitFor();
+    const at=await p.textContent('#clock');
+    await p.waitForFunction(t=>document.querySelector('#clock').textContent!==t && window.dockFlow,at);
+    assert.deepEqual(await p.evaluate(()=>window.flushWork()),[7,1],'drag uses the full pipeline');
+    await snap('drag');
+    await p.keyboard.press('Escape'); await p.mouse.up();
+    await p.waitForFunction(()=>!window.dockFlow && !document.querySelector('.held,.arriving'));
+    await p.locator('#p-seq #steps.playing').waitFor();
+    await p.click('#stop'); await idle();
+
+    await p.evaluate(installFixture);
+    const pose = async (gap,opts={}) => {
+      const result=await p.evaluate(args=>window.pose(args),{gap,...opts});
+      assert.deepEqual(result.work,[7,1],'Liquid must submit seven passes in one frame');
       return result;
     };
-    const closed = await pose(18);
+    const rest=gap=>pose(gap,{mode:'rest'});
+    const preset = async level => {
+      await p.click('#finish');
+      const button=p.locator(`#liquid-levels [data-level="${level}"]`);
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'),'true');
+      assert.equal(await p.inputValue('#depth'),String(level));
+      await p.keyboard.press('Escape');
+    };
+    await rest(85);
+    await preset(8); const subtle=await pose(85);
+    await preset(48); const fluid=await pose(85);
+    await preset(100); const wild=await pose(85); await snap('joined');
+    assert.ok(subtle.worst>0 && fluid.worst<subtle.worst,'the presets must change the actual field');
+    assert.ok(wild.worst<0 && wild.span>240,'an unpressured pickup must fill the whole 85px gap');
+    assert.ok(wild.visible>220 && wild.peak>65,'both body and rim must reach the final canvas');
+    const released=await pose(85,{mode:'arriving'});
+    assert.ok(released.span===0 && released.visible<10,'landing must release the bridge');
+    await rest(140);
+    const neck=await pose(140); await snap('neck');
+    assert.ok(neck.worst<0 && neck.span>25 && neck.span<wild.span*.85,'stretch must narrow without breaking');
+    const loaded=await pose(140,{pressure:1});
+    assert.ok(loaded.span>neck.span+10,'pressure widens the throat');
+    const up=await pose(140,{vy:-2}), down=await pose(140,{vy:2});
+    assert.ok(up.span && down.span && Math.abs(down.center-up.center)>20,'signed velocity shifts the throat');
+    await p.emulateMedia({reducedMotion:'reduce'});
     await settle();
-    assert.equal(await submits(),closed.submitted,'dockFlush must cancel the queued frame');
-    await snap('joined');
-    const neck = await pose(40); await snap('neck');
-    const dry = await pose(64); await snap('parted');
-    assert.ok(closed.span>40 && closed.span<160,'bridge should be legible but localized');
-    assert.ok(neck.span>0 && neck.span<closed.span*.6,'neck should constrict before parting');
-    assert.equal(dry.span,0,'separation should clear the throat');
-    assert.ok((await pose(18,{pressure:0})).span<closed.span,'pressure widens the contact');
-    assert.ok((await pose(18,{contact:false})).span<closed.span,'snap strengthens the contact');
-    const up=await pose(18,{vy:-2}), down=await pose(18,{vy:2});
-    assert.ok(up.center>down.center+12,'the throat trails signed velocity');
-    assert.equal((await pose(18,{arriving:true,pressure:0})).span,0,'landing releases the film');
+    const stillUp=await pose(140,{vy:-2}), stillDown=await pose(140,{vy:2});
+    assert.ok(Math.abs(stillDown.center-stillUp.center)<2,'reduced motion suppresses velocity deformation');
     await idle();
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await rest(225);
+    const dry=await pose(225); await snap('parted');
+    assert.ok(dry.span===0 && dry.peak<10,'separated plates leave a clean floor between them');
+    await rest(225); await idle();
+    // Max must change the footprint, not just amplify bloom. Pool's join
+    // stays below the entire bevel even at rest. Prism leaves a real gap.
+    await preset(250);
+    const max=await pose(225);
+    assert.ok(max.worst<0 && max.span>50,'Max must bridge a gap that Wild released');
+    await choose('pool');
+    assert.equal(await p.inputValue('#depth'),'200');
+    const pool=await rest(18);
+    assert.ok(pool.worst < -28 && pool.span>=300,'an interior divider must be below the optical rim');
+    await preset(250);
+    const deep=await rest(105);
+    assert.ok(deep.worst<0,'Pool needs a continuous interior well beyond the divider');
+    await choose('prism');
+    const separate=await rest(18);
+    assert.ok(separate.worst>0 && separate.span===0,'Prism leaves the crystal plates apart');
+    await choose('ooze');
+    await rest(85);
+    const slow=await pose(85), fast=await pose(85,{vy:2});
+    assert.ok(slow.worst<0 && fast.worst>0,'Oobleck must stiffen with speed');
+    await choose('jello');
+    const slices=await rest(18);
+    assert.ok(slices.worst<0 && slices.worst>pool.worst,'Jello keeps shallow, pressed seams');
+    await choose('liquid');
+    assert.equal(await p.inputValue('#depth'),'250','switching material preserves each depth');
+    await rest(225);await idle();
+    console.log(`Max spans ${max.span}px at a 225px gap. Pool: shallowest point across seam ${pool.worst}px, Prism: ${separate.worst}px.`);
+    console.log(`Edge field: 85/140/225px gaps → ${wild.span}/${neck.span}/${dry.span}px spans, pressed ${loaded.span}px, velocity shift ${Math.round(Math.abs(down.center-up.center))}px, ${wild.visible} changed seam pixels.`);
+
     const finalFrame=await submits();
     await p.evaluate(()=>{
       window.device.lost.then(()=>{ window.released=true; });
@@ -109,12 +217,24 @@ const path = require('node:path');
     assert.equal(await submits(),finalFrame,'pagehide disposes the device and cancels pending work');
 
     await p.reload(); await ready();
-    for (const name of ['ember','lattice','opal','ink','liquid']) {
-      const n=await submits();
+    const materials=await p.locator('#surfaces button').evaluateAll(items=>items.map(el=>el.dataset.material));
+    assert.equal(materials.length,18);
+    assert.deepEqual(materials.slice(0,3),['liquid','pool','jello']);
+    const seen=new Set();
+    for (const name of materials) {
       await choose(name);
-      assert.ok(await submits()>n,`${name} must submit`);
+      const {passes,strip}=await p.evaluate(()=>{
+        const passes=window.flushWork(), canvas=document.createElement('canvas');
+        canvas.width=96;canvas.height=20;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(document.querySelector('#alloy'),0,76,innerWidth,110,0,0,96,20);
+        return {passes,strip:canvas.toDataURL()};
+      });
+      assert.deepEqual(passes,[7,1],name);
+      assert.ok(!seen.has(strip),name+' must change the optical output');seen.add(strip);
       assert.equal(await p.getAttribute('html','data-renderer'),'gpu');
     }
+    await choose('liquid');
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.click('#finish');
     await p.locator('#depth').press('Home');
@@ -134,12 +254,14 @@ const path = require('node:path');
     await p.locator('html[data-renderer=fallback]').waitFor();
     assert.match(await p.textContent('#renderer'),/fallback/i);
     assert.equal(await p.locator('#alloy[data-ready]').count(),0);
-    await choose('ink'); await idle();
-    await p.route('**/finish/dist/engine.js',route=>route.abort());
-    await p.reload();
-    assert.equal(await p.getAttribute('html','data-renderer'),'fallback');
-    assert.equal(await submits(),0);
+    await choose('prism'); await idle();
+    if (!process.env.DOCK_HTML) {
+      await p.route('**/finish/dist/dock.js',route=>route.abort());
+      await p.reload();
+      await p.locator('html[data-renderer=fallback]').waitFor();
+      assert.equal(await submits(),0);
+    }
     assert.deepEqual(errors,[]);
-    console.log(`Edge passed: 1-pass Liquid, throat ${closed.span}→${neck.span}→${dry.span}px, pressure, snap, velocity, settle, idle, finishes, reduced motion, zero, phone, device loss and missing engine.`);
+    console.log('Edge passed: seven-pass Liquid, drag during playback, presets, idle, 18 distinct material outputs, Oobleck velocity, Pool depth and Jello contact, reduced motion, zero, phone, disposal and fallback.');
   } finally { await browser.close(); }
 })();

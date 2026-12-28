@@ -1,9 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-boot data-finish="liquid" data-renderer="loading" data-flat>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b1016">
+  <meta name="theme-color" content="#080b12">
+  <style>html{background:#080b12;color-scheme:dark}html[data-boot] body{visibility:hidden}html[data-boot] *{transition:none!important}</style>
+  <noscript><style>html[data-boot] body{visibility:visible}body>*:not(noscript){display:none!important}</style></noscript>
   <title>Magnetic dock · Loop Lab</title>
   <link rel="stylesheet" href="dock.css">
   <link rel="stylesheet" href="sound.css">
@@ -11,19 +13,21 @@
   <link rel="stylesheet" href="controls.css">
   <link rel="stylesheet" href="steer.css">
   <link rel="stylesheet" href="navigation.css">
-  <script defer src="../finish/dist/engine.js"></script>
-  <script defer src="meniscus.js"></script>
-  <script defer src="coating.js"></script>
+  <link rel="stylesheet" href="liquid.css">
+  <link rel="stylesheet" href="blueprints.css">
+  <script defer src="../finish/dist/dock.js"></script>
   <script defer src="finish.js"></script>
   <script defer src="../../assets/icons.js"></script>
   <script defer src="controls.js"></script>
   <script defer src="steer.js"></script>
   <script defer src="navigation.js"></script>
   <script defer src="kinetics.js"></script>
+  <script defer src="blueprints.js"></script>
   <script defer src="dock.js"></script>
   <script defer src="sound.js"></script>
 </head>
 <body>
+  <noscript>Enable JavaScript to play Magnetic Dock.</noscript>
   <a class="skip" href="#bench">Skip to instruments</a>
   <header>
     <a href="../index.html" target="_top"><i data-icon="back"></i>Lab</a>
@@ -39,17 +43,37 @@
       <div id="finish-shelf" popover aria-labelledby="finish-title">
         <div class="title"><h2 id="finish-title">Panel material</h2><output id="renderer">Starting…</output></div>
         <div id="surfaces">
-          <button data-material="liquid" aria-pressed="true"><i class="swatch" data-look="liquid"></i>Liquid</button>
-          <button data-material="ember" aria-pressed="false"><i class="swatch" data-look="ember"></i>Ember</button>
-          <button data-material="lattice" aria-pressed="false"><i class="swatch" data-look="lattice"></i>Lattice</button>
-          <button data-material="opal" aria-pressed="false"><i class="swatch" data-look="opal"></i>Opal</button>
-          <button data-material="ink" aria-pressed="false"><i class="swatch" data-look="ink"></i>Ink</button>
+          <button data-material="liquid" data-depth="100" aria-pressed="true"><i class="swatch" data-look="liquid"></i>Liquid<small>Stretch &amp; separate</small></button>
+          <button data-material="pool" data-depth="200" aria-pressed="false"><i class="swatch" data-look="pool"></i>Pool<small>One outer rim</small></button>
+          <button data-material="jello" data-depth="155" aria-pressed="false"><i class="swatch" data-look="jello"></i>Jello<small>Pressed slices</small></button>
+          <button data-material="metal" data-depth="130" aria-pressed="false"><i class="swatch" data-look="metal"></i>Liquid metal<small>Mirror pools</small></button>
+          <button data-material="gel" data-depth="145" aria-pressed="false"><i class="swatch" data-look="gel"></i>Gel<small>Soft silicone</small></button>
+          <button data-material="ferro" data-depth="150" aria-pressed="false"><i class="swatch" data-look="ferro"></i>Ferrofluid<small>Magnetic peaks</small></button>
+          <button data-material="resin" data-depth="120" aria-pressed="false"><i class="swatch" data-look="resin"></i>Resin<small>Dichroic film</small></button>
+          <button data-material="frost" data-depth="105" aria-pressed="false"><i class="swatch" data-look="frost"></i>Sea glass<small>Frosted grain</small></button>
+          <button data-material="ooze" data-depth="160" aria-pressed="false"><i class="swatch" data-look="ooze"></i>Oobleck<small>Pull fast to stiffen</small></button>
+          <button data-material="mica" data-depth="140" aria-pressed="false"><i class="swatch" data-look="mica"></i>Mica<small>Pearl pigment</small></button>
+          <button data-material="celadon" data-depth="110" aria-pressed="false"><i class="swatch" data-look="celadon"></i>Celadon<small>Glazed ceramic</small></button>
+          <button data-material="prism" data-depth="100" aria-pressed="false"><i class="swatch" data-look="prism"></i>Prism<small>Rigid cut glass</small></button>
+          <button data-material="aerogel" data-depth="135" aria-pressed="false"><i class="swatch" data-look="aerogel"></i>Aerogel<small>Blue scattering</small></button>
+          <button data-material="sand" data-depth="110" aria-pressed="false"><i class="swatch" data-look="sand"></i>Kinetic sand<small>Raked grains</small></button>
+          <button data-material="alloy" data-depth="125" aria-pressed="false"><i class="swatch" data-look="alloy"></i>Aluminum<small>Bead-blasted</small></button>
+          <button data-material="taba" data-depth="150" aria-pressed="false"><i class="swatch" data-look="taba"></i>Taba<small>Slow rebound</small></button>
+          <button data-material="matte" data-depth="125" aria-pressed="false"><i class="swatch" data-look="matte"></i>Elastomer<small>Soft-touch matte</small></button>
+          <button data-material="wax" data-depth="120" aria-pressed="false"><i class="swatch" data-look="wax"></i>Beeswax<small>Warm paraffin</small></button>
         </div>
-        <label for="depth">Intensity<input id="depth" type="range" value="70" min="0" max="100"><output id="intensity-value" for="depth">70%</output></label>
+        <label for="depth">Intensity<input id="depth" type="range" value="100" min="0" max="250"><output id="intensity-value" for="depth">100%</output></label>
+        <div id="liquid-levels" role="group" aria-label="Liquid intensity">
+          <button data-level="8" aria-pressed="false">Subtle</button>
+          <button data-level="48" aria-pressed="false">Fluid</button>
+          <button data-level="100" aria-pressed="true">Wild</button>
+          <button data-level="250" aria-pressed="false">Max</button>
+        </div>
       </div>
       <button id="undo" title="Undo layout (Ctrl Z)" aria-label="Undo layout" disabled><i data-icon="undo"></i><span>Undo</span></button>
       <button id="redo" title="Redo layout (Ctrl Shift Z)" aria-label="Redo layout" disabled><i data-icon="undo"></i></button>
       <button id="reset" title="Reset layout" aria-label="Reset layout"><i data-icon="reset"></i><span>Reset</span></button>
+      <button id="inspect" aria-pressed="false" aria-label="Inspect panels" aria-keyshortcuts="i" title="Inspect panel sizing (I)"><i data-icon="inspect"></i><span>Inspect</span></button>
       <button id="help" title="Dock guide" aria-label="Dock guide"><i data-icon="guide"></i><span>Dock guide</span></button>
     </nav>
     <div id="return-strip" hidden></div>
@@ -57,6 +81,7 @@
   <main aria-label="Modular sound desk"><div id="bench" tabindex="-1"></div><canvas id="alloy" aria-hidden="true"></canvas></main>
   <footer>
     <div id="hint"><i data-icon="move"></i>Drag a tab<span>Center to stack · Edge to split · Space to pin &amp; pull</span></div>
+    <div id="back-hint"><i data-icon="inspect"></i>Drag a divider to try the fit.<span> Pull past a size guide to stretch. Esc to flip back.</span></div>
     <div id="shelf" aria-label="Folded groups" role="group"></div>
     <div id="rail"><i data-icon="float"></i>Drop here to float</div>
     <span id="gpu-status" aria-hidden="true"></span><div id="counts"></div>

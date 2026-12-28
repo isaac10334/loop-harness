@@ -93,6 +93,7 @@ const path=require('node:path');
     assert.equal(await p.locator('#overlay, #preview, .held, #return-strip:not([hidden])').count(),0);assert.deepEqual(await all(),start);
     console.log('Window rail, anchored window drop, right-click, double-click and blur rollback passed');
     await p.setViewportSize({width:390,height:844});await p.emulateMedia({reducedMotion:'reduce'});await p.reload();
+    await p.waitForSelector('#tab-phase',{state:'visible'});
     const touch=await p.context().newCDPSession(p);
     const dispatch=(type,...touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints});
     const finger=async(sel,id=1)=>{const [x,y]=await center(sel);return {x,y,id};};

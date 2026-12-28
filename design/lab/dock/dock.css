@@ -11,7 +11,7 @@ body {margin:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; height
 button,input,select {color:inherit; font:inherit; margin:0; border:0; background:none; min-width:0}
 button,header a {display:inline-flex; justify-content:center; align-items:center; gap:7px; text-decoration:none; color:var(--dim); border-radius:5px; padding:0 8px; height:30px; font-weight:500; cursor:pointer; transition:color .12s,background-color .12s,transform .1s}
 button:disabled {opacity:.4; cursor:default}
-button:active:not(:disabled) {transform:scale(.96)}
+button:active:not(:disabled) {box-shadow:inset 0 0 0 1px #ffffff52}
 @media (hover:hover) {button:not(:disabled):hover,header a:hover {background:#ffffff0f; color:white}}
 :focus-visible {outline:2px solid var(--orange); outline-offset:-2px}
 h1,h2,p {margin:0}
@@ -28,7 +28,7 @@ h1 svg {width:30px; color:var(--orange)}
 .transport svg {fill:currentColor; stroke-width:1}
 #play,.primary {background:linear-gradient(#ff9765,#ff7940); color:#28160f; box-shadow:0 1px 3px #0007,inset 0 1px #ffffff50}
 #play:hover,.primary:hover {background:#ffab81; color:#18120e}
-#clock {font:17px var(--digit); letter-spacing:1px; margin:0 12px; white-space:nowrap; font-variant-numeric:tabular-nums}
+#clock {width:calc(8ch + 8px);font:17px var(--digit); letter-spacing:1px; margin:0 12px; white-space:nowrap; font-variant-numeric:tabular-nums}
 #clock span {color:var(--orange)}
 .transport label {border-left:1px solid var(--edge); color:var(--dim); font-size:10px; gap:3px; padding:0 8px 0 6px}
 #tempo {color:#e5e4e1; font:16px var(--digit); width:39px; text-align:center; appearance:textfield}
@@ -54,7 +54,11 @@ footer {height:37px; padding:0 18px; font-size:12px; color:var(--dim); gap:8px}
 #hint svg {width:15px}
 #counts {margin-left:auto; white-space:pre; font-variant-numeric:tabular-nums}
 #rail {display:none}
-[data-drag] {user-select:none}
+/* Own the first pixel, including the slop before pointer capture. */
+body { user-select:none }
+body:not([data-drag]) :is(input[type=search],input[type=number],textarea,[contenteditable=true]) {user-select:text}
+header a,button,.panel,canvas,svg { -webkit-user-drag:none }
+:is(.bar,.seam,.sizer,#shelf) { -webkit-touch-callout:none }
 [data-drag=dock], [data-drag=dock] * {cursor:grabbing!important}
 [data-drag=dock] #hint,[data-drag=dock] #counts {display:none}
 [data-drag=dock] #rail {display:flex; width:100%; height:30px; gap:7px; justify-content:center; color:var(--orange); border-radius:7px}

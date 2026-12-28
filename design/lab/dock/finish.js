@@ -4,10 +4,9 @@
   const menu = $('finish-shelf'), picker = $('finish'), depth = $('depth');
   const looks = [...$('surfaces').children];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const uniforms = Array.from({ length: 16 }, () => [0, 0, 0, 0]);
-  const style = { liquid:-1, ember:0, lattice:1, opal:2, ink:3 };
-  const cue = { stack:[.27,1,.79], float:[.36,.86,1], restore:[.38,1,.78], swap:[1,.77,.39] };
-  let frame = 0, pointer, gpu, disposed = false;
+  const levels = [...$('liquid-levels').children];
+  let frame = 0, pointer, gpu, disposed = false, previous=0;
+  window.rigidDock = () => ['prism','celadon','frost','mica','alloy'].includes(root.dataset.finish);
 
   function bounds(el) {
     const r = el.getBoundingClientRect();
@@ -25,21 +24,21 @@
     const moving = held || (flow && panels.find(el => el.matches('.arriving,.drifting')));
     const z = el => el===moving ? 12 : +el.style.zIndex || 0;
     panels.sort((a,b) => z(a)-z(b));
-    const contact = panels.findIndex(el => el.classList.contains('contact'));
-    const key = flow || pointer;
-    const motion = reduced.matches ? null : flow;
-    const preview = $('preview');
-    const clip = bounds(viewport);
-    uniforms[0] = [innerWidth,innerHeight,style[root.dataset.finish],depth.valueAsNumber/70];
-    uniforms[1] = [key?.x ?? innerWidth*.62,key?.y ?? 165,motion?.vx ?? 0,motion?.vy ?? 0];
-    uniforms[2] = [clip[0],clip[1],viewport.clientWidth,viewport.clientHeight];
-    uniforms[3] = preview && !preview.hidden ? bounds(preview) : [0,0,0,0];
-    uniforms[4] = [panels.length,panels.indexOf(moving),panels[0]?.querySelector('.bar')?.offsetHeight || 40,contact];
-    panels.forEach((el,i) => { uniforms[i+5] = bounds(el); });
-    const pressure = flow?.pressure ?? 0;
-    uniforms[11] = [pressure,Number(!!key),held ? 1 : pressure,held ? 19 : 14];
-    uniforms[15] = [...(cue[preview?.dataset.zone] || (root.dataset.finish==='ember' ? [1,.54,.21] : [.47,.79,1])),0];
-    gpu.draw(uniforms);
+    const style=root.dataset.finish;
+    const motion=reduced.matches ? null : flow;
+    const pressure=flow?.pressure ?? 0;
+    const now=performance.now();
+    const rigid=window.rigidDock();
+    const dt=motion && !rigid ? Math.min(.04,(now-previous)/1000) : 0;
+    previous=now;
+    const ringing=gpu.draw({style,dt,rigid,pressure,intensity:depth.valueAsNumber/100,
+      key:reduced.matches ? null : flow || pointer, vx:motion?.vx || 0,vy:motion?.vy || 0,
+      panels:panels.map(el=>({
+        box:bounds(el),voice:el.dataset.voice,contact:Number(el.classList.contains('contact')),
+        lift:el!==moving ? 0 : el.classList.contains('arriving') ? pressure : 1,
+      })),
+    });
+    if (dt && held && (ringing || ['liquid','pool','gel','resin','metal','ferro'].includes(style))) request();
     // The gesture driver owns its own spring. Only follow independent layout animations here.
     if (!flow && !reduced.matches && panels.some(el => el.getAnimations().some(a => a.playState==='running'))) request();
   }
@@ -73,7 +72,8 @@
   function placeMenu() {
     const r = picker.getBoundingClientRect();
     menu.style.top = `${r.bottom+7}px`;
-    menu.style.left = `${Math.max(8,Math.min(innerWidth-320,r.left-68))}px`;
+    const width=innerWidth<550 ? 380 : 534;
+    menu.style.left = `${Math.max(8,Math.min(innerWidth-width-8,r.left-width*.5+52))}px`;
   }
   menu.addEventListener('beforetoggle', placeMenu);
   window.addEventListener('resize', placeMenu);
@@ -82,23 +82,34 @@
     root.dataset.renderer = gpu ? 'gpu' : gpu===null ? 'fallback' : 'loading';
     $('renderer').value = $('gpu-status').textContent = gpu ? 'vgpu / WebGPU' : gpu===null ? 'CSS fallback' : 'Starting…';
     depth.disabled = gpu===null;
+    for (const button of levels) {
+      button.disabled=depth.disabled;
+      button.setAttribute('aria-pressed',button.dataset.level===depth.value);
+    }
+    $('intensity-value').value=depth.value+'%';
+    depth.setAttribute('aria-valuetext',depth.value+' percent');
     root.toggleAttribute('data-flat',!active);
     canvas.toggleAttribute('data-ready',active);
     request();
   }
   function choose(button) {
-    const name = button.textContent.trim();
+    const material=button.dataset.material;
+    const name = {metal:'Metal',ooze:'Ooze',frost:'Frost',celadon:'Glaze',aerogel:'Aero'}[material] || material[0].toUpperCase()+material.slice(1);
     root.dataset.finish = button.dataset.material;
-    canvas.style.mixBlendMode = root.dataset.finish==='liquid' ? 'normal' : 'screen';
+    depth.value=button.dataset.depth;
     picker.querySelector('i').dataset.look = root.dataset.finish;
     picker.querySelector('span').textContent = name;
-    picker.title = `Panel material: ${name}`;
+    picker.title = `Panel material: ${button.querySelector('i').nextSibling.textContent}`;
     looks.forEach(b => b.setAttribute('aria-pressed', b === button));
     status();
   }
   looks.forEach(button => button.onclick = () => choose(button));
   choose(looks.find(button => button.dataset.material===location.hash.slice(1)) || looks[0]);
-  depth.oninput = () => { $('intensity-value').value = depth.value+'%'; status(); };
+  depth.oninput = () => {
+    looks.find(b=>b.dataset.material===root.dataset.finish).dataset.depth=depth.value;
+    status();
+  };
+  for (const button of levels) button.onclick=()=>{depth.value=button.dataset.level;depth.oninput();};
 
   function fail(error) {
     if (disposed) return;
@@ -107,15 +118,27 @@
     status();
   }
   async function start() {
-    if (!navigator.gpu || !window.createFinish) return fail();
+    if (!navigator.gpu || !window.createDockFinish) return fail();
     try {
-      const renderer = await window.createFinish(canvas,dockCoating,{onError:fail,onResize:request});
+      const renderer = await window.createDockFinish(canvas,{onError:fail,onResize:request});
       if (disposed || gpu===null) return renderer.dispose();
       gpu = renderer;
       status();
     } catch(error) { fail(error); }
   }
-  start();
+  // Measure the real instruments before revealing anything. A stalled GPU
+  // must neither block the desk forever nor replace a usable fallback later.
+  const ready=start();
+  document.addEventListener('DOMContentLoaded',async()=>{
+    let timer;
+    await Promise.race([ready,new Promise(resolve=>{ timer=setTimeout(resolve,1600); })]);
+    clearTimeout(timer);
+    if (gpu===undefined) fail();
+    requestAnimationFrame(()=>{
+      window.dockFlush();
+      requestAnimationFrame(()=>root.removeAttribute('data-boot'));
+    });
+  },{once:true});
   window.addEventListener('pagehide',event=>{
     if (event.persisted) return;
     disposed=true;

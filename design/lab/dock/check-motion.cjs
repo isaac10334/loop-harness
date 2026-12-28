@@ -23,8 +23,8 @@ const path=require('node:path');
     const checkZone=z=>page.waitForSelector(`#preview[data-zone=${z}]`);
     const cancel=async()=>{await k.press('Escape');await m.up();await atRest();};
     const start=async()=>{
-      await page.goto(pathToFileURL(path.join(root,'index.html')).href);
-      await page.waitForFunction(()=>document.documentElement.dataset.renderer!=='loading');
+      await page.goto(pathToFileURL(process.env.DOCK_HTML || path.join(root,'index.html')).href);
+      await page.waitForSelector('html:not([data-boot]) #tab-phase');
     };
     await start();
     assert.equal(await el('html').getAttribute('data-renderer'),'gpu');

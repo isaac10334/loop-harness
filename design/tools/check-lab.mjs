@@ -68,11 +68,13 @@ try {
   await p.emulateMedia({reducedMotion:'reduce'});
   await open();
   const studies = await p.locator('nav a').evaluateAll(items => items.map(a => a.dataset.key));
-  assert.equal(studies.length,14);
+  assert.equal(studies.length,13);
   await click('#gpu-filter');
-  assert.equal(await count('nav a:visible'),8);
-  await p.locator('[data-key=flux]').first().press('ArrowUp');
+  assert.equal(await count('nav a:visible'),7);
+  await p.locator('nav [data-key=pixels]').press('ArrowUp');
   assert.equal(await attr('nav :focus','data-key'),'dock');
+  await p.keyboard.press('ArrowDown');
+  assert.equal(await attr('nav :focus','data-key'),'pixels');
   await click('#gpu-filter');
   await p.frameLocator('iframe').locator('#plot').waitFor();
   await capture('gallery');
@@ -229,6 +231,9 @@ try {
   console.log('Liquid layout:',await p.textContent('#engine'));
 
   await p.emulateMedia({reducedMotion:'reduce'});
+  await p.goto(new URL('index.html#retired',root).href);
+  assert.equal(new URL(p.url()).hash,'#widget','a retired study link should open the default study');
+  await p.frameLocator('iframe').locator('#plot').waitFor();
   for (const width of [1280,375]) {
     await p.setViewportSize({width,height:810});
     for (const id of ['',...studies]) {
