@@ -87,8 +87,25 @@
 #planBody .primary {
   padding: 6px 10px;
 }
-#planBody {
-  padding: 13px;
+#railBody > #planBody {
+  padding: 12px 13px 16px;
+  color: #e3e6f1;
+  font-size: 13px;
+  line-height: 1.35;
+  animation: none;
+}
+#planBody :focus-visible {
+  outline: 2px solid #b9a8ff;
+  outline-offset: 2px;
+  scroll-margin-block: 6px;
+}
+#planBody .toolbar > small {
+  margin: 0;
+  color: #adb5cb;
+  font-size: 11.5px;
+}
+#planBody hr {
+  margin: 14px 0 12px;
 }
 #planBody #intent {
   background: transparent;
@@ -111,12 +128,15 @@
   color: #d7cdfd;
   text-align: left;
   align-items: start;
-  padding: 10px;
+  padding: 9px;
   width: 100%;
+  font-size: 12.5px;
   overflow-wrap: anywhere;
 }
 .quote small {
-  font-size: 10px;
+  font-size: 11px;
+  color: #b2b4ce;
+  text-wrap: balance;
 }
 .quote span {
   flex: 1;
@@ -126,44 +146,58 @@
   justify-content: space-between;
 }
 .jobs {
-  border-left: 1px solid #524975;
-  margin: 10px 0 0 6px;
-  padding-left: 10px;
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
 }
 .job {
-  border: 1px solid #303440;
-  margin-bottom: 5px;
+  border: 1px solid #333747;
   border-radius: 7px;
-  background: #1b1e27;
-  position: relative;
+  background: #1c1f29;
+  scroll-margin-block: 8px;
 }
-.jobs .job:before {
-  position: absolute;
-  content: "";
-  left: -12px;
-  top: 23px;
-  width: 11px;
-  border-top: 1px solid #645496;
+.job:has(.jobOpen[aria-expanded="true"]) {
+  border-color: #8871ce;
 }
 .jobOpen {
   text-align: left;
   flex: 1;
-  padding: 8px;
-  gap: 8px;
+  padding: 8px 10px;
+  gap: 9px;
+  color: #e3e6f1;
+  font-size: 13px;
 }
-.jobOpen b {
-  font: 11px Consolas;
-  color: #9188b6;
+.jobOpen b,
+.joinLine b {
+  font: 12px var(--mono);
+  color: #b3a6e5;
 }
 .jobOpen .face {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
 }
-.ready .jobOpen small {
-  color: #7bcfb6;
+.jobOpen small,
+.jobDetail small,
+.review small {
+  font-size: 11.5px;
+  color: #aab3c8;
 }
 .jobOpen small {
-  font-size: 10.5px;
+  margin-top: 2px;
+}
+#planBody [data-state="ready"] {
+  --signal: #b5a4ff;
+}
+#planBody [data-state="verified"] {
+  --signal: #75e0be;
+}
+#planBody [data-state="scheduled"],
+#planBody [data-state="stale"] {
+  --signal: #ffc483;
+}
+.jobState {
+  color: var(--signal, #c3cad9);
+  font-weight: 550;
 }
 .priority {
   display: flex;
@@ -171,11 +205,12 @@
   padding-right: 3px;
 }
 .priority button.glyph {
-  padding: 2px 6px;
+  padding: 4px 7px;
+  height: 25px;
 }
 .priority .icon {
-  width: 13px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 .jobDetail {
   padding: 7px 10px 10px;
@@ -187,14 +222,17 @@
 }
 .jobDetail dl {
   grid-template-columns: auto 1fr;
-  gap: 3px;
-  font-size: 11px;
+  gap: 4px 12px;
+  margin: 6px 0;
+}
+.jobDetail dd {
+  text-align: left;
 }
 .jobDetail label {
   display: block;
-  margin: 9px 0 3px;
-  color: #a8aec0;
-  font-size: 11px;
+  margin: 9px 0 6px;
+  color: #b4bbce;
+  font-size: 12px;
 }
 .jobDetail input {
   width: 100%;
@@ -204,12 +242,54 @@
   border: 1px solid var(--line);
   border-radius: 5px;
 }
+.joinTitle {
+  margin: 14px 0 8px;
+}
 .joinLine {
-  border-left: 1px solid #524975;
-  margin: -5px 0 0 6px;
-  padding: 5px 12px;
-  font: 11px Consolas;
-  color: #b19bff;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-inline: -3px;
+}
+.joinLine button {
+  margin-inline: 3px;
+  min-height: 32px;
+  justify-content: center;
+  padding: 4px 0;
+  gap: 5px;
+  font-size: 12px;
+  color: #e0deef;
+  background: #242235;
+  border: 1px solid #45405f;
+}
+.joinLine button[data-state="verified"] {
+  background: #18312e;
+  border-color: #367563;
+}
+.joinLine button:hover,
+.joinLine button[aria-expanded="true"] {
+  border-color: var(--signal);
+  background: #322d47;
+}
+.joinLine button .icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.25;
+  color: var(--signal);
+}
+.joinLine > svg {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 30px;
+  color: #9481ce;
+}
+.joinLine path[data-state] {
+  stroke: var(--signal, currentColor);
+}
+.joinLine path[data-state="ready"] {
+  opacity: 0.65;
+}
+.joinLine path:is([data-state="scheduled"], [data-state="stale"]) {
+  stroke-dasharray: 3 3;
 }
 .review {
   margin-top: 14px;
@@ -226,15 +306,17 @@
   justify-content: center;
   padding: 8px 1px;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   border: 1px solid #373849;
 }
 .choices button.active {
   border-color: #9584ec;
 }
+.joinLine button[data-job="0"],
 .choices button:nth-child(2) {
   color: #ffcb84;
 }
+.joinLine button[data-job="1"],
 .choices button:nth-child(3) {
   color: #77e8e5;
 }

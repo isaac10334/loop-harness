@@ -158,6 +158,17 @@ function inspectFeed(i) {
 }
 function assets() {
   const cards = $("#cards");
+  cards.onkeydown = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!direction) return;
+    e.preventDefault();
+    const boxes = Array.from(cards.children, (item, i) => ({
+      key: String(i), rect: item.getBoundingClientRect(),
+    }));
+    const next = nearestInDirection(e.target.getBoundingClientRect(), boxes, direction);
+    cards.children[next]?.focus();
+  };
   cards.onwheel = (e) => {
     if (!e.deltaX && cards.scrollWidth > cards.clientWidth) {
       e.preventDefault();

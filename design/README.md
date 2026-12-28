@@ -4,7 +4,10 @@
 
 | Location | What belongs here |
 | --- | --- |
-| [index.html](index.html) | Single launch point and ordered list of scripts and styles |
+| [index.html](index.html) | Canonical desk and ordered list of scripts and styles |
+| [Landing](landing/index.html) | Interactive path comparison and simulated preference |
+| [Playground](playground/index.html) | Inspect the same control against three repeatable fixtures |
+| [components](components/) | Reusable browser controls and offline SDK behavior |
 | [assets](assets/) | Reusable mark, icon paths and procedural illustrations |
 | [src](src/) | Workspace shell, panels, variants and interaction logic |
 | [styles](styles/) | Base, workbench, studio and planning styles, in cascade order |
@@ -12,21 +15,38 @@
 | [tools](tools/) | Packaging and offline checks |
 | `exports/` | Local-only portable build, previous builds and captures; never edit or commit |
 
-From the repository root, `node design/tools/pack.mjs` refreshes `design/exports/Loop Harness.html`. For a separate copy, append a new filename; existing custom paths are refused. The editable entry point always reflects the sources. Share the portable build, not a detached copy of the entry point.
+Open any entry directly. From the repository root, `node design/tools/pack.mjs` refreshes `Loop Harness.html`, `Landing.html` and `Playground.html` in `design/exports/`. Each renders alone; keep the three together for navigation. Append a new filename for a desk-only copy; existing custom paths are refused.
 
-Run `node design/tools/check.mjs` with Edge and the existing `ui` development dependencies installed to refresh the export and compare four views offline. Set `BROWSER_CHANNEL=chrome` to use Chrome instead.
+Run `node design/tools/check.mjs` with Edge and the existing `ui` development dependencies installed. It refreshes all three exports, exercises each source and portable page offline, and compares desktop and narrow screenshots with reduced motion. Set `CAPTURE=1` to keep images under `exports/` or `BROWSER_CHANNEL=chrome` to use Chrome.
+
+## Replay a comparison
+
+1. In the [workbench](index.html), choose **Play**, move a step, then **Compare**. The comparison starts at your position. The vertical divider compares Original with Amber’s center lights or Glacier’s edge markings. Drag it or focus it and use arrows, Home or End. **2×** crops both sides around the same causeway.
+2. The separate horizontal control moves the traveler. Play the route, scrub, or jump to **First turn** (six steps left). This is a generated approach in the selected lane, not a recording of the player’s movements. The live game stays put. Escape closes the comparison without changing it.
+3. **Pin this moment** pauses playback. Edit the observation, then **Save pin**. This replaces one working feedback pin, not a proposal or vote. Open the replay under the observation to restore the exact step, lane, provider, zoom and split. **Draft plan** explicitly attaches it to a new plan. Change water or seed: the old replay remains inspectable but its scene pin disappears. Restore the inputs, remove the replay, or capture a new one before drafting again.
+4. On the [landing page](landing/index.html), follow **Go to first turn**, then choose a preference or neither. The local receipt keeps that moment even after seeking. In the [playground](playground/index.html), vary water and forest density without losing your place. Change fixtures to reset terrain and position; **Reset preview** also restores Amber, 38% original and 1×.
+
+### Reuse and handoff
+
+- Load `styles/tokens.css`, `components/path-lens.css` and `components/route-strip.css`, then `assets/lakeshore.js`, `components/route-strip.js` and `components/path-lens.js` in order. Place `<path-lens></path-lens>` and call `lens.show({ seed: 72, water: 6, look: 2 })` after connection. Listen for `input`; read `lens.frame.step` (remaining steps), `lens.dataset.provider`, `lens.range.value` (percent original) and `lens.hasAttribute("zoomed")`. Use `lens.seek(6)`, `lens.pause()` and `lens.zoom(true)` for host actions. `show` resets the supplied frame, not the crop or divider.
+- `<route-strip>` also works alone. Set `.step` to pause and seek silently; user changes emit `routechange` with `detail.step`. The native range runs from 0 to 10 **elapsed**, so the displayed count runs from 10 to 0. Static by default. Only deliberate playback advances a tile every 650 ms. Manual seeking, hiding the page or disconnecting stops playback. Reduced motion needs no animation to reach any state.
+- `assets/lakeshore.js` is the original, editable 900 × 600 illustration recipe. The seed, terrain and height key one cached backdrop; the two proposals replace only lane inlays. The traveler and the desk pin in `src/replay.js` share the `lakeshorePoint(lane, step)` projection. The contour motif is editable SVG in `landing/landing.css`. No external imagery, fonts or runtime requests.
+- Check `design/tools/check.mjs` from the repo root after edits. It checks source/export screenshot equality, route and divider keys, detail view, saved/stale replay, plan dependencies, phone controls, landing receipt and playground reset. Also try uninterrupted playback, interrupt with a landmark and test Escape while playing. Treat screenshots as visual checks, not evidence of human accessibility testing.
+- **Next study:** try a real lane change with the same controls. Is a synthetic approach enough, or do reviewers need the exact detour that preceded a pin? Preserve the separation between an observed trace and a generated preview. The current pin and plan are memory-only, with no durable history or agent calls.
+
+- In the asset drawer, arrow keys move between cards by screen position without activating them. `components/spatial.js` is the Apache-2.0 licensed, tree-shaken [UI SDK Core](https://ui-sdk.dev/docs/core/llms.txt) helper, not AI SDK. To refresh in a disposable directory, install `@ui-sdk/core@0.1.0-beta.26` and `esbuild@0.28.2`, bundle `import {nearestInDirection} from "@ui-sdk/core"; window.nearestInDirection = nearestInDirection;` as a browser IIFE, and prepend the package license and version in a comment. The checked-in script keeps file URLs usable without installing dependencies. No agent bridge, production framework or service changes.
 
 Use Git history for prior iterations. Keep screenshots and old standalone demos out of the source tree under `exports/history/`. Do not package personal guides, run histories or live workspace data.
 
 ## Direction and review
 
-- Edit the goal or click the speech pin on the causeway. Use its crosshair to move it, write a short observation and draft a plan. This local scenario uses fixed planning templates; drafting again resets the four proposed tasks.
-- Expand a proposal to edit its instruction, inspect estimated reads, changes and creations, and set a local earliest start. Use arrows to reorder parallel proposals. Simulate verification of all three to release the comparison. No real prompts are sent or scheduled.
+- Edit the goal or click the speech pin on the causeway. Use its crosshair to move it (click or arrows and Enter; Escape cancels). Moving a pin by hand detaches the replay. Write a short observation and draft a plan. This local scenario uses fixed planning templates; drafting again resets the four proposed tasks.
+- Expand a proposal to edit its instruction, inspect estimated reads, changes and creations, and set a local earliest start. Use arrows to reorder parallel proposals. The diagram keeps stable input identities even when priority changes. Select Amber, Glacier or Replay on the diagram to inspect its prerequisite. Simulate verification of all three to release the comparison. No real prompts are sent or scheduled.
 - Switch between Original, Amber and Glacier in the same scene. Record a preference or neither. The simulation restores the original, leaves the goal open and keeps the reason for the next draft. Changing water or seed invalidates a comparison. See [vision](../VISION.md) and [interaction spec](../specs/harness.md).
 
 ## Studio walkthrough
 
-- Select Wizard Tower → Play. Move with WASD or the arrow keys and press E at the seal. The pop-out mirrors the same scene. Change water, pines or the seed. This is a tiny original browser study of the lakeshore interaction, not the native engine or a production World IR editor.
+- Select Wizard Tower → Play. Move with WASD or the arrow keys and press E at the seal. On phones the desk opens on the scene instead of the Plan panel; use the on-screen arrows and Seal button. The pop-out mirrors the same scene. Change water, pines or the seed. This is a tiny original browser study of the lakeshore interaction, not the native engine or a production World IR editor.
 - In Agents, pick a role or use @Mina in the team room. Try toggling relay. Ask for a checklist or click Session guide. Import a local guide with article, summary, details and pre elements. Imported content is read as text, not run. Inspect the check, copy or draft a prompt, and explicitly confirm verification to advance. Pin for this visit or dismiss. Never put sensitive data into a shared screenshot or clipboard.
 - Open Compact asset strip → Preview, then revert or apply locally. Each apply snapshots prior object values for restoration as drafts. The pencil opens Harness edit mode. Inspect a layer, float a widget, or edit a bounded JSON recipe. All drafts, chat, backups and grants reset on reload. These are UI fixtures, not real cross-workspace authority, durable variants, agent calls, or a general-purpose runtime.
 - Engine separates cloud selection, local projection, sync settings and simulated per-agent access. The Git adapter is configured there rather than a top-level tab.

@@ -1,0 +1,126 @@
+#lens .pinCursor {
+  pointer-events: none;
+  left: var(--px);
+  top: var(--py);
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #5236bc;
+}
+.nextDraft {
+  color: #cec3ff;
+  margin: 7px 0;
+}
+.planActions button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+dialog:has(path-lens) {
+  width: min(94vw, 850px, max(330px, calc(144dvh - 340px)));
+  padding: 14px;
+  border: 1px solid #414757;
+  border-radius: 12px;
+  max-height: 96dvh;
+  box-shadow: 0 15px 64px #03051299;
+}
+dialog:has(path-lens)::backdrop {
+  background: #060915bf;
+}
+dialog path-lens {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+dialog .replayBar,
+.momentEditor label[for="momentNote"],
+.replayBadge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.replayBar {
+  margin-top: 12px;
+}
+.replayBar span {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.replayBar .warn {
+  color: #ffce91;
+}
+.replayBar button {
+  flex: none;
+  padding: 8px 12px;
+}
+.momentEditor label[for="momentNote"] {
+  margin: 12px 0 7px;
+  text-transform: none;
+  font-weight: 600;
+  color: #cfc5ff;
+}
+.momentEditor #momentNote {
+  display: block;
+  resize: vertical;
+  margin: 0;
+  color: white;
+  height: 58px;
+  font: 14px/19px "Segoe UI", system-ui, sans-serif;
+}
+.momentEditor button:disabled {
+  opacity: .5;
+}
+.replayBadge {
+  margin: 4px 0;
+  border-radius: 5px;
+  background: #242335;
+}
+.replayBadge button:first-child {
+  color: #cec3ff;
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.replayBadge button:focus-visible,
+.replayBar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+dialog path-lens[inert] :is(route-strip, .providers),
+dialog path-lens[inert] .proof::after {
+  display: none;
+}
+dialog path-lens[inert] .proof::before {
+  top: var(--anchor-y);
+  left: var(--anchor-x);
+  width: 42px;
+  height: 21px;
+  border: 2px solid white;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 3px #5236bc, 0 3px 12px #15182c;
+  background: none;
+}
+@media (max-width: 360px) {
+  dialog:has(path-lens) {
+    max-width: calc(100vw - 12px);
+    width: 96vw;
+    padding: 8px;
+  }
+}
+@media (max-width: 520px) {
+  .replayBar {
+    flex-wrap: wrap;
+  }
+  .replayBar span {
+    flex: 1;
+  }
+  .momentEditor .replayBar span {
+    flex: 1 0 100%;
+  }
+  .momentEditor .replayBar button:first-of-type {
+    margin-left: auto;
+  }
+}

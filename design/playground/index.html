@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Loop Harness · Component bench</title>
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/study.css" />
+    <link rel="stylesheet" href="../components/path-lens.css" />
+    <link rel="stylesheet" href="../components/route-strip.css" />
+    <link rel="stylesheet" href="playground.css" />
+  </head>
+  <body>
+    <header>
+      <strong><img src="../assets/loop.svg" width="32" alt="" />Component bench</strong>
+      <a href="../index.html">Workbench ↗</a>
+    </header>
+    <main>
+      <article>
+        <div class="bar">Lakeshore / Path lens <small>900 × 600</small></div>
+        <path-lens></path-lens>
+      </article>
+      <aside aria-labelledby="inspector">
+        <div class="bench-heading">
+          <h1 id="inspector">Path lens</h1>
+          <button type="button">Reset preview</button>
+        </div>
+        <p>Drag the divider to compare renders. Adjust the landscape on both sides.</p>
+        <div class="fixture">
+          <label for="fixture">Fixture</label>
+          <select id="fixture">
+            <option>Approach</option>
+            <option>At the seal</option>
+            <option>High water</option>
+          </select>
+        </div>
+        <div class="dial">
+          <label for="water">Water level</label><output aria-live="off" for="water"></output>
+          <input id="water" type="range" min="0" max="6" value="3" />
+        </div>
+        <div class="dial">
+          <label for="forest">Forest density</label><output aria-live="off" for="forest"></output>
+          <input id="forest" type="range" min="0" max="100" value="44" />
+        </div>
+        <section><h2>Current inputs</h2><pre aria-label="Current inputs"></pre></section>
+      </aside>
+    </main>
+    <footer>Local fixtures · no network<a href="../landing/index.html">See in context →</a></footer>
+    <script src="../assets/lakeshore.js"></script>
+    <script src="../components/route-strip.js"></script>
+    <script src="../components/path-lens.js"></script>
+    <script src="playground.js"></script>
+  </body>
+</html>
