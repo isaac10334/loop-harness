@@ -8,6 +8,7 @@
 | [Landing](landing/index.html) | Interactive path comparison and simulated preference |
 | [Playground](playground/index.html) | Inspect the same control against three repeatable fixtures |
 | [Instrument lab](lab/index.html) · [Guide and checks](lab/README.md) | Arrange live studies in Magnetic Dock, open independent sub-docks or [compare two studies](lab/index.html#dock+pixels). The [particle field](lab/swarm/index.html) and [landing concept](lab/forecast/index.html) also run alone. Independent of the three single-file builds. |
+| [Orbit Studio workday](orbit/index.html) · [Guide and checks](orbit/README.md) | Follow a causeway brief from agent customization to mobile feedback. Pair live views with Watch. Uses the shared Lakeshore artwork, route strip and path lens. Separate from the three portable builds. |
 | [Reference library](references/field-notes.js) | Search via **References** in the lab, follow sources and copy a filtered design brief. |
 | [components](components/) | Reusable browser controls and offline SDK behavior |
 | [assets](assets/) | Reusable mark, icon paths and procedural illustrations |

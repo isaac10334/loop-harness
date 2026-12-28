@@ -13,6 +13,7 @@ Start with [README.md](README.md) for what runs, [VISION.md](VISION.md) for the 
 | `design/src/`, `design/styles/` | Desk shell, panel interactions, variants, planning and ordered CSS. `design/index.html` declares load order. |
 | `design/landing/`, `design/playground/` | Interactive introduction and isolated component bench; open either `index.html` directly. |
 | `design/lab/` | [Instrument lab](design/lab/index.html): Magnetic Dock hosts live studies and nested docks. Fragment links open the comparison bench and local review notes. The optional UI SDK and VGPU builds share the pinned `liquid/` lockfile. `check-lab.mjs` checks all studies, `check-finishes.mjs` the GPU paths. See the [lab guide](design/lab/README.md). |
+| `design/orbit/` | [Orbit Studio](design/orbit/index.html): a shared offline workday and replaceable art instruments. See the [guide](design/orbit/README.md), panel contract and `node design/tools/check-orbit.mjs`. No service or packaging step. |
 | `design/references/` | Curated, searchable public links and interaction tests in `field-notes.js`. Keep third-party captures and personal examples out of Git. |
 | `design/components/` | Path lens, route playback and offline UI SDK behavior. The desk connects snapshots to Plan in `design/src/replay.js`. See the design guide for provenance. |
 | `design/plugins/` | Trusted demo tools and widgets, not a sandbox or proof of Wasm execution. |

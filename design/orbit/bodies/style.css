@@ -1,0 +1,144 @@
+/* Shared poses. All stills are drawn in the SVG itself; motion only reinforces a cue. */
+.ob-body {flex-shrink:0;vertical-align:middle;pointer-events:none}
+@media (prefers-reduced-motion:no-preference) {
+  .ob-body .ob-voice, .ob-body .ob-talk, .ob-body .ob-rest {transform-box:fill-box;transform-origin:center}
+  .ob-body .ob-voice {animation:ob-level .65s ease infinite}
+  .ob-body .ob-v1 {animation-delay:-.42s}
+  .ob-body .ob-v2 {animation-delay:-.21s}
+  .ob-body .ob-v3 {animation-delay:-.54s}
+  .ob-body .ob-v4 {animation-delay:-.08s}
+  .ob-body .ob-talk {animation:ob-speech .92s ease infinite;transform-origin:center top}
+  .ob-body[data-form=glyph] .ob-talk {animation-name:ob-fold;transform-origin:center}
+  .ob-body .ob-echo {animation:ob-echo 1.6s ease infinite}
+  .ob-body .ob-spin {animation:ob-spin 8s linear infinite;transform-origin:100px 100px}
+  .ob-body .ob-rest {animation:ob-rest 3.4s ease infinite}
+  .ob-body .ob-swim {animation:ob-swim 2s ease infinite;transform-origin:100px 107px}
+  .ob-body .ob-write {animation:ob-write 1s ease infinite;transform-origin:55px 122px}
+  .ob-body .ob-call {animation:ob-echo .65s ease 2}
+}
+@keyframes ob-level {40%{transform:scaleY(.32)} 65%{transform:scaleY(.86)} 83%{transform:scaleY(.56)}}
+@keyframes ob-speech {25%,80%{transform:scaleY(.54)} 50%{transform:scaleY(.92)}}
+@keyframes ob-fold {25%,80%{transform:scale(.92)} 50%{transform:scale(.98)}}
+@keyframes ob-echo {50%{opacity:.45}}
+@keyframes ob-spin {to{transform:rotate(1turn)}}
+@keyframes ob-rest {50%{transform:translateY(2px)}}
+@keyframes ob-swim {50%{transform:skewX(6deg)}}
+@keyframes ob-write {25%,75%{transform:rotate(-7deg)} 52%{transform:rotate(-2deg)}}
+
+/* A selector rack, a projection surface and a contact strip. */
+.ob-studio {
+  --ob-edge:#40585e; --ob-chalk:#b5cace;
+  display:grid;grid-template:'tools stage' minmax(320px,1fr) 'tools poses' auto / clamp(226px,23cqw,310px) minmax(0,1fr);
+  height:100%;min-height:460px;isolation:isolate;background:var(--well);color:var(--paper);
+}
+.ob-studio button,.ob-who select {min-width:0;border:0;padding:0;background:none;border-radius:6px}
+.ob-studio button:hover:not([aria-disabled=true]) {background-color:#ffffff15}
+.ob-studio button:focus-visible {outline-offset:-3px}
+.ob-tools {grid-area:tools;display:grid;grid-template-rows:auto 1fr auto;padding:18px 14px;gap:16px;background:linear-gradient(110deg,#223b42,#162e35);border-right:1px solid #040e12;box-shadow:inset 0 1px #ffffff14}
+.ob-who {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ob-who label {flex:1;display:flex;align-items:center;gap:8px;min-width:0;color:var(--mist);font-size:13px}
+.ob-who select {flex:1 1 60px;height:36px;padding:0 6px;font-weight:600;background:var(--well);border:1px solid var(--ob-edge);color:var(--paper);cursor:pointer}
+.ob-who .ob-foundry {color:var(--foam);font-size:13px;padding:8px 3px}
+.ob-forms,.ob-poses {display:grid;gap:4px;box-shadow:inset 0 1px 4px #04161b,0 1px #ffffff16;border-radius:10px;background:#0b1e24;padding:4px}
+.ob-forms {grid-template-rows:repeat(4,1fr)}
+.ob-forms button {display:grid;grid-template-columns:37% 1fr;align-items:center;text-align:left;gap:8px;padding:5px 7px;font-weight:600;font-size:16px}
+.ob-forms svg {width:100%;height:auto;max-width:91px}
+.ob-forms button span:first-child {text-align:center}
+.ob-forms small {display:block;font-size:12px;font-weight:400;color:var(--ob-chalk);margin-top:2px}
+.ob-forms button[aria-pressed=true],.ob-poses button[aria-pressed=true] {background:linear-gradient(#3a585d,#25474e);box-shadow:inset 0 0 0 1px #6d9495,inset 0 2px #d0e6e357,0 2px 4px #04171d;color:white}
+.ob-forms button[aria-pressed=true] {border-left:3px solid var(--signal);padding-left:4px}
+.ob-tools .ob-apply {padding:10px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(#ffd095,#ffaf66);box-shadow:inset 0 1px #ffe8ce,inset 0 -2px #bb7641,0 2px 4px #0004;color:#281b12;font-weight:650}
+.ob-apply:not([aria-disabled=true]):hover {filter:brightness(1.06)}
+.ob-tools .ob-apply[aria-disabled=true] {cursor:default;color:var(--foam);background:#182f35;box-shadow:inset 0 0 0 1px var(--ob-edge);font-weight:500}
+.ob-stage {
+  --ob-grade:#b3f3ee;--ob-spill:#315c63;--ob-falloff:#0b2028;--ob-screen:#081921;
+  grid-area:stage;position:relative;container-type:size;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 48%,var(--ob-spill),var(--ob-falloff) 64%,var(--ob-screen));
+  box-shadow:inset 0 0 14px #050e1477;
+}
+.ob-stage::before {content:'';position:absolute;inset:0;background:radial-gradient(var(--ob-grade) .8px,transparent 1px) center / 22px 22px;opacity:.13}
+.ob-light-on .ob-stage {--ob-grade:#245053;--ob-screen:#a3bdba;--ob-spill:#f4f1dd;--ob-falloff:#cadad0;color:#0d292e}
+.ob-bed {width:min(85cqh,85cqw);aspect-ratio:1;position:absolute;top:47%;left:50%;transform:translate(-50%,-50%)}
+.ob-dial,.ob-dial::before,.ob-dial::after {position:absolute;border-radius:50%;pointer-events:none}
+.ob-dial {inset:-2%;border:1px solid color-mix(in srgb,var(--ob-grade) 23%,transparent)}
+.ob-dial::before {content:'';inset:-2.8%;background:repeating-conic-gradient(var(--ob-grade) 0 .35deg,transparent .35deg 3deg);mask:radial-gradient(circle closest-side,transparent 97%,black 97%);opacity:.32}
+.ob-dial::after {content:'';inset:-5%;background:repeating-conic-gradient(var(--ob-grade) 0 .55deg,transparent .55deg 30deg);mask:radial-gradient(circle closest-side,transparent 95.5%,black 95.5%);opacity:.57}
+.ob-art,.ob-glass,.ob-glass>div {position:absolute;inset:0}
+.ob-art {filter:drop-shadow(0 10px 10px #06121a45)}
+.ob-art svg,.ob-glass svg {width:100%;height:100%}
+.ob-glass {visibility:hidden;pointer-events:none;clip-path:circle(22% at var(--ob-x) var(--ob-y));background:var(--ob-spill)}
+.ob-glass>div {transform:scale(2);transform-origin:var(--ob-x) var(--ob-y)}
+.ob-glass::after {content:'';position:absolute;left:var(--ob-x);top:var(--ob-y);transform:translate(-50%,-50%);width:44%;height:44%;border:3px solid var(--signal);border-radius:50%;box-shadow:inset 0 0 0 2px #132931,inset 0 0 14px #06121a80}
+.ob-inspect-on .ob-glass {visibility:visible}
+.ob-inspect-on .ob-bed {cursor:crosshair;touch-action:none}
+.ob-info,.ob-film {position:absolute;top:20px;z-index:1;pointer-events:none}
+.ob-info {left:24px}
+.ob-info h2 {margin:0 0 4px;font-size:clamp(24px,3.6cqw,42px);letter-spacing:-.04em;line-height:1.1;font-weight:600}
+.ob-info span {font-size:13px;opacity:.9}
+.ob-film {right:24px;display:flex;gap:14px;align-items:end;font:12px var(--mono);color:var(--ob-chalk)}
+.ob-film span {display:grid;gap:5px;justify-items:center}
+.ob-light-on .ob-film {color:inherit}
+.ob-controls {position:absolute;inset:auto 16px 14px;display:flex;align-items:center;gap:6px;font-size:13px}
+.ob-controls button {display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;background:#102831;color:var(--paper);box-shadow:inset 0 0 0 1px #65818983,0 2px 3px #0002}
+.ob-controls button[aria-pressed=true] {color:#0d2b32;background:var(--foam)}
+.ob-controls button:hover:not([aria-disabled=true]) {background:#30545c;color:white}
+.ob-controls .ob-light {margin-left:auto}
+.ob-hint {display:none;padding-left:6px}
+.ob-inspect-on .ob-hint {display:block}
+.ob-poses {grid-area:poses;grid-template-columns:repeat(7,1fr);padding:8px;gap:3px;background:linear-gradient(#1d373d,#172c32);border-radius:0;box-shadow:inset 0 1px var(--ob-edge)}
+.ob-poses button {display:grid;place-items:center;gap:3px;color:var(--ob-chalk);padding:5px 1px 6px;font-size:13px}
+.ob-poses button[aria-pressed=true] {box-shadow:inset 0 -3px var(--signal),inset 0 0 0 1px #60878b}
+.ob-poses svg {height:auto;width:clamp(38px,5.5cqw,72px)}
+.ob-still-on .ob-body *, .ob-poses .ob-body *, .ob-film .ob-body * {animation-play-state:paused}
+@media (prefers-reduced-motion:reduce) {.ob-controls .ob-freeze {display:none}}
+@container (width < 900px) {
+  .ob-tools {padding:12px 9px;gap:10px}
+  .ob-poses {gap:0;padding:6px}
+  .ob-poses button {font-size:12px}
+}
+@container (width < 740px) {
+  .ob-studio {grid-template:'who apply' 48px 'forms forms' auto 'stage stage' minmax(248px,1fr) 'poses poses' auto / minmax(0,1fr) minmax(120px,35%);min-height:485px}
+  .ob-tools {display:contents}
+  .ob-who {grid-area:who;justify-content:flex-start;padding:6px 8px}
+  .ob-who label {max-width:200px}
+  .ob-tools .ob-apply {grid-area:apply;margin:6px 8px 6px 0;font-size:13px;padding:6px}
+  .ob-forms {grid-area:forms;grid-template:1fr/repeat(4,1fr);border-radius:0;background:var(--bay);gap:2px}
+  .ob-forms button {font-size:14px;gap:4px}
+  .ob-forms svg {max-width:60px}
+  .ob-forms small {display:none}
+}
+@container (width < 520px) {
+  .ob-studio {min-height:516px}
+  .ob-forms button {display:flex;flex-direction:column;gap:0;font-size:12px;justify-content:center}
+  .ob-forms button[aria-pressed=true] {border-left:0;box-shadow:inset 0 -2px var(--signal),inset 0 0 0 1px #60878b;padding-left:7px}
+  .ob-forms svg {width:clamp(35px,10cqw,48px)}
+  .ob-who {gap:4px}
+  .ob-who label {font-size:0;gap:0}
+  .ob-who select {font-size:13px}
+  .ob-poses {grid-template-columns:repeat(4,1fr);gap:2px}
+  .ob-poses button {gap:0;padding:2px 0 4px;font-size:12px}
+  .ob-poses svg {width:33px}
+  @media (max-height:575px) {
+    .ob-studio {min-height:396px;grid-template-rows:46px auto minmax(200px,1fr) auto}
+    .ob-poses button {min-height:34px}
+    .ob-poses button span {display:none}
+  }
+}
+/* The projector sizes against its own bay, independent of the rail. */
+@container (width < 720px) {
+  .ob-bed {width:min(77cqh,78cqw);top:46%}
+  .ob-info {top:14px;left:16px;max-width:128px}
+  .ob-info span {font-size:12px}
+  .ob-film {right:14px;top:14px;gap:6px}
+  .ob-controls {inset:auto 10px 10px}
+  .ob-inspect-on .ob-hint {display:none}
+}
+@container (width < 570px) {
+  .ob-film {display:none}
+  .ob-info {max-width:100%;width:100%;left:0;top:9px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .ob-info h2 {margin:0;font-size:16px;letter-spacing:-.02em}
+  .ob-bed {width:min(calc(86cqh - 66px),80cqw);top:47%}
+  .ob-controls {justify-content:center;font-size:12px;gap:4px}
+  .ob-controls button {padding:8px;gap:4px}
+  .ob-controls .ob-light {margin-left:0}
+}
