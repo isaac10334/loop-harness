@@ -1,7 +1,13 @@
 const studies = {
   widget: ['Live widget', 'Fork in place', '#c39fff', 'Right-click the instrument to fork it. Press F1 inside the study for a live guide.'],
   library: ['Asset browser', 'One source, many views', '#66cdff', 'Shift-select a range, then open a record and change the way it appears.'],
-  dock: ['Magnetic dock', 'Split, float & stack', '#ff9557', 'Drag a panel across a seam. Pause over a target before letting go.'],
+  dock: ['Magnetic dock', 'DAW · VGPU finishes', '#ff9557', 'Drag a tab toward the compass. Choose the material swatch above the desk to change its finish.'],
+  flux: ['Flux', 'Magnetic liquid', '#81c6ff', 'Pull the two magnets apart. Tune the spikes, then draw the pools back together.'],
+  pixels: ['Pocket Reef', 'Interactive pixels', '#ff93bc', 'Steer the axolotl. Tap the reef and change its pixel size.'],
+  swarm: ['Swarm', 'Particle fields', '#ffb260', 'Bend the particle field. Change its shape and try the vortex.'],
+  foil: ['Foil', 'Diffraction platter', '#8ebcff', 'Turn the record, change the machining and compare its reflective finishes.'],
+  filament: ['Filament', 'Tension & light', '#84efd4', 'Move a pin and pluck the strands. Compare woven gold with phosphor.'],
+  relief: ['Relief', 'Sculpted surfaces', '#ec927d', 'Build up a ridge, carve into it and move the light across the surface.'],
   pulse: ['Live activity', 'Motion & drift', '#ff8da8', 'Run a job, expand it and interrupt it. Test the shift detector with the deliberate glitch.'],
   patch: ['Patch bay', 'Properties & bindings', '#95df61', 'Bind a parameter to a signal. Round-trip the patch as JSON or try a broken reference.'],
   relay: ['Team relay', 'People & handoffs', '#ffd76a', 'Change the reporting structure, then follow an assignment into a fresh session.'],
@@ -20,6 +26,15 @@ nav.innerHTML = Object.entries(studies).map(([id, [name, label, ink]]) => `
   <a href="#${id}" data-key="${id}" style="--ink:${ink}">
     ${plate(id)}<span>${name}<small>${label}</small></span><i aria-hidden="true"></i>
   </a>`).join('');
+const gpuStudies = new Set(['dock','flux','pixels','swarm','foil','filament','relief','liquid']);
+const gpuFilter = $('#gpu-filter');
+function filterRack(enabled) {
+  gpuFilter.setAttribute('aria-pressed', enabled);
+  for (const a of nav.children) a.hidden = enabled && !gpuStudies.has(a.dataset.key);
+  nav.scrollTop = 0;
+}
+gpuFilter.onclick = () => filterRack(gpuFilter.getAttribute('aria-pressed') !== 'true');
+filterRack(gpuStudies.has(chosen[0]));
 function rail(open) {
   $('#rack').hidden = !open;
   $('#curtain').hidden = !open || !narrow.matches;
@@ -28,6 +43,7 @@ function rail(open) {
 }
 function choose(id, side = 0) {
   chosen[side] = id;
+  if (!side && !gpuStudies.has(id) && gpuFilter.getAttribute('aria-pressed') === 'true') filterRack(false);
   if (narrow.matches && !$('#rack').hidden) {
     rail(false);
     toggle.focus();
@@ -47,7 +63,7 @@ nav.onclick = e => {
 nav.onkeydown = e => {
   if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return;
   e.preventDefault();
-  const boxes = Array.from(nav.children, a => ({ key: a.dataset.key, rect: a.getBoundingClientRect() }));
+  const boxes = Array.from(nav.querySelectorAll('a:not([hidden])'), a => ({ key: a.dataset.key, rect: a.getBoundingClientRect() }));
   const next = nearestInDirection(e.target.getBoundingClientRect(), boxes, [0, e.key === 'ArrowUp' ? -1 : 1]);
   if (next) $(`[data-key="${next}"]`).focus();
 };
@@ -97,7 +113,8 @@ function render() {
     $('.instruction', pane).textContent = hint;
     const frame = $('iframe', pane);
     frame.title = name + (side ? ' comparison' : '');
-    $('.launch', pane).href = frame.src = `${id}/index.html`;
+    const finish = id === 'dock' && side === 1 && chosen[0] === 'dock' ? '#opal' : '';
+    $('.launch', pane).href = frame.src = `${id}/index.html${finish}`;
     for (const [key, text] of [['pick', `Shortlist ${name}`], ['reset', `Reset ${name}`], ['launch', `Open fresh ${name} in a new tab`]]) {
       const el = $('.' + key, pane);
       el.setAttribute('aria-label', text);

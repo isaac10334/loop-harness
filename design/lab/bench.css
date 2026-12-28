@@ -34,6 +34,14 @@ h1 b { font-weight:450; color:var(--sub); padding-left:10px; border-left:1px sol
 #rack { flex:0 0 236px; display:flex; flex-direction:column; overflow:auto; overscroll-behavior:contain; padding:4px 10px 12px; scrollbar-width:thin; background:var(--body) }
 .caption { justify-content:space-between; padding:4px 4px 4px 11px; font-size:13px }
 #review { width:48px; font-variant-numeric:tabular-nums }
+#gpu-filter { margin-left:auto; min-height:26px; font-size:12px; border:1px solid var(--hair); --ink:#78eed7 }
+#gpu-filter[aria-pressed=true] { border-color:#3d786e }
+#rack nav [hidden] { display:none }
+#rack nav { flex:1; min-height:0; overflow:auto; align-content:start; scrollbar-width:thin; scrollbar-color:#46444f transparent }
+@media (min-width:951px) and (max-height:930px) {
+  #rack nav a { padding-block:5px }
+  #rack .plate { width:40px; height:34px }
+}
 nav { display:grid; gap:2px; padding-bottom:14px }
 nav a { --tone:color-mix(in srgb,var(--ink) 14%,var(--body)); padding:8px; justify-content:flex-start; gap:11px; border-radius:10px; font-size:14px; line-height:1.35; color:#e4e1ee; font-weight:550; position:relative }
 nav a:hover { background:var(--tray) }

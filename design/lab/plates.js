@@ -22,6 +22,12 @@ function plate(id) {
     widget: repeat(10, i => `<ellipse cx="24" cy="20" rx="7" ry="17" transform="rotate(${i * 18} 24 20)"/>`),
     library: repeat(3, i => `<path d="M5 ${23-i*7}l19-9 19 9-19 10Z" fill="#15131f"/>`),
     dock: `<path fill="${ink}" d="M3 5h16v30H3zM23 5h22v12H23zM23 21h10v14H23z"/><path stroke-dasharray="2 2" d="M36 21h9v14h-9z"/>`,
+    flux: `<path fill="${ink}" d="M3 26Q7 24 9 14L13 21 19 4 21 18 31 8 29 21 45 15 39 25Q37 36 21 36T3 26Z"/><ellipse cx="21" cy="26" rx="9" ry="4" fill="#161629"/>`,
+    pixels: `<path fill="${ink}" stroke="none" d="M3 9h5v6h5v-5h22v5h5V9h5v8h-5v4h5v5h-8v5H11v-5H3v-5h5v-4H3Z"/><path d="M14 16h4v5h-4zM30 16h4v5h-4zM20 23h8v3h-8z" fill="#181420" stroke="none"/>`,
+    swarm: repeat(44,i=>`<circle cx="${24+Math.sin(i*2.38)*Math.sqrt(i)*3}" cy="${20+Math.cos(i*2.38)*Math.sqrt(i)*2.35}" r="${i%4*.29+.44}" fill="currentColor"/>`),
+    foil: repeat(6,i=>`<circle cx="24" cy="20" r="${2+i*3.2}"/>`)+`<path d="M24 20 11 9Q15 5 21 3Zm0 0 13 11q-4 4-10 6Z" fill="${ink}"/>`,
+    filament: repeat(10,i=>`<path d="M4 ${9+i*.6}C17 ${-5+4*i} 26 ${45-4*i} 44 ${26+i*.5}"/>`),
+    relief: repeat(6,i=>`<path transform="translate(0 ${i*3.3})" d="M3 13Q10 16 18 7T31 6 43 9L26 20Z"/>`),
     pulse: `<rect x="2" y="8" rx="12" width="44" height="24"/>` + repeat(9, i => {
       const h = [1,3,6,2,9,4,6,2,1][i];
       return `<path stroke="currentColor" stroke-width="2" d="M${8+i*4} ${20-h}v${h*2}"/>`;
