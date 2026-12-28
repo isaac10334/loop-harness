@@ -5,7 +5,34 @@
   const looks = [...$('surfaces').children];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const levels = [...$('liquid-levels').children];
-  let frame = 0, pointer, gpu, disposed = false, previous=0;
+  // Per-material controls are independent of intensity and layout history.
+  const contour = $('contour'), sliders = [...contour.querySelectorAll('input')];
+  const rims = {
+    liquid:{smooth:100,radius:26,soften:28}, pool:{smooth:100,radius:38,soften:70,ripples:75},
+    jello:{smooth:100,radius:17,soften:58,stretch:48}, gel:{smooth:90,radius:42,soften:36},
+    metal:{smooth:100,radius:28,soften:24}, resin:{smooth:95,radius:24,soften:20},
+    ooze:{smooth:84,radius:30,soften:15}, wax:{smooth:90,radius:24,soften:24},
+  };
+  let frame = 0, pointer, gpu, disposed = false, previous=0, splash=-Infinity;
+  function tune() {
+    const rim=rims[root.dataset.finish];
+    contour.hidden=!rim;
+    if (!rim) return;
+    for (const input of sliders) {
+      const value=rim[input.id];
+      input.parentElement.hidden=value===undefined;
+      if (value===undefined) continue;
+      input.value=value;
+      input.disabled=depth.disabled || !depth.valueAsNumber;
+      input.style.setProperty('--fill',100*(value-input.min)/(input.max-input.min)+'%');
+      input.nextElementSibling.value=value+(input.id==='radius'?' px':'%');
+      input.setAttribute('aria-valuetext',input.nextElementSibling.value);
+    }
+  }
+  for (const input of sliders) input.oninput=()=>{
+    rims[root.dataset.finish][input.id]=input.valueAsNumber;
+    tune();request();
+  };
   window.rigidDock = () => ['prism','celadon','frost','mica','alloy'].includes(root.dataset.finish);
 
   function bounds(el) {
@@ -22,7 +49,7 @@
     if (flow) pointer = null;
     const held = panels.find(el => el.classList.contains('held'));
     const moving = held || (flow && panels.find(el => el.matches('.arriving,.drifting')));
-    const z = el => el===moving ? 12 : +el.style.zIndex || 0;
+    const z = el => el===moving ? 12 : el.classList.contains('floating') ? +el.style.zIndex || 5 : 0;
     panels.sort((a,b) => z(a)-z(b));
     const style=root.dataset.finish;
     const motion=reduced.matches ? null : flow;
@@ -31,10 +58,13 @@
     const rigid=window.rigidDock();
     const dt=motion && !rigid ? Math.min(.04,(now-previous)/1000) : 0;
     previous=now;
-    const ringing=gpu.draw({style,dt,rigid,pressure,intensity:depth.valueAsNumber/100,
+    const rim=rims[style];
+    const age=rim?.ripples && !reduced.matches && (motion || pointer) ? (motion ? 0 : Math.min(1,(now-splash)/850)) : 1;
+    if (pointer && age<1) request();
+    const ringing=gpu.draw({style,dt,rigid,pressure,rim,age,intensity:depth.valueAsNumber/100,
       key:reduced.matches ? null : flow || pointer, vx:motion?.vx || 0,vy:motion?.vy || 0,
       panels:panels.map(el=>({
-        box:bounds(el),voice:el.dataset.voice,contact:Number(el.classList.contains('contact')),
+        box:bounds(el),voice:el.dataset.voice,bank:!z(el),contact:Number(el.classList.contains('contact')),
         lift:el!==moving ? 0 : el.classList.contains('arriving') ? pressure : 1,
       })),
     });
@@ -66,6 +96,7 @@
     if (reduced.matches || !depth.valueAsNumber || !gpu || e.buttons || window.dockFlow) return;
     if (!viewport.contains(e.target)) return clear();
     pointer = {x:e.clientX,y:e.clientY};
+    if (root.dataset.finish==='pool') splash=performance.now();
     request();
   },{passive:true});
 
@@ -82,6 +113,7 @@
     root.dataset.renderer = gpu ? 'gpu' : gpu===null ? 'fallback' : 'loading';
     $('renderer').value = $('gpu-status').textContent = gpu ? 'vgpu / WebGPU' : gpu===null ? 'CSS fallback' : 'Starting…';
     depth.disabled = gpu===null;
+    tune();
     for (const button of levels) {
       button.disabled=depth.disabled;
       button.setAttribute('aria-pressed',button.dataset.level===depth.value);

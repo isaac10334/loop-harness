@@ -154,6 +154,9 @@ window.dockKinetics = function (bench,viewport) {
   function move(d) {
     const now=performance.now(), ms=clamp(now-d.time,1,50), dt=ms/1000;
     d.time=now;
+    // Reordering within the strip doesn't need a second panel, nor a
+    // temporary switch of the live instrument underneath the pointer.
+    if (!d.held && d.tab && d.zone==='insert' && d.target===d.n) return false;
     lift(d);
     const {clientX:x,clientY:y}=d.event, flow=d.flow;
     const drag=Math.hypot(x-d.x,y-d.y);

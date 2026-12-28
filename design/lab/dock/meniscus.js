@@ -18,7 +18,7 @@ function glassScene(pipeline) {
   // A damped oscillator only deforms the gel boundary. The tab, hit zone
   // and contents never inherit the overshoot, including during a reversal.
   let flex=0,velocity=0,previous=0;
-  return ({panels,style,intensity,key,vx,vy,pressure,dt,rigid})=>{
+  return ({panels,style,intensity,key,vx,vy,pressure,dt,rigid,rim,age})=>{
     const pool=style==='pool', gel=style==='gel', cut=style==='prism';
     const speed=Math.min(1,Math.hypot(vx,vy)/2);
     const t=Math.min(1,intensity), over=Math.max(0,intensity-1);
@@ -57,11 +57,18 @@ function glassScene(pipeline) {
         radius,38,mode,hue, 0,0,0,0, 38*(1-gain),t*.85,1,0,
       ],count++*16);
     }
-    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
-    for (const [i,{box,voice,lift,contact}] of panels.entries()) {
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,banks=0,area=0;
+    const softness=(rim?.soften || 0)/100;
+    for (const [i,{box,voice,lift,contact,bank}] of panels.entries()) {
       const [left,top,w,h]=box;
-      x0=Math.min(x0,left);y0=Math.min(y0,top);
-      x1=Math.max(x1,left+w);y1=Math.max(y1,top+h);
+      if (bank) {
+        banks++;
+        // Inflate every tile by half the 18px divider on each side. In a
+        // split tree those areas exactly partition the inflated desk.
+        area+=(w+18)*(h+18);
+        x0=Math.min(x0,left);y0=Math.min(y0,top);
+        x1=Math.max(x1,left+w);y1=Math.max(y1,top+h);
+      }
       const source=hues[voice]/360;
       const hue=style==='jello' ? flavours[voice] : pool ? .525 : gel ? .83+.19*source : cut ? .51+.14*source : source;
       const load=lift*(168+48*pressure+22*speed);
@@ -80,7 +87,7 @@ function glassScene(pipeline) {
         corner=30+19*t+lift*24;
         wobble=dt ? lift*t*(18+10*speed+over*5) : 0;
       } else if (style==='jello') {
-        k=36+intensity*19+lift*(73+pressure*42);
+        k=36+intensity*19+lift*(73+pressure*42)*rim.stretch/100;
         corner=12+3*t+lift*(8+pressure*6);
         wobble=lift*t*(Math.min(19,Math.abs(flex)*1.9)+speed*4);
       } else if (style==='ooze') {
@@ -103,22 +110,28 @@ function glassScene(pipeline) {
         k=1;corner=cut ? 11+intensity*8 : style==='frost' ? 28 : 15;wobble=0;
         energy=t*(.5+lift*.45);
       }
+      // Softer contact buries the bevel without rounding off the free face.
+      if (bank) k+=softness*t*(pool ? 36 : style==='jello' ? 16 : 44);
       data.set([
         left+w/2,top+h/2,w/2,h/2,
         corner,k,mode,hue,
         i*2.39996,key?.x ?? -500,key?.y ?? -500,5+intensity*7,
         0,energy,1,wobble,
       ],count++*16);
-      if (['liquid','gel','metal','resin'].includes(style) && card.lift && i<panels.length-1) {
+    }
+    // Keep all seated panels contiguous. Extra tongues belong to the free
+    // surface, not the perimeter. The final uniform slot is never a panel.
+    if (card?.lift && ['liquid','gel','metal','resin'].includes(style)) {
+      for (const {box,voice} of panels.slice(0,-1)) {
+        const hue=gel ? .83+.19*hues[voice]/360 : hues[voice]/360;
         stretch(box,hue,0);stretch(box,hue,1);
       }
     }
-    if (count && (pool || style==='liquid' && over>0)) {
-      data.set([(x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2],8);
-      // First primitive carries outer limits, not a pointer pole. Ease the
-      // extra clip in past Wild instead of switching the contour at 101%.
-      data[14]=1+(pool ? 1 : Math.min(1,over*2));
-    }
+    const contour=(MAX_PRIMS-1)*16;
+    const tiled=banks && Math.abs(area-(x1-x0+18)*(y1-y0+18))<1;
+    data[contour+4]=tiled && rim ? 1 : 0;
+    if (banks) data.set([(x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2],contour+8);
+    data.set([banks && rim ? rim.smooth/100 : 0,rim?.radius || 0,banks,softness],contour+12);
     pipeline.setLook({
       refraction:2+(cut?22:45)*t**1.5+over*22,
       dispersion:(pool ? .24 : gel ? .34 : cut ? .37 : .64)*t*t+over*.08,
@@ -126,8 +139,9 @@ function glassScene(pipeline) {
       lens:cut ? 9+over*2 : 12+11*t+over*4,
     });
     pipeline.update({
-      liquid:{data,count,flow:time,minCorner:pool||gel?32:24,panelHue:mode,panelEnergy:t+.48*over,panelLift:speed},
-      light:key ? [key.x,key.y,380] : [innerWidth*.24,0,380],dim:0,
+      liquid:{data,count,flow:time,minCorner:pool||gel?32:24,panelHue:mode,panelEnergy:t+.48*over,
+        panelLift:pool ? rim.ripples/100 : style==='jello' || style==='metal' ? softness : speed},
+      light:[key?.x ?? innerWidth*.24,key?.y ?? 0,pool ? age : softness],dim:0,
     });
     return Math.abs(flex)>.07 || Math.abs(velocity)>2;
   };

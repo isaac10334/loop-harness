@@ -11,6 +11,11 @@ fn stripe(x:f32,w:f32)->f32 {
   return exp(-t*t);
 }
 
+fn jelly(f:vec4f)->vec3f {
+  let diff=vec3f(f.ba,0.);
+  return diff+1.-max(max(diff.x,diff.y),0.);
+}
+
 // The top and the base use two projections of the same moving footprint.
 // Light transmitted through the tall cut face pools at the foot of the slice.
 fn slice(uv:vec2f,f:vec4f,floorColour:vec3f,gain:f32)->vec3f {
@@ -18,7 +23,7 @@ fn slice(uv:vec2f,f:vec4f,floorColour:vec3f,gain:f32)->vec3f {
   let offset=vec2f(2.,5.+gain*3.4)/shade.viewport;
   let base=fieldAt(uv-offset);
   let lip=fieldAt(uv+.39*offset);
-  let pigment=tint(lip.b);
+  let pigment=jelly(lip);
   let depth=max(0.,-lip.r);
   let grad=gradientAt(uv+.39*offset).xy;
   let rim=rimAt(lip.r,grad);
@@ -27,17 +32,19 @@ fn slice(uv:vec2f,f:vec4f,floorColour:vec3f,gain:f32)->vec3f {
   let strength=.33+.55*gain;
   let body=pigment*(.032+.018*light)*strength+vec3f(.004,.002,.004);
   let dye=vec3f(.009)+pigment*(.055+.11*gain);
-  let side=tint(base.b)*(.06+.23*stripe(base.r+2.,1.6)+.16*stripe(lip.r-1.,1.8))*strength;
+  let side=jelly(base)*(.06+.23*stripe(base.r+2.,1.6)+.16*stripe(lip.r-1.,1.8))*strength;
   let wall=mix(floorColour,side,coverage(base.r));
   let border=dye*(.64*stripe(depth,8.)+.68*stripe(depth-6.,1.6));
   let line=(.08+.92*shine)*stripe(depth-1.8,1.15)*rim.strength;
   let caustic=pow(max(0.,rim.normal.y),4.)*stripe(depth-4.,4.);
   let sheen=vec3f(.56,.43,.35)*line*(.6+light)+pigment*.21*caustic;
   // Delicate compression line where two tops meet under the gel.
-  let seam=smoothstep(1.,7.,-f.r)*stripe(lip.g-3.,6.);
-  let bevel=vec3f(.15,.10,.07)*stripe(lip.g+.7,1.4);
-  let wallTint=tint(f.b)*(.044+.18*stripe(f.g-3.,2.8));
-  let face=body+border+sheen*strength+seam*(bevel+wallTint);
+  let soft=shade.panelLift;
+  let seam=smoothstep(4.,18.,depth)*stripe(lip.g-3.,6.+3.*soft);
+  let bevel=vec3f(.15,.10,.07)*stripe(lip.g+.7,1.4+2.*soft);
+  let wallTint=jelly(f)*(.044+.18*stripe(f.g-3.,2.8+3.*soft));
+  let pressed=soft*smoothstep(1.,9.,lip.g-lip.r);
+  let face=body+(border+sheen*strength)*(1.-.68*pressed)+seam*(bevel+wallTint)*(1.-.78*soft);
   return mix(wall,face,coverage(lip.r));
 }
 
@@ -71,7 +78,17 @@ fn specimen(uv:vec2f,f:vec4f,mode:u32)->vec3f {
   let light=1.-smoothstep(0.,420.,length(q));
   var surface=vec3f(0.);
   switch mode {
-    case 5u,8u: {surface=mirror(s,rim.normal,p,gain,mode==8u);}
+    case 5u,8u: {
+      surface=mirror(s,rim.normal*rim.strength,p,gain,mode==8u);
+      if (mode==5u) {
+        // Reflections follow the shell. Internal contact is a shallow
+        // brushed roll, never another mirror facing back into the shell.
+        let soft=shade.panelLift;
+        let contact=smoothstep(6.,25.,s)*stripe(f.g+1.,6.+soft*4.);
+        let roll=.04+.16*stripe(f.g+2.,1.6+soft*2.);
+        surface+=vec3f(.62,.78,.96)*contact*roll*gain*(1.-.84*soft);
+      }
+    }
     case 6u: {
       // Dichroic resin: a moving interference order across the clear body,
       // with the complementary wavelength reappearing through its bevel.
@@ -158,9 +175,43 @@ fn specimen(uv:vec2f,f:vec4f,mode:u32)->vec3f {
   return mix(outside,surface,coverage(f.r));
 }
 
+// A refracted shallow floor, crossed caustics and a finite wave packet.
+// The pointer supplies the disturbance; still water needs no idle frames.
+fn water(uv:vec2f,f:vec4f)->vec3f {
+  let glass=gridShade(uv,vec4f(f.rg,.525,f.a));
+  if (f.r>1.) {return glass;}
+  let p=uv*shade.viewport;
+  let q=p-shade.light.xy;
+  let radius=length(q);
+  let age=shade.light.z;
+  let phase=radius*.17-26.*age;
+  let wake=shade.panelLift*(1.-age)*stripe(radius-190.*age,94.);
+  let ripple=sin(phase)*wake;
+  let flow=sin(p.yx*vec2f(.041,.028)+sin(p*vec2f(.018,.022))*2.+ripple);
+  let bend=flow*2.6+q/max(radius,1.)*ripple*14.;
+  let floorLight=backdropAt(uv+bend/shade.viewport)-backdropAt(uv);
+  let depth=max(0.,-f.r);
+  let shoal=exp(-depth*.026);
+  let caustic=stripe(flow.x+flow.y*.76,.14);
+  let glint=stripe(depth-2.2,1.05)*(.48+.23*flow.x+.21*flow.y);
+  let blue=vec3f(.10,.69,.87);
+  let refraction=stripe(f.g-1.,5.+4.*f.b)*smoothstep(6.,25.,depth)*(1.-f.b);
+  let light=blue*(.011+.038*shoal+.026*caustic*(.27+shoal)+.06*max(0.,ripple)+.034*refraction);
+  let crest=vec3f(.45,.95,1.)*(glint+.042*wake*stripe(cos(phase),.32));
+  return glass+coverage(f.r)*shade.panelEnergy*(light+crest+.67*floorLight);
+}
+
 @fragment fn fs_main(@location(0) uv:vec2f)->@location(0) vec4f {
   let here=fieldAt(uv);
+  if (shade.panelHue==1.) {return vec4f(max(water(uv,here),vec3f(0.)),1.);}
   let mode=u32(shade.panelHue);
-  if (mode<4u) {return vec4f(max(gridShade(uv,here),vec3f(0.)),1.);}
-  return vec4f(max(specimen(uv,here,mode),vec3f(0.)),1.);
+  var colour=vec3f(0.);
+  if (mode<4u) {colour=gridShade(uv,here);}
+  else {colour=specimen(uv,here,mode);}
+  if (mode==0u || mode==2u || mode==6u || mode==9u || mode==17u) {
+    let soft=shade.light.z;
+    let join=smoothstep(6.,26.,-here.r)*stripe(here.g-2.,5.+6.*soft);
+    colour+=tint(here.b)*(.036-.033*soft)*shade.panelEnergy*join;
+  }
+  return vec4f(max(colour,vec3f(0.)),1.);
 }

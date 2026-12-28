@@ -45,8 +45,33 @@ main {margin:12px 12px 0; overflow:auto; position:relative; overscroll-behavior:
 .seam.x {cursor:col-resize}
 .seam.y {cursor:row-resize}
 .seam.y::after {width:30px;height:3px}
-.seam:is(:hover,:focus-visible)::after,.seam:active {background:var(--orange)}
-.seam:active::after {background:transparent}
+.seam:is(:hover,:focus-visible,:active,[data-resizing])::after {background:var(--orange)}
+.seam::before {content:''; position:absolute; background:var(--orange); opacity:0; pointer-events:none}
+.seam.x::before {width:1px; height:100%}
+.seam.y::before {height:1px; width:100%}
+.seam[data-linked]::before {opacity:.14}
+.seam:focus-visible {outline:none}
+.seam:is(:active,:focus-visible,[data-resizing])::before {opacity:.52}
+.seam:focus-visible::after {outline:1px solid var(--orange); outline-offset:2px}
+.seam[data-end]:is(:hover,:focus-visible)::before {opacity:.28}
+.seam i {display:none; position:absolute; background:var(--orange); border-radius:3px}
+.seam[data-end]:is(:hover,:focus-visible) i {display:block}
+.seam.y i {width:3px; height:12px; cursor:ew-resize}
+.seam.x i {height:3px; width:12px; cursor:ns-resize}
+.seam.y[data-end=near] i {left:6px}
+.seam.y[data-end=far] i {right:6px}
+.seam.x[data-end=near] i {top:6px}
+.seam.x[data-end=far] i {bottom:6px}
+.seam.y[data-end=both] i {left:6px; box-shadow:calc(100cqw - 15px) 0 currentColor}
+.seam.x[data-end=both] i {top:6px; box-shadow:0 calc(100cqh - 15px) currentColor}
+.seam[data-end=both] {container-type:size}
+.cut-tiles i {position:absolute; z-index:3; pointer-events:none; border-radius:18px; background:#80f5df0d; box-shadow:inset 0 0 0 1px #80f5df80}
+#cut-guide {position:absolute; z-index:4; background:var(--mint); opacity:.6; pointer-events:none; box-shadow:0 0 6px var(--mint)}
+#cut-guide[data-ready] {opacity:1}
+#cut-hint {position:absolute; z-index:5; pointer-events:none; max-width:168px; overflow:hidden; text-overflow:ellipsis; padding:5px 9px; border-radius:8px; background:#0c1823; box-shadow:0 0 0 1px #80f5df66; color:var(--mint); font-size:12px; white-space:nowrap}
+body[data-drag=extend] * {cursor:grabbing}
+body[data-drag=seam]:has(.x[data-resizing]) * {cursor:col-resize}
+body[data-drag=seam]:has(.y[data-resizing]) * {cursor:row-resize}
 .floating {z-index:5}
 .sizer {position:absolute; bottom:0; right:0; width:19px; height:19px; border-radius:2px; touch-action:none; cursor:nwse-resize; background:linear-gradient(-45deg,transparent 23%,#8d8f98 24% 29%,transparent 30% 39%,#8d8f98 40% 45%,transparent 46%)}
 footer {height:37px; padding:0 18px; font-size:12px; color:var(--dim); gap:8px}

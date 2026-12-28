@@ -50,7 +50,7 @@ main { margin:20px 24px 8px }
 [data-finish] .bar>[data-act]:hover { color:var(--key) }
 [data-finish] .seam::after { background:#d8eaff55; height:26px; width:2px }
 [data-finish] .seam.y::after { height:2px; width:26px }
-[data-finish] .seam:hover::after { background:var(--orange) }
+[data-finish] .seam:is(:hover,:focus-visible,:active,[data-resizing])::after { background:var(--orange); box-shadow:0 0 7px #a2ddffa6 }
 [data-finish] #preview { border-radius:24px; background:transparent }
 [data-finish] #intent { color:#071921; background:var(--orange) }
 [data-finish] #finish-shelf { border-radius:15px; background:#11141b; border-color:#363c48; padding:17px; gap:15px }
@@ -59,6 +59,12 @@ main { margin:20px 24px 8px }
 #liquid-levels [aria-pressed=true] { color:var(--ink); background:#2a3140; box-shadow:inset 0 1px #ffffff18 }
 [data-finish] #depth { background:linear-gradient(90deg,#72f0cd,#93caff,#c893f9,#ff8781) center/100% 5px no-repeat }
 [data-finish] #depth::-webkit-slider-thumb { background:white; width:15px; height:15px; outline:2px solid #161922 }
+#contour { display:grid; gap:6px; padding-top:10px; border-top:1px solid var(--edge) }
+#finish-shelf #contour label { display:grid; grid-template-columns:88px minmax(50px,1fr) 42px; font-weight:500; font-size:13px }
+#contour output { text-align:right; color:var(--orange) }
+#contour input { background:linear-gradient(90deg,var(--orange) var(--fill),#343b49 var(--fill)) center/100% 3px no-repeat }
+#contour input:disabled { opacity:.4 }
+#finish-shelf:has(#contour:not([hidden])) #surfaces { max-height:max(105px,calc(100dvh - 384px)) }
 [data-finish] #gpu-status { color:var(--dim) }
 [data-finish] #gpu-status::before { content:''; width:6px; height:6px; margin:0 8px 1px 0; border-radius:50%; display:inline-block; background:#ffba82 }
 [data-finish][data-renderer=gpu] #gpu-status::before { background:#75edbd; box-shadow:0 0 9px #75edbd66 }
