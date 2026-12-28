@@ -47,6 +47,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     return box(clamp(r.x,0,frame.w-w),clamp(r.y,0,frame.h-h),w,h);
   };
   let state = initial(), grid, drag, menu, suppress = false;
+  const physics = dockKinetics(bench,viewport);
 
   // One geometry pass serves both the live layout and the proposed drop.
   function layout(s) {
@@ -76,7 +77,10 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   }
   function position() {
     grid = geometry(state); bench.style.height = grid.frame.h+'px';
-    for (const n of groups(state)) place(pane(n),grid.panes[n.id]);
+    for (const n of groups(state)) {
+      const el=pane(n), r=grid.panes[n.id];
+      place(el,r);physics.fitKeys(el,r.w);
+    }
     grid.seams.forEach(({r,x,span,size,lo,hi},i) => {
       const el = $('seam'+i); place(el,r); el.className = 'seam '+(x?'x':'y');
       el.setAttribute('aria-orientation',x?'vertical':'horizontal');
@@ -85,13 +89,14 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     window.dockPaint?.();
   }
   function render(focus) {
+    physics.stop();
     // Park the instruments instead of reinitializing sound, scroll or controls.
     for (const key in names) $('rack').append($(key));
     bench.innerHTML = groups(state).map(n => {
-      const tabs = n.tabs.map(k => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-controls="${k}" aria-selected="${k===n.active}" tabindex="${k===n.active?0:-1}" aria-keyshortcuts="Control+Shift+ArrowLeft Control+Shift+ArrowRight" title="Drag ${names[k]} or reorder with Ctrl+Shift+←/→">${icon(k)}${names[k]}</button>`).join('');
-      return `<article id="p-${n.id}" data-group="${n.id}" class="panel${n.rect?' floating':''}"><div class="bar">
-        <span class="grip" title="${n.rect?'Move window':'Drag group'}">${icon('grip')}</span><div role="tablist" aria-label="${names[n.active]} group">${tabs}</div>
-        ${tag('fold','Fold group')}${n.rect?tag('dock','Dock group'):tag('float','Float '+names[n.active])}${tag('arrange','Arrange '+names[n.active])}</div>
+      const tabs = n.tabs.map(k => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-label="${names[k]}" aria-controls="${k}" aria-selected="${k===n.active}" tabindex="${k===n.active?0:-1}" aria-keyshortcuts="Control+Shift+ArrowLeft Control+Shift+ArrowRight" title="Drag ${names[k]} or reorder with Ctrl+Shift+←/→"><span class="voice">${icon(k)}</span><span class="name">${names[k]}</span></button>`).join('');
+      return `<article id="p-${n.id}" data-group="${n.id}" data-count="${n.tabs.length}" data-voice="${n.active}" class="panel${n.rect?' floating':''}"><div class="bar">
+        <div role="tablist" aria-label="${names[n.active]} group">${tabs}</div>
+        <span class="grip" title="${n.rect?'Move window':'Drag group'}" aria-hidden="true"></span>${tag('fold','Fold group')}${n.rect?tag('dock','Dock group'):tag('float','Float '+names[n.active])}${tag('arrange','Arrange '+names[n.active])}</div>
         ${n.rect?'<button class="sizer" aria-label="Resize window with arrow keys"></button>':''}</article>`;
     }).join('')+leaves(state.root).slice(1).map((n,i) => `<div role="separator" aria-label="Resize split ${i+1}" data-seam="${i}" id="seam${i}" tabindex="0"></div>`).join('');
     for (const n of groups(state)) {
@@ -130,14 +135,13 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     return clamp(clamp(viewport.scrollTop,Math.min(r.y,end),Math.max(r.y,end)),0,frame.h-viewport.clientHeight);
   }
   function commit(next,active,message,animate=false) {
+    const before=animate && !reduced.matches ? physics.snapshot(active) : null;
     save(state); state=next; render(active); $('notice').textContent = message;
     if (active) {
       const el=$('tab-'+active).closest('article');
       viewport.scrollTop=reveal(grid.panes[el.dataset.group],grid.frame);
-      if (animate && !reduced.matches) el.animate([
-        {transform:'scale(.979)',opacity:.75},{transform:'scale(1.002)',opacity:1,offset:.66},{transform:'none'}
-      ],{duration:175,easing:'cubic-bezier(.2,.76,.35,1)'});
     }
+    if (before) physics.settle(before,grid);
   }
   const signature = n => leaves(n).map(g=>g.id).join('/');
   function origin(n,id) {
@@ -202,6 +206,19 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
         piece.rect=box(old.x+(old.w-w)/2+26,old.y+30,w,h);
         s.floats.push(piece);
       }
+    } else if (zone==='splice') {
+      // Remove the lifted leaf before looking up the two surviving banks.
+      const seam=grid.seams[slot];
+      const bank=n=>leaves(n).filter(t=>!whole || t.id!==from).map(t=>t.id).join('/');
+      const a=bank(seam.n.a), b=bank(seam.n.b);
+      if (!a || !b) return;
+      const share=ratio, axis=seam.x?'x':'y';
+      const first=seam.n.f*(1-share);
+      s.root=replace(s.root,a+'/'+b,n=>split(axis,first,n.a,split(axis,share/(1-first),piece,n.b)));
+      const next=geometry(s);
+      const cuts=next.seams.filter(c=>c.n.a===piece || c.n.b.a===piece);
+      if (cuts.length!==2 || cuts.some(c=>c.x!==seam.x)) return;
+      return {s,id,active,next,zone,share:next.panes[id][seam.x?'w':'h']/(cuts[0].span-gap)};
     } else if (zone==='restore') {
       const {sibling,first,axis,f}=src.home;
       s.root=replace(s.root,sibling,n=>first ? split(axis,f,piece,n) : split(axis,f,n,piece));
@@ -240,7 +257,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       if (!reduced.matches) tab.animate([{opacity:.4,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:140});
       return;
     }
-    const result=p.zone==='insert'?'Tab '+(byId(p.s,p.id).tabs.indexOf(p.active)+1):zones[p.zone] || ({restore:'Docked',swap:'Swapped',float:'Floating'})[p.zone];
+    const result=p.zone==='insert'?'Tab '+(byId(p.s,p.id).tabs.indexOf(p.active)+1):zones[p.zone] || ({restore:'Docked',swap:'Swapped',float:'Floating',splice:'Spliced'})[p.zone];
     commit(p.s,p.active,names[p.active]+': '+result,animate && p.zone!=='insert');
   }
   function activate(n,k) {
@@ -257,6 +274,13 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     dest.innerHTML=groups(state).filter(n=>n!==menu || (key && menu.tabs.length>1 && !menu.rect)).map(n=>`<option value="${n.id}">${n.tabs.map(k=>names[k]).join(' + ')}${n.rect?' (floating)':''}</option>`).join('');
     if (Array.from(dest.options).some(o=>o.value===last)) dest.value=last;
     $('choices').innerHTML=Object.entries(zones).map(([zone,label])=>`<button data-zone="${zone}" ${propose(menu.id,key,dest.value,zone)?'':'disabled'}>${icon(zone)}${label}</button>`).join('');
+    const list=$('splices').querySelector('div');
+    list.innerHTML=grid.seams.map(({n,x},i)=>{
+      if (!propose(menu.id,key,null,'splice',i)) return '';
+      const label=node=>leaves(node).filter(g=>g!==menu || (key && menu.tabs.length>1)).map(g=>names[g.active]).join(' + ');
+      return `<button data-splice="${i}">${icon(x?'east':'bottom')}${label(n.a)} / ${label(n.b)}</button>`;
+    }).join('');
+    $('splices').hidden=!list.childElementCount;
     $('exchange').disabled=!propose(menu.id,key,dest.value,'swap');
     $('compact').disabled=!propose(menu.id,key,null,'fold');
     $('detach').disabled=!propose(menu.id,key,null,'float') || (menu.rect && (!key || menu.tabs.length===1));
@@ -265,7 +289,8 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   $('arranger').onclick = e => {
     const button=e.target.closest('button'); if (!button) return;
     $('arranger').close();
-    if (button.id!=='cancel') apply(propose(menu.id,$('moving').value,$('destination').value,button.dataset.zone || 'float'),!!e.detail);
+    if (button.hasAttribute('data-splice')) apply(propose(menu.id,$('moving').value,null,'splice',Number(button.dataset.splice),dragControls.ratio()),!!e.detail);
+    else if (button.id!=='cancel') apply(propose(menu.id,$('moving').value,$('destination').value,button.dataset.zone || 'float'),!!e.detail);
   };
   $('help').onclick = ()=>$('guide').showModal();
   $('reset').onclick = ()=>{ if (!drag) {commit(initial(),null,'Layout reset'); viewport.scrollTop=0;} };
@@ -338,7 +363,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   function windowRect(n,r,dx,dy,size,d,skip) {
     n.rect=fit(size ? box(r.x,r.y,Math.min(r.w+dx,grid.frame.w-r.x),Math.min(r.h+dy,grid.frame.h-r.y)) : box(r.x+dx,r.y+dy,r.w,r.h),grid.frame);
     if (d) { magnet(d,'x','w',n.rect,size,skip);magnet(d,'y','h',n.rect,size,skip); }
-    grid.panes[n.id]=n.rect; place(pane(n),n.rect); window.dockPaint?.();
+    grid.panes[n.id]=n.rect; place(pane(n),n.rect); physics.fitKeys(pane(n),n.rect.w); window.dockPaint?.();
   }
   document.addEventListener('keydown',e=>{
     if (document.querySelector('dialog[open]')) return;
@@ -349,7 +374,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       if (!drag.started) return;
       if (e.key==='Enter') {if (drag.drop || drag.mode!=='dock') finish(true);return;}
       if (e.code==='Space' && drag.mode==='move') steerWindow(drag);
-      drag.navigation?.key(e);
+      if (drag.navigation) {drag.navigation.key(e);schedule(drag);}
       if (e.key==='Shift' && ['move','size'].includes(drag.mode)) {drag.keys=e;schedule(drag);}
       return;
     }
@@ -372,103 +397,32 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     e.preventDefault();
   });
 
-  const ghost=$('ghost');
-  // One small bitmap per pickup. Sample visible instruments, never clone live controls or IDs.
-  function sample(key,canvas) {
-    const c=canvas.getContext('2d'), src=$(key); c.scale(2,2);
-    if (key==='wave' || key==='phase') {
-      const plot=key==='wave'?$('terrain'):$('orbit');
-      if (!plot.clientWidth) {
-        src.classList.add('sampling'); $('scan').dispatchEvent(new Event('input')); src.classList.remove('sampling');
-      }
-      c.drawImage(plot,0,0,164,76);
-    } else if (key==='seq') {
-      src.querySelectorAll('.pad').forEach((pad,i)=>{
-        c.fillStyle=pad.ariaPressed==='true' ? pad.style.getPropertyValue('--color') : '#373941';
-        c.globalAlpha=pad.classList.contains('muted') ? .42 : 1;
-        c.fillRect(4+(i%16)*9.8,9+(i>>4)*15,8,12);
-      });
-    } else if (key==='presets') {
-      const rows=[...src.querySelectorAll('.patch-row:not([hidden])')];
-      rows.sort((a,b)=>(b.firstElementChild.ariaPressed==='true')-(a.firstElementChild.ariaPressed==='true'));
-      c.font='600 11px Segoe UI'; c.fillStyle='#eee';
-      rows.slice(0,3).forEach((row,i)=>{
-        c.drawImage(row.querySelector('canvas'),7,4+i*24,20,20);
-        c.fillText(row.querySelector('.load span').firstChild.data,34,18+i*24);
-      });
-      if (!rows.length) c.fillText('No matching presets',15,40);
-    } else if (key==='tone') {
-      src.querySelectorAll('#dials input').forEach((input,i)=>{
-        const x=23+i*39; c.lineWidth=3.5;
-        for(const amount of [100,+input.value]) {
-          c.beginPath(); c.arc(x,36,14,Math.PI*.75,Math.PI*(.75+amount*.015));
-          c.strokeStyle=amount===+input.value?input.closest('label').style.getPropertyValue('--color'):'#373941'; c.stroke();
-        }
-        c.fillStyle='#eee'; c.textAlign='center'; c.fillText(input.value,x,40);
-      });
-    } else {
-      src.querySelectorAll('#meters i').forEach((meter,i)=>{
-        for(let j=0;j<30;j++) {
-          c.fillStyle=j/30<parseFloat(meter.style.getPropertyValue('--level'))/100 ? (j>20?'#ffcb72':'#73e0bd') : '#41424a';
-          c.fillRect(7+j*5,14+i*13,4,10);
-        }
-      });
-      c.fillStyle='#ddd';c.font='12px Bahnschrift';c.fillText($('db').textContent,8,60);
-    }
-  }
-  function card(d) {
-    const key=d.movingKey || d.n.active, count=d.movingKey?1:d.n.tabs.length;
-    ghost.querySelector('strong').innerHTML=icon(key)+names[key]+(count>1?' +'+(count-1):'')+icon('grip');
-    if (d.sample!==key) {sample(key,ghost.querySelector('canvas'));d.sample=key;}
-  }
+  // Pickup always happens after capture, before any tab is reparented.
   function pickup(d) {
-    pane(d.n)?.classList.add('source');
-    ghost.innerHTML='<div class="mini"><strong></strong><canvas width="328" height="152"></canvas></div>';
-    ghost.setAttribute('aria-hidden','true');ghost.hidden=false;
-    d.movingKey=d.key;card(d);
-    d.overlay=document.createElement('div'); d.overlay.id='overlay'; d.overlay.setAttribute('aria-hidden','true');
-    d.preview=document.createElement('div');d.preview.id='preview';d.preview.innerHTML='<b></b>';
+    d.overlay=document.createElement('div');d.overlay.id='overlay';d.overlay.setAttribute('aria-hidden','true');
+    d.preview=document.createElement('div');d.preview.id='preview';d.preview.innerHTML='<b class="sr"></b>';
     bench.append(d.overlay);
-    d.bounds=viewport.getBoundingClientRect();d.width=ghost.offsetWidth;d.height=ghost.offsetHeight;
-    d.navigation=window.dockNavigation(d,{state,groups,grid,propose,restore,viewport,place,box,moving:card,fit,reveal});
-    d.tilt=0;d.lastX=d.x;d.lastTime=performance.now();
+    d.bounds=viewport.getBoundingClientRect();
+    physics.begin(d,grid);
+    d.navigation=window.dockNavigation(d,{state,groups,grid,propose,restore,viewport,place,box,fit,reveal,names});
   }
   function steerWindow(d) {
     d.ribbon?.remove();d.returning=null;d.xGuide?.el.remove();d.yGuide?.el.remove();
+    pane(d.n).classList.remove('drifting');
     if (d.prior) d.n.rect=byId(d.prior,d.n.id).rect;
     position(); d.mode='dock'; document.body.dataset.drag='dock';
-    pickup(d); d.navigation.update(d.event);
-  }
-  // The pickup stays locked 1:1 to the cursor. Only its lean has inertia.
-  function carry(d,x,y) {
-    const now=performance.now(), dt=Math.min(48,now-d.lastTime);
-    d.tilt=reduced.matches?0:clamp((d.tilt+(x-d.lastX)*.039)*Math.exp(-dt/67),-4,4);
-    d.lastX=x;d.lastTime=now;
-    // Glide along the top edge. Ease the offset (never the pointer) only in a tight corner.
-    const margin=d.corner?76:25;
-    d.corner=y<d.height+margin && x>innerWidth-d.width-margin;
-    const distance=d.target ? Math.hypot(x-d.cx,y-d.cy) : Infinity;
-    const reach=clamp(160-distance,0,108);
-    const inset=d.zone==='insert'?65:18+reach;
-    const offset=d.corner?-d.width-inset:inset;
-    d.offset=offset+((d.offset??offset)-offset)*(reduced.matches?0:Math.exp(-dt/42));
-    d.sliding=Math.abs(d.offset-offset)>.25;
-    const left=clamp(x+d.offset,9,innerWidth-d.width-9);
-    const top=Math.max(8,y-d.height-14-reach*.58);
-    const overlaps=d.target && left<d.cx+116 && left+d.width>d.cx-116 && top<d.cy+116 && top+d.height>d.cy-116;
-    ghost.classList.toggle('near',!!overlaps);
-    ghost.classList.toggle('hide-card',d.zone==='fold' || d.zone==='restore');
-    ghost.style.transform=`translate3d(${left}px,${top}px,0) rotate(${d.tilt.toFixed(2)}deg)`;
+    pickup(d); d.navigation.update(d.event); physics.move(d);
   }
   function begin(e) {
     if (drag || e.button!==0 || !e.isPrimary) return;
-    document.querySelectorAll('.landing').forEach(el=>el.remove());
     const shelf=e.target.closest('[data-shelf]');
     const n=byId(state,shelf?.dataset.shelf || e.target.closest('article')?.dataset.group);elevate(n);
     const el=shelf || e.target.closest('.bar,.sizer,.seam'); if (!el || e.target.closest('[data-act]')) return;
     const key=e.target.closest('[data-tab]')?.dataset.tab, seam=grid.seams[el.dataset.seam];
     const mode=seam?'seam':el.matches('.sizer')?'size':n.rect&&!key?'move':'dock';
-    drag={n,mode,key,seam,r:n && grid.panes[n.id],x:e.clientX,y:e.clientY,pointer:e.pointerId,prior:structuredClone(state),startScroll:viewport.scrollTop};
+    const interrupted=bench.hasAttribute('data-settling');
+    physics.stop(mode!=='dock');
+    drag={n,mode,key,seam,interrupted,r:n && grid.panes[n.id],x:e.clientX,y:e.clientY,pointer:e.pointerId,prior:structuredClone(state),startScroll:viewport.scrollTop};
     suppress=false;
   }
   bench.addEventListener('pointerdown',begin);
@@ -476,11 +430,11 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   window.addEventListener('keyup',e=>{
     if (!drag?.started) return;
     if (e.key==='Shift' && ['move','size'].includes(drag.mode)) {drag.keys=e;schedule(drag);}
-    if (drag.navigation) {e.preventDefault();drag.navigation.key(e);}
+    if (drag.navigation) {e.preventDefault();drag.navigation.key(e);schedule(drag);}
   });
   function toggleSteering() {
     if (drag.mode==='move') steerWindow(drag);
-    if (drag.navigation) {drag.navigation.lock();drag.navigation.update(drag.event);}
+    if (drag.navigation) {drag.navigation.lock();drag.navigation.update(drag.event);schedule(drag);}
   }
   document.addEventListener('contextmenu',e=>{
     if (!drag?.started) return;
@@ -495,7 +449,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   },true);
   document.addEventListener('wheel',e=>{
     if (!drag?.navigation) return;
-    e.preventDefault(); drag.navigation.spin(e.deltaY);
+    e.preventDefault(); drag.navigation.spin(e.deltaY);schedule(drag);
   },{passive:false});
   function schedule(d) {
     if (!d.frame) d.frame=requestAnimationFrame(()=>{d.frame=0;motion(d,d.event);});
@@ -508,7 +462,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       if (!release) bench.setPointerCapture(e.pointerId);
       if (d.mode==='dock') pickup(d);
       if (d.mode==='move') {
-        $('return-strip').innerHTML=icon('dock')+'Return to dock · Space to steer';
+        $('return-strip').innerHTML=icon('dock')+'Return to dock';
         $('return-strip').hidden=false;d.bounds=viewport.getBoundingClientRect();
       }
     }
@@ -519,11 +473,19 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
         const speed=Math.max(0,36-Math.min(y-top,bottom-y));
         if (speed) viewport.scrollTop+=Math.ceil(speed*.45)*(y-top<36?-1:1);
       }
-      d.navigation.update(e);carry(d,x,y);
-      if (!release && (d.sliding || viewport.scrollTop!==before || Math.abs(d.tilt)>.04)) schedule(d);
+      d.navigation.update(e);
+      const moving=physics.move(d);
+      if (!release && (moving || viewport.scrollTop!==before)) schedule(d);
     } else if (d.seam) resize(d.seam,d.seam.x?dx:dy);
     else {
       windowRect(d.n,d.r,dx,dy,d.mode==='size',d,(d.keys || e).shiftKey || (d.mode==='move' && e.clientY<d.bounds.top));
+      pane(d.n).classList.add('drifting');
+      const ms=Math.max(4,e.timeStamp-(d.sampleTime ?? e.timeStamp-16));
+      const vx=clamp((e.clientX-(d.lastX??d.x))/ms,-2,2),vy=clamp((e.clientY-(d.lastY??d.y))/ms,-2,2);
+      d.sampleTime=e.timeStamp;d.lastX=e.clientX;d.lastY=e.clientY;
+      window.dockFlow={x:e.clientX,y:e.clientY,vx,vy,pressure:d.xGuide || d.yGuide ? 1 : .6};
+      window.dockFlush();
+      if (!release && (vx || vy)) schedule(d);
       if (d.mode==='move') {
         const home=e.clientY>=0 && e.clientY<d.bounds.top && e.clientX>=0 && e.clientX<innerWidth;
         $('return-strip').classList.toggle('armed',home);
@@ -542,34 +504,39 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const d=drag;drag=null;
     if (!d) return;
     cancelAnimationFrame(d.frame);
-    if (!d.started) return;
+    if (!d.started) {
+      if (d.interrupted) {
+        // Keep the pressed node alive through click. Rebuilding would swallow it.
+        bench.querySelectorAll('.panel').forEach(el=>el.style.transform='');
+        position();
+      }
+      return;
+    }
     if (bench.hasPointerCapture(d.pointer)) bench.releasePointerCapture(d.pointer);
     delete document.body.dataset.drag;
     d.xGuide?.el.remove();d.yGuide?.el.remove();
     $('return-strip').hidden=true; $('return-strip').classList.remove('armed'); d.ribbon?.remove();
     if (d.mode==='dock') {
-      const flight = !reduced.matches && !ghost.classList.contains('hide-card') && ghost.firstElementChild;
-      const lift = ghost.style.transform;
-      d.navigation.close(); ghost.className='';
-      $('rail').classList.remove('armed'); ghost.hidden=true;ghost.replaceChildren();
-      pane(d.n)?.classList.remove('source'); d.overlay.remove();
-      if (ok && d.drop) apply(d.drop,true);
-      else {viewport.scrollTop=d.startScroll;$('notice').textContent='Move canceled';}
-      if (flight) {
-        const destination=ok && d.drop ? $('tab-'+d.drop.active) : $('tab-'+(d.key || d.n.active));
-        const r=destination?.getBoundingClientRect();
-        if (r && r.top>=0 && r.bottom<=innerHeight) {
-          // Fly only the sampled bitmap. Neither the destination nor its neighbors chase it.
-          const layer=document.createElement('div');layer.className='landing';layer.setAttribute('aria-hidden','true');
-          layer.style.width=d.width+'px';layer.append(flight);document.body.append(layer);
-          const land='translate3d('+r.x+'px,'+r.y+'px,0) scale(.32)';
-          layer.animate([{transform:lift,opacity:.78},{transform:land,opacity:0}],{duration:145,easing:'cubic-bezier(.18,.76,.31,1)'}).finished.then(()=>layer.remove(),()=>layer.remove());
-        }
+      const before=physics.capture(d);
+      d.navigation.close(); d.overlay.remove();
+      $('rail').classList.remove('armed');
+      if (ok && d.drop) {
+        apply(d.drop);
+        physics.settle(before,grid);
+      } else {
+        render(d.key || d.n.active);
+        viewport.scrollTop=d.startScroll;
+        $('notice').textContent='Move canceled';
+        window.dockPaint?.();
       }
-      window.dockPaint?.();
-    } else if (ok && d.returning) {state=d.prior;apply(d.returning,true);}
-    else if (!ok) {state=d.prior; render();}
-    else if (JSON.stringify(d.prior)!==JSON.stringify(state)) save(d.prior);
+    } else {
+      if (d.n) pane(d.n).classList.remove('drifting');
+      window.dockFlow=null;
+      if (ok && d.returning) {state=d.prior;apply(d.returning,true);}
+      else if (!ok) {state=d.prior; render();}
+      else if (JSON.stringify(d.prior)!==JSON.stringify(state)) save(d.prior);
+      window.dockPaint();
+    }
     setTimeout(()=>suppress=false,0);
   }
   document.addEventListener('pointermove',e=>{
@@ -591,11 +558,13 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   let narrow=innerWidth<730;
   window.addEventListener('resize',()=>{
     finish(false);
+    physics.stop();
     if (narrow!==(innerWidth<730) && !history.length && !future.length) {
       const active=byId(state,'wave').active;
       state=initial(); byId(state,'wave').active=active; render();
     } else position();
     narrow=innerWidth<730;
   });
+  reduced.addEventListener('change',()=>{finish(false);physics.stop();window.dockPaint?.();});
   render();
 })();

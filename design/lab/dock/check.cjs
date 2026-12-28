@@ -17,14 +17,17 @@ const path = require('node:path');
       const [tx,ty]=typeof t==='string'?await point(t,x,y):t;
       await page.mouse.move(...await point(a));await page.mouse.down();await page.mouse.move(tx,ty,{steps:8});await page.waitForTimeout(80);
     };
-    const settled=()=>page.waitForFunction(()=>[...document.querySelectorAll('#bench article')].every(el=>!el.getAnimations().length));
+    const settled=()=>page.waitForFunction(()=>!document.querySelector('#bench[data-settling]') && [...document.querySelectorAll('#bench article')].every(el=>!el.getAnimations().length));
     const up=async()=>{await page.mouse.up();await settled();};
     const click=s=>page.locator(s).first().click(), reset=()=>click('#reset');
-    const snap=n=>page.screenshot({path:path.resolve(__dirname,`../../exports/dock-${n}.png`)});
+    const snap=n=>process.env.CAPTURE && page.screenshot({path:path.resolve(__dirname,`../../exports/dock-${n}.png`)});
     const hover=async(x,y)=>{await page.mouse.move(x,y);await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));};
     const zone=()=>page.locator('#preview').getAttribute('data-zone',{timeout:1800});
-    const cancel=async()=>{await page.keyboard.press('Escape');await page.mouse.up();assert.equal(await page.locator('#preview, #overlay, #ghost canvas, .source, body[data-drag]').count(),0);};
-    const sampled=()=>page.locator('#ghost canvas').evaluate(c=>c.width<=400 && c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3 && v>0));
+    const cancel=async()=>{await page.keyboard.press('Escape');await page.mouse.up();assert.equal(await page.locator('#preview, #overlay, .held, .contact, body[data-drag]').count(),0);};
+    const carried=()=>page.locator('.held').evaluate(el=>{
+      const body=el.querySelector('section');
+      return body.id===el.querySelector('[role=tab]').dataset.tab && document.querySelectorAll('#'+body.id).length===1;
+    });
     const tabOrder=()=>page.locator('#p-wave [role=tab]').evaluateAll(tabs=>tabs.map(t=>t.dataset.tab));
     const reorder=async()=>{
       const before=await box('#tab-wave');await drag('#tab-phase','#tab-wave',.2);
@@ -40,29 +43,31 @@ const path = require('node:path');
     await drag('#tab-tone','#tab-phase',.2);await snap('insert');await cancel();assert(await page.isDisabled('#undo'));
     await drag('#tab-tone','#tab-phase',.2);await up();assert.deepEqual(await tabOrder(),['wave','tone','phase']);await click('#undo');
     console.log('tab insertion, no-op history, cancel and keyboard reorder passed');
-    await drag('#tab-phase','#p-tone');assert.equal(await zone(),'stack');assert(await sampled());
+    await drag('#tab-phase','#p-tone');assert.equal(await zone(),'stack');assert(await carried());
     await snap('stack');const before=await box('#preview');await up();assert.deepEqual(await box('#p-tone'),before);
     assert.equal(await page.getAttribute('#p-tone #tab-phase','aria-selected'),'true');console.log('stack passed');await click('#undo');
     await drag('#tab-presets','#p-wave',.9,.5);await snap('drag');const predicted=await box('#preview');await up();
     assert.deepEqual(await box('#p-presets'),predicted);await page.keyboard.press('Control+z');console.log('split matches guide');
     const [cx,cy]=await point('#p-wave'),[edge]=await point('#p-wave',1);
-    await drag('#tab-seq','#p-wave');assert(await sampled());await snap('pickup');
-    for(const [x,z] of [[cx+46,'stack'],[cx+65,'east'],[cx+46,'east'],[cx+30,'stack'],[edge-2,'east'],[edge+6,'east'],[edge+12,'east'],[edge+20,'west'],[edge-2,'west']]) {
+    await drag('#tab-seq','#p-wave');assert(await carried());await snap('pickup');
+    const cut=cx+(edge-cx)*.41;
+    for(const [x,z] of [[cut+3,'stack'],[cut+10,'east'],[cut-4,'east'],[cut-15,'stack'],[edge-18,'east'],[edge+29,'west']]) {
       await hover(x,cy);assert.equal(await zone(),z,`unstable handoff at ${x}`);
     }
     let prevY;
     for (const y of [115,137,159,181,203,225,247]) {
-      await hover(cx,y);const Y=(await box('#ghost')).y;
+      await hover(cx,y);const Y=(await box('.held')).y;
       if (prevY!==undefined) assert(Math.abs(Y-prevY)<45,'pickup jumped across the top threshold');
       prevY=Y;
     }
-    await cancel();console.log('sampled pickup, top glide, compass and seam hysteresis passed');
+    await cancel();console.log('live pickup, top glide and target hysteresis passed');
     await drag('#tab-tone','#p-seq',.15,.5);await cancel();
     assert.equal(await page.isDisabled('#undo'),true);console.log('cancel passed');
     const pr=await box('#p-presets'),divider=await point('#seam2');await drag('#seam2',[divider[0]+47,divider[1]]);await up();
     assert.equal((await box('#p-presets')).width,pr.width+47);await click('#undo');console.log('resize passed');
     await click('#p-wave [data-act=float]');await settled();const prev=await box('.floating');
-    await drag('.floating .bar>.grip',[prev.x+120,prev.y+80]);await up();assert((await box('.floating')).x>prev.x+80);
+    const grip=await point('.floating .bar>.grip');
+    await drag('.floating .bar>.grip',[grip[0]+120,grip[1]+80]);await up();assert((await box('.floating')).x>prev.x+80);
     await snap('float');await click('.floating [data-act=dock]');await settled();
     assert.equal(await page.locator('#p-wave #tab-wave').count(),1);console.log('float/redock passed');
     await reset();const seq=await box('#p-seq');await drag('#tab-seq','footer');await up();
@@ -81,8 +86,8 @@ const path = require('node:path');
     await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>document.activeElement.id),'tab-wave');
     const [sx,sy]=await point('main',.5,.985);await drag('#tab-wave',[sx,sy]);
     await page.waitForFunction(()=>document.querySelector('main').scrollTop>120);
-    await hover(sx,sy-250);await snap('narrow-drag');assert(await sampled());
-    assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('ghost')).transform.split(',')[1].trim()),'0');
+    await hover(sx,sy-250);await snap('narrow-drag');assert(await carried());
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.held')).transform.split(',')[1].trim()),'0');
     await cancel();assert.equal(await page.locator('main').evaluate(el=>el.scrollTop),0);console.log('keyboard menu, edge scroll and cancel rollback passed');
     await drag('#tab-phase','#p-seq');await up();assert.equal(await page.locator('#p-seq #tab-phase').count(),1);
     await click('#undo');await drag('#tab-phase','#p-seq',.2,.5);await page.keyboard.press('Escape');await up();

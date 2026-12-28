@@ -1,5 +1,5 @@
-// One transparent pass. Header faces, polished bevels and tracking lights only;
-// never texture the instrument readouts. Liquid's optical pass is separate.
+// A single transparent canvas. Liquid shades the joint itself; the four
+// patterned finishes stay on header faces, panel bevels and landing guides.
 const dockCoating = /* wgsl */ `
 struct Params { data: array<vec4f,16>, }
 @group(0) @binding(0) var<uniform> params: Params;
@@ -9,12 +9,15 @@ fn grain(p:vec2f) -> f32 {
   let t = q + dot(q, q.yzx + 19.19);
   return fract((t.x+t.y)*t.z);
 }
-fn edge(p:vec2f, box:vec4f) -> f32 {
+fn panelDistance(p:vec2f, box:vec4f, radius:f32) -> f32 {
   let h = box.zw*.5;
-  let d = abs(p-box.xy-h)-h+9.;
-  return 9.-min(max(d.x,d.y),0.)-length(max(d,vec2f(0.)));
+  let r = min(radius,min(h.x,h.y));
+  let d = abs(p-box.xy-h)-h+r;
+  return min(max(d.x,d.y),0.)+length(max(d,vec2f(0.)))-r;
 }
 fn bell(x:f32) -> f32 { return exp(-x*x); }
+
+${dockMeniscus}
 
 // Two reflected strip lights over a dark work-hardened copper substrate.
 // Long scratches stay in the metal as the light moves across it.
@@ -30,7 +33,6 @@ fn copper(p:vec2f, light:vec2f) -> vec3f {
   return hot*(.92+.31*brush+.15*tooth)+vec3f(.36,.32,.30)*bell(reflection*18.);
 }
 fn coat(p:vec2f, light:vec2f, k:f32) -> vec3f {
-  if (k < -.5) { return vec3f(.38,.69,.94); }
   if (k < .5) { return copper(p,light); }
   let r = p-light;
   let phase = p.x*.022+p.y*.013;
@@ -58,27 +60,26 @@ fn coat(p:vec2f, light:vec2f, k:f32) -> vec3f {
   let p = uv * view.xy;
   let src = params.data[1];
   let clip = params.data[2];
-  if (any(p < clip.xy) || any(p >= clip.xy+clip.zw)) {return vec4f(0.);}
+  let outside = any(p < clip.xy) || any(p >= clip.xy+clip.zw);
+  if (view.z < 0.) { return select(meniscus(p),vec4f(0.),outside); }
+  if (outside) { return vec4f(0.); }
   let guide = params.data[3];
   let flags = params.data[4];
-  let dst = edge(p, guide);
+  let dst = -panelDistance(p,guide,14.);
   let landing = guide.z > 0. && dst >= 0. && dst < 41.;
   var box = vec4f(0.);
+  var inset = 0.;
   for (var i = 0; i < i32(flags.x); i++) {
     let b = params.data[5+i];
-    if (all(p>=b.xy) && all(p<b.xy+b.zw)) {box=b;}
+    let d = panelDistance(p,b,select(14.,params.data[11].w,i==i32(flags.y)));
+    if (d <= 0.) { box=b; inset=-d; }
   }
-  let inset = edge(p,box);
   let y = p.y-box.y;
   let header = y <= flags.z;
-  let wheel = params.data[11];
-  let radius = length(p-wheel.xy);
-  let onWheel = wheel.z > 0. && radius < wheel.z + 18.;
-  let chrome = box.z>0. && inset>=0. && (header || inset<10.);
-  if (!landing && !chrome && !onWheel) {return vec4f(0.);}
+  let chrome = box.z>0. && (header || inset<10.);
+  if (!landing && !chrome) {return vec4f(0.);}
 
   let focus = bell(length(p-src.xy)/122.);
-  let liquid = view.z < -.5;
   let ember = view.z == 0.;
   let ink = coat(p,src.xy,view.z);
   var colour = ink;
@@ -93,17 +94,12 @@ fn coat(p:vec2f, light:vec2f, k:f32) -> vec3f {
     if (header) {
       let strip = bell((fall-.088)*20.)+.75*bell((fall-.95)*28.);
       let shoulder = smoothstep(82.,216.,p.x-box.x)*(1.-smoothstep(box.z-110.,box.z-38.,p.x-box.x));
-      if (liquid) {
-        // A narrow reflected key, not a wash over the tab labels.
-        opacity += focus*(.046+.31*strip)+.062*strip;
-      } else {
-        let body = (.13+shoulder*.21+.09*focus)*(1.-fall*.6);
-        opacity += body + .15*strip + .14*pow(fall,16.);
-        if (ember) {
-          let lip = .34*bell((y-2.2)*1.8)+.22*bell((y-flags.z+2.5)*1.5);
-          opacity += shoulder*.16+.13*(1.-fall)+lip;
-          colour += vec3f(.44,.26,.14)*lip;
-        }
+      let body = (.13+shoulder*.21+.09*focus)*(1.-fall*.6);
+      opacity += body + .15*strip + .14*pow(fall,16.);
+      if (ember) {
+        let lip = .34*bell((y-2.2)*1.8)+.22*bell((y-flags.z+2.5)*1.5);
+        opacity += shoulder*.16+.13*(1.-fall)+lip;
+        colour += vec3f(.44,.26,.14)*lip;
       }
     }
   }
@@ -112,22 +108,6 @@ fn coat(p:vec2f, light:vec2f, k:f32) -> vec3f {
     let ramp = exp(-dst*.11);
     colour = mix(ink,cue,.68) + .24*bell(dst*1.15);
     opacity = max(opacity,(.34+.31*focus)*ramp + .25*bell((dst-3.)*1.6));
-  }
-  if (onWheel) {
-    let band = radius-wheel.z;
-    var halo = bell(band/10.)*(.38+.43*focus) + .66*bell(band/1.1);
-    let n = i32(flags.w);
-    for (var j=0; j<n; j++) {
-      let centers = params.data[12+j/2];
-      let xy = select(centers.xy,centers.zw,j%2==1);
-      let d = length(p-xy);
-      let approach = bell(length(src.xy-xy)/(1.8*wheel.w));
-      let hot = select(approach,1.,f32(j)==flags.y);
-      let ring = bell((d-wheel.w)/7.)+.52*bell(d/wheel.w);
-      halo = max(halo,hot*ring*.92+.08*bell(d/wheel.w));
-    }
-    colour = mix(ink,cue,.34+.42*focus);
-    opacity = mix(halo,max(opacity,halo),smoothstep(-1.,1.,band));
   }
   let alpha = min(.92,opacity*view.w);
   return vec4f(clamp(colour,vec3f(0.),vec3f(1.))*alpha,alpha);

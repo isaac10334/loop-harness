@@ -23,7 +23,7 @@
   guide.innerHTML = `
     <form method="dialog">
       <h2 id="guide-title">Dock guide</h2>
-      <p>Drag a tab or use the grip to move its group. Hold a key to switch mid-drag.</p>
+      <p>Drag a tab or grip the whole group. Push into an edge to split, or meet in the middle to stack. Hold a key to change the move.</p>
       <div class="drag-profile">
         <div class="drag-bindings">
           ${bindings.map(([id, key, initial]) => `
@@ -47,13 +47,14 @@
       <details id="guide-keys">
         <summary>Gestures &amp; shortcuts</summary>
         <dl>
-          <dt>Steer</dt><dd>While dragging, press <kbd>Space</kbd>, right-click or tap with a second finger to lock the wheel at the pointer. Move to steer. <kbd>Enter</kbd> drops, <kbd>Esc</kbd> cancels.</dd>
+          <dt>Pin &amp; pull</dt><dd>Over a panel, tap <kbd>Space</kbd>, right-click or tap a second finger. Pull from that point to cut a split. Pull farther to grow it, or return to the pin to stack. Repeat to unpin. <kbd>Enter</kbd> drops, <kbd>Esc</kbd> cancels.</dd>
+          <dt>Splice</dt><dd>Trace a divider along its length to open a channel between both sides. Cross it normally to target just one panel.</dd>
           <dt>Scroll</dt><dd>Hold near the top or bottom edge.</dd>
           <dt>Split</dt><dd>Pin a side with the arrow keys. Scroll or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to resize. Double-click a seam for equal sizes.</dd>
           <dt>Tabs</dt><dd>Drop on a tab face to insert. <kbd>Ctrl + Shift + ← / →</kbd> reorders. <kbd>Shift + F10</kbd> opens Arrange.</dd>
           <dt>Shelf</dt><dd>Drag up to the top strip to fold, or double-click a panel header to fold its group. Click a shelf tab to restore, or drag it out to relocate.</dd>
           <dt>Float</dt><dd>Use Float (<kbd>Alt</kbd> by default) to place at the pointer, or drop on the bottom rail. Hold <kbd>Shift</kbd> to skip edge magnets when moving or resizing a window.</dd>
-          <dt>Dock</dt><dd>Drag a floating grip and press <kbd>Space</kbd> to steer, or double-click it to dock. Drag the grip or a shelf tab to the top strip to return home.</dd>
+          <dt>Dock</dt><dd>Drag a floating grip and press <kbd>Space</kbd> to pin a panel, or double-click it to dock. Drag the grip or a shelf tab to the top strip to return home.</dd>
           <dt>Layout history</dt><dd><kbd>Ctrl + Z</kbd> undo <span>·</span> <kbd>Ctrl + Shift + Z</kbd> redo</dd>
         </dl>
       </details>
@@ -107,7 +108,7 @@
   rail.innerHTML = `
     <strong class="drag-mode"></strong>
     ${bindings.slice(1).map(([id,key]) => `<span class="drag-mod" data-key="${id}"><kbd>${key}</kbd> <span></span></span>`).join('')}
-    <span class="drag-steer"><kbd>Space</kbd><span> / right-click</span> Steer</span>
+    <span class="drag-steer"><kbd>Space</kbd><span> / right-click</span> Pin &amp; pull</span>
     <span class="drag-enter"><kbd>Enter</kbd> Drop</span>
     <span class="drag-size"><span>Split </span><b></b></span>
     <strong class="drag-float">Float ↓</strong>`;
@@ -119,7 +120,7 @@
     pressed = modifier(event);
     return choice(pressed);
   }
-  const destinations = {fold:'Fold', restore:'Restore', insert:'Insert', home:'Home', steer:'Steer',
+  const destinations = {fold:'Fold', restore:'Restore', insert:'Insert', splice:'Splice', steer:'Pinned',
     west:'Split ←', east:'Split →', top:'Split ↑', bottom:'Split ↓'};
   function legend(mode = choice('default'), size = ratio()) {
     const name = operations[mode]?.[0] || destinations[mode] || 'Split';

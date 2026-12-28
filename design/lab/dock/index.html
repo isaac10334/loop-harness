@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1016">
   <title>Magnetic dock · Loop Lab</title>
   <link rel="stylesheet" href="dock.css">
   <link rel="stylesheet" href="sound.css">
@@ -11,17 +12,19 @@
   <link rel="stylesheet" href="steer.css">
   <link rel="stylesheet" href="navigation.css">
   <script defer src="../finish/dist/engine.js"></script>
-  <script defer src="../liquid/dist/glass.js"></script>
+  <script defer src="meniscus.js"></script>
   <script defer src="coating.js"></script>
   <script defer src="finish.js"></script>
   <script defer src="../../assets/icons.js"></script>
   <script defer src="controls.js"></script>
   <script defer src="steer.js"></script>
   <script defer src="navigation.js"></script>
+  <script defer src="kinetics.js"></script>
   <script defer src="dock.js"></script>
   <script defer src="sound.js"></script>
 </head>
 <body>
+  <a class="skip" href="#bench">Skip to instruments</a>
   <header>
     <a href="../index.html" target="_top"><i data-icon="back"></i>Lab</a>
     <h1><svg viewBox="0 0 34 30" aria-hidden="true" fill="currentColor"><path d="M0 25 6 5h7L7 25zm10 0 6-20h7l-6 20zm10 0 6-20h7l-6 20z"/></svg>Magnetic dock</h1>
@@ -51,21 +54,21 @@
     </nav>
     <div id="return-strip" hidden></div>
   </header>
-  <main aria-label="Modular sound desk"><div id="bench"></div><canvas id="alloy" aria-hidden="true"></canvas></main>
+  <main aria-label="Modular sound desk"><div id="bench" tabindex="-1"></div><canvas id="alloy" aria-hidden="true"></canvas></main>
   <footer>
-    <div id="hint"><i data-icon="move"></i>Drag a tab<span> · Space to steer · Double-click a bar to fold</span></div>
+    <div id="hint"><i data-icon="move"></i>Drag a tab<span>Center to stack · Edge to split · Space to pin &amp; pull</span></div>
     <div id="shelf" aria-label="Folded groups" role="group"></div>
     <div id="rail"><i data-icon="float"></i>Drop here to float</div>
     <span id="gpu-status" aria-hidden="true"></span><div id="counts"></div>
   </footer>
   <div id="notice" class="sr" role="status"></div>
-  <div id="ghost" hidden></div>
   <dialog id="guide" aria-labelledby="guide-title"></dialog>
   <dialog id="arranger" aria-labelledby="move-title">
     <h2 id="move-title">Arrange panels</h2>
     <label>Move<select id="moving"></select></label>
     <label>To<select id="destination"></select></label>
     <div id="choices"></div>
+    <details id="splices"><summary>Insert along a divider</summary><div></div></details>
     <div class="actions"><button id="cancel">Cancel</button><button id="exchange" data-zone="swap">Swap</button><button id="compact" data-zone="fold">Fold</button><button id="detach"><i data-icon="float"></i>Float</button></div>
   </dialog>
   <div id="rack" hidden>

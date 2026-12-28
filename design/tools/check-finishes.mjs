@@ -61,6 +61,10 @@ try {
       await p.mouse.down();
       await p.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:12});
       await p.locator('#preview[data-zone=stack]').waitFor();
+      await p.locator('.held > #phase').waitFor();
+      // Crossing the source edge can briefly open a split. Its spring must
+      // return exactly home when only the Phase tab is being moved.
+      await p.waitForFunction(w => document.querySelector('#p-wave').getBoundingClientRect().width===w,start.width);
       assert.deepEqual(await p.locator('#p-wave').boundingBox(),start);
       await capture(p,'hold');
       await p.mouse.up();

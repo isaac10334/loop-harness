@@ -1,10 +1,9 @@
-/* The guide, drop compass and held card sit above the material, never inside its hit test. */
 #bench { isolation:auto }
 main { isolation:isolate }
-#alloy,#glass-film { position:fixed; pointer-events:none; inset:0; width:100vw; height:100dvh; z-index:14; mix-blend-mode:screen }
-:is(#alloy,#glass-film):not([data-ready]) { visibility:hidden }
+#alloy { position:fixed; pointer-events:none; inset:0; width:100vw; height:100dvh; z-index:14 }
+#alloy:not([data-ready]) { visibility:hidden }
 :root { --orange:#ffa775; --mint:#90f1d7; --surface:#201d1e; --edge:#60433b }
-:root[data-finish=liquid] { --orange:#91ddff; --mint:#80ffe0; --surface:#181d26; --edge:#3f5368 }
+:root[data-finish=liquid] { --orange:#91c7ff; --mint:#83ebdc; --surface:#17202b; --edge:#35414e; background:#0b1016 }
 :root[data-finish=lattice] { --orange:#74f0cc; --mint:#ffce72; --surface:#152022; --edge:#2f4847 }
 :root[data-finish=opal] { --orange:#c2aeff; --mint:#65e7fd; --surface:#1d192b; --edge:#49415c }
 :root[data-finish=ink] { --orange:#88bdff; --mint:#fec081; --surface:#161c29; --edge:#374761 }
@@ -12,23 +11,6 @@ main { isolation:isolate }
 #play:hover,.primary:hover { background:color-mix(in srgb,var(--orange),white 35%) }
 :is(#patterns,#shapes) [aria-pressed=true],.patch-row:has(.load[aria-pressed=true]) { background:color-mix(in srgb,var(--orange) 13%,var(--surface)); border-color:color-mix(in srgb,var(--orange) 42%,var(--surface)); box-shadow:none; color:var(--orange) }
 .patch-row:has(.load[aria-pressed=true]) .load { color:var(--orange) }
-.bar,.floating .bar { background:linear-gradient(177deg,color-mix(in srgb,var(--surface),white 6%),var(--surface)); color:white }
-.bar>[data-act],.bar>.grip { color:#c5c8d1 }
-.bar button { text-shadow:0 1px 2px #080910 }
-[data-finish=liquid] .bar { background:linear-gradient(#293746 0,#182332 14%,#121b29 74%,#273242 99%); box-shadow:inset 0 1px #bdeaff4a,0 1px #080e16 }
-[data-finish=liquid] .panel { box-shadow:inset 0 0 0 1px #a3e7ff0d,0 2px 6px #0009 }
-[data-finish=liquid] .floating { box-shadow:0 9px 36px #000c,0 0 0 2px #0f131b }
-[data-finish=liquid] .mini { background:linear-gradient(146deg,#415c72,#192836 56%,#213141) }
-[data-finish=ember] .bar { background:linear-gradient(#43271f 0,#241710 11%,#201519 64%,#321810 96%,#7a4e35); box-shadow:inset 0 1px #ffc0906e,0 1px #100c0a }
-[data-finish=ember] .bar>[data-act],[data-finish=ember] .bar>.grip { color:#f1d6c3 }
-[data-finish=ember] .mini { background:linear-gradient(134deg,#793e27,#311c16 55%,#4b2b1e) }
-[data-finish=ember] .bar [aria-selected=true]:not(:only-child) { background:#311e18 }
-[data-renderer=fallback][data-finish=liquid] .bar { background:linear-gradient(115deg,#183a48,#222a45 29%,#203345 65%,#203a49) }
-[data-renderer=fallback][data-finish=ember] .bar { background:linear-gradient(115deg,#3d231a 30%,#805038 56%,#382019 79%) }
-#optic-back { position:fixed; top:0; left:0; pointer-events:none; border-radius:50%; z-index:13; background:radial-gradient(circle at 46% 0%,#1b2b3c,#080e17 70%); box-shadow:0 7px 24px #000a }
-[data-finish=ember] #optic-back { background:radial-gradient(circle at 46% 0%,#4c2719,#150b0c 70%) }
-:root:not([data-renderer=gpu]) #optic-back { display:none }
-:root[data-renderer=gpu][data-finish][data-flat] #compass { --back:#0e0f13f5; --coat:90%; --light:96% }
 #finish { display:flex; gap:7px; border:1px solid var(--edge); background:#101116; padding:0 8px; margin-right:5px; font-size:13px; width:104px; color:var(--ink) }
 #finish::after { content:''; width:6px; height:6px; border:solid var(--dim); border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg); margin-left:auto }
 #finish:hover,#finish:has(+ :popover-open) { border-color:var(--orange) }

@@ -1,13 +1,10 @@
-// Transient pointer intent. Layout proposals never mutate the current session.
-window.dockNavigation = function (d, { state, groups, grid, propose, restore, viewport, place, box, moving, fit, reveal }) {
+// Resolve intent against the resting tree, never against the moving glass.
+window.dockNavigation = function (d, { state, groups, grid, propose, restore, viewport, place, box, fit, reveal, names }) {
   const controls = window.dragControls;
-  const wheel = window.steer;
-  const overlay = d.overlay;
   const b = d.bounds;
-  const size = wheel.size(b.width, b.height);
   const directions = { ArrowLeft:'west', ArrowRight:'east', ArrowDown:'bottom', ArrowUp:'top' };
   const sides = Object.values(directions);
-  const labels = { west:'Split left', east:'Split right', top:'Split above', bottom:'Split below', stack:'Stack', float:'Float', restore:'Dock', swap:'Swap' };
+  const labels = { west:'Left', east:'Right', top:'Above', bottom:'Below', stack:'Stack', float:'Float', restore:'Dock', swap:'Swap', insert:'Insert', fold:'Fold' };
   const inBox = (r,x,y,pad=0) => x>=r.x-pad && y>=r.y-pad && x<=r.x+r.w+pad && y<=r.y+r.h+pad;
   const returning = d.n.rect || state.folded.includes(d.n);
   const strip = document.getElementById('return-strip');
@@ -21,45 +18,58 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     return [n,{track,stops}];
   }));
   const cursor = document.createElement('i'); cursor.id='tab-slot';
-  d.compass = wheel.create(); d.compass.hidden = true;
-  overlay.append(d.compass);
+  const string = document.createElement('div'); string.id='string';
+  const thread = document.createElement('div'); thread.id='thread';
+  d.overlay.append(thread);
+  const readout = document.createElement('div'); readout.id='intent';
+  d.overlay.append(string,readout);
   d.ratio = controls.ratio();
   strip.hidden = false;
   strip.innerHTML = icon(returning?'dock':'fold') + (returning?'Return to dock':'Fold to shelf');
   const cache = new Map();
   function proposal(zone, target, slot) {
-    const token = [d.movingKey,zone,target?.id,slot,d.ratio].join(':');
-    if (!cache.has(token)) cache.set(token, zone==='restore' ? restore(d.n) : propose(d.n.id,d.movingKey,target?.id,zone,slot,d.ratio));
-    return cache.get(token);
+    const key = [d.movingKey,zone,target?.id,slot,d.ratio].join(':');
+    if (!cache.has(key)) {
+      if (cache.size>=64) cache.clear();
+      cache.set(key,zone==='restore' ? restore(d.n) : propose(d.n.id,d.movingKey,target?.id,zone,slot,d.ratio));
+    }
+    return cache.get(key);
   }
   function lock() {
-    if (d.locked) { d.locked=null; d.side=null; }
-    else if (d.target) d.locked={target:d.target, x:d.event.clientX-b.left, y:d.event.clientY-b.top};
+    if (d.locked) { d.locked=null; d.side=null; d.ratio=d.base; }
+    else if (d.target) {
+      d.locked={target:d.target, x:d.event.clientX-b.left, y:d.event.clientY-b.top};
+      d.base=d.ratio;
+    }
+  }
+  function size(value) {
+    d.ratio=value;
+    if (d.locked) { d.base=value; d.locked.manual=true; }
   }
   function key(e) {
     d.keys=e;
     if (e.type==='keydown' && !e.repeat) {
       if (e.code==='Space') lock();
       if (directions[e.key] && d.target) {
-        d.locked ||= {target:d.target,x:d.cx-b.left,y:d.cy-b.top};
+        if (!d.locked) lock();
         d.pinX=d.event.clientX;d.pinY=d.event.clientY;
         d.side = directions[e.key];
       }
-      if (['1','2','3'].includes(e.key)) d.ratio = [.33,.5,.67][Number(e.key)-1];
+      if (['1','2','3'].includes(e.key)) size([.33,.5,.67][Number(e.key)-1]);
     }
     update(d.event,e);
   }
   function spin(delta) {
-    d.ratio = Math.round(clamp(d.ratio - Math.sign(delta)*.05,.2,.8)*100)/100;
+    size(Math.round(clamp(d.ratio - Math.sign(delta)*.05,.2,.8)*100)/100);
     update(d.event);
   }
-  function insert(track,stops,hit,x) {
+  function insert({track,stops},hit,x) {
     let slot=0;
     while (slot+1<stops.length && x>=(stops[slot]+stops[slot+1])/2) slot++;
     d.drop=proposal('insert',hit,slot);
     if (d.drop) {
       place(cursor,box(clamp(stops[slot],track.x,track.x+track.w)-1.5,track.y+5,3,track.h-10));
-      if (!cursor.isConnected) overlay.append(cursor);
+      if (!cursor.isConnected) d.overlay.append(cursor);
     } else cursor.remove();
   }
   function chooseTarget(hit,x,y) {
@@ -68,28 +78,43 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     const target = from && !hit?.rect && inBox(grid.panes[from.id],x,y,from.rect?4:14) ? from : hit;
     return target===d.n && (d.movingKey==null || d.n.tabs.length===1 || d.n.rect || y<d.r.y+42) ? null : target;
   }
-  function steerInto(target,x,y,scroll,mode) {
-    const r=grid.panes[target.id];
-    const anchor=d.locked || {x:r.x+r.w/2,y:r.y+r.h/2-scroll};
-    const radius=size/2;
-    const cx=clamp(anchor.x,radius,b.width-radius), cy=clamp(anchor.y,radius,b.height-radius);
-    d.cx=cx+b.left; d.cy=cy+b.top;
-    place(d.compass,box(cx-radius,cy-radius+scroll,size,size));
-    const dx=x-cx, dy=y-cy-scroll;
-    let zone = d.side || wheel.pick(dx,dy,target===d.target?d.zone:null,r,size);
-    if (mode==='split' && zone==='stack') zone=sides.includes(d.zone)?d.zone:(dx<0?'west':'east');
+  function aim(target,x,y,scroll,mode) {
+    const r=grid.panes[target.id], prior=target===d.target ? d.zone : null;
+    let zone = steer.edge(x,y,r,prior,mode==='split');
+    if (d.locked) {
+      const dx=x-d.locked.x, dy=y-scroll-d.locked.y, length=Math.hypot(dx,dy);
+      zone=d.side || steer.pull(dx,dy,prior,mode==='split');
+      if (!d.side && !d.locked.manual) d.ratio=zone==='stack' ? d.base : steer.tension(length);
+      place(string,box(d.locked.x,d.locked.y+scroll,length,2));
+      string.style.transform=`rotate(${Math.atan2(dy,dx)}rad)`;
+    }
     if (mode==='stack' || target.rect) zone='stack';
     if (mode==='swap') zone='swap';
-    const options = {};
-    for (const z of [...sides,'stack']) options[z]=proposal(z,target);
-    if (zone==='swap') options.swap=proposal('swap',target);
-    d.drop=options[zone];
+    d.drop=proposal(zone,target);
     const result=d.drop?.next.panes;
     const axis=['west','east'].includes(zone)?'w':'h';
     const ratio = result && sides.includes(zone) ? result[d.drop.id][axis]/(result[d.drop.id][axis]+result[target.id][axis]) : d.ratio;
-    wheel.paint(d.compass,{zone,options,ratio,locked:!!d.locked});
     d.percent=Math.round(ratio*100);
     return zone;
+  }
+  // Crossing a divider is free. Tracing along it opens the whole shared span.
+  function trace(x,y,enabled) {
+    let cut=d.trace;
+    if (!enabled || !cut || !inBox(cut.seam.r,x,y,16)) {
+      const seam=enabled && grid.seams.find(s=>inBox(s.r,x,y,7));
+      d.trace=cut=seam ? {seam,x,y,index:grid.seams.indexOf(seam)} : null;
+    }
+    thread.hidden=true;
+    if (!cut) return;
+    const vertical=cut.seam.x, {r}=cut.seam;
+    const travel=Math.abs(vertical?y-cut.y:x-cut.x);
+    if (travel>30) cut.open=true;
+    if (cut.open) return proposal('splice',null,cut.index);
+    if (travel>4 && proposal('splice',null,cut.index)) {
+      thread.hidden=false;
+      thread.classList.toggle('row',!vertical);
+      place(thread,vertical ? box(r.x+r.w/2-1.5,y-66,3,132) : box(x-66,r.y+r.h/2-1.5,132,3));
+    }
   }
   function update(e, keys=d.keys || e) {
     const mode=controls.action(keys), x=e.clientX-b.left, sy=e.clientY-b.top;
@@ -97,50 +122,53 @@ window.dockNavigation = function (d, { state, groups, grid, propose, restore, vi
     const over=x>=0 && x<b.width && sy>=0 && sy<b.height;
     const top=sy<0 && e.clientY>=0 && e.clientX>=0 && e.clientX<=innerWidth;
     const bottom=sy>=b.height && e.clientY<innerHeight && e.clientX>=0 && e.clientX<innerWidth;
-    if (mode!==d.modeKey) {
-      d.modeKey=mode; d.movingKey=mode==='group'?undefined:d.key;
-      moving(d);
-    }
-    const hit=over && available.find(n=>inBox(n===d.n && n.rect?strips.get(n).track:grid.panes[n.id],x,y) && (n!==d.n || (d.movingKey && n.tabs.length>1)));
+    d.modeKey=mode; d.movingKey=mode==='group'?undefined:d.key;
+    const hit=over && available.find(n=>inBox(n===d.n && n.rect?strips.get(n).track:grid.panes[n.id],x,y,n.rect?0:5) && (n!==d.n || (d.movingKey && n.tabs.length>1)));
     const header=strips.get(hit);
     let zone='', target=null;
+    const splice=trace(x,y,over && !d.locked && !hit?.rect && ['auto','group','split'].includes(mode));
     d.drop=null;
-    if (top) {
+    if (splice) {
+      zone='splice'; d.drop=splice; d.percent=Math.round(splice.share*100);
+    } else if (top) {
       zone=returning?'restore':'fold'; d.drop=proposal(zone);
     } else if (bottom || (over && mode==='float')) {
       zone='float'; d.drop=proposal('float');
     } else if (over && !d.locked && ['auto','group'].includes(mode) && header && inBox(header.track,x,y) && y>=header.track.y+5) {
-      zone='insert';insert(header.track,header.stops,hit,x);
+      zone='insert';target=hit;insert(header,hit,x);
     } else if (over) {
       target=chooseTarget(hit,x,y);
-      if (target) zone=steerInto(target,x,y,scroll,mode);
+      if (target) zone=aim(target,x,y,scroll,mode);
     }
     if (zone!=='insert') cursor.remove();
-    d.compass.hidden=!target;
     strip.classList.toggle('armed',top && !!d.drop);
     rail.classList.toggle('armed',zone==='float' && !!d.drop);
-    // Alt placement follows the pointer instead of opening at the source. Reuse the
-    // proposed tree, but move only its prospective window, never a live pane.
-    let placed=false;
+    string.hidden=!d.locked || !target;
+    d.overlay.toggleAttribute('data-locked',!!d.locked);
     if (zone==='float' && d.drop) {
       const {next,s,id}=d.drop, r=next.panes[id];
-      const actual=fit({...r,x:Math.round(x-r.w/2),y:Math.round(y-21)},next.frame);
-      placed=r.x!==actual.x || r.y!==actual.y;
-      if (placed) s.floats.find(n=>n.id===id).rect=next.panes[id]=actual;
+      const actual=fit({...r,x:Math.round(x-Math.min(d.grabX,r.w-24)),y:Math.round(y-d.grabY)},next.frame);
+      s.floats.find(n=>n.id===id).rect=next.panes[id]=actual;
     }
-    const changed = placed || d.zone!==zone || d.target!==target || d.scroll!==scroll || d.lastRatio!==d.ratio || d.lastMode!==mode || d.lastLock!==d.locked;
-    Object.assign(d,{zone,target,scroll,lastRatio:d.ratio,lastMode:mode,lastLock:d.locked});
-    controls.legend(d.locked?'steer':mode==='auto' && zone?zone:mode,d.ratio);
-    if (!changed) return;
+    Object.assign(d,{zone,target,scroll});
+    const split=zone==='splice' || sides.includes(zone);
+    controls.legend(d.locked?'steer':mode==='auto' && zone?zone:mode,split && d.drop ? d.percent/100 : d.ratio);
+    const label = !thread.hidden ? (d.trace.seam.x ? 'Trace ↕ to splice' : 'Trace ↔ to splice') :
+      !d.drop ? (zone ? 'No change' : 'Release to cancel') : zone==='splice' ? `Splice · ${d.percent}%` : labels[zone] +
+      (sides.includes(zone) ? ` · ${d.percent}%` : target ? ` · ${names[target.active]}` : '');
+    if (label!==readout.textContent) readout.textContent=label;
+    readout.hidden=!over || (!zone && !d.locked);
+    readout.style.transform=`translate(${clamp(x,80,b.width-80)}px,${y+(sy<62?33:-57)}px) translateX(-50%)`;
+    d.offset=0;
     if (d.drop && zone!=='insert' && zone!=='fold') {
       const r=d.drop.next.panes[d.drop.id], frame=d.drop.next.frame;
-      const offset=scroll-reveal(r,frame);
-      place(d.preview,{...r,y:r.y+offset});
+      d.offset=scroll-reveal(r,frame);
+      place(d.preview,{...r,y:r.y+d.offset});
       d.preview.dataset.zone=zone;
-      d.preview.firstChild.textContent=labels[zone]+(sides.includes(zone)?` · ${d.percent}%`:'');
-      if (!d.preview.isConnected) overlay.prepend(d.preview);
+      d.preview.toggleAttribute('data-row',zone==='splice' && !d.trace.seam.x);
+      if (d.preview.firstChild.textContent!==label) d.preview.firstChild.textContent=label;
+      if (!d.preview.isConnected) d.overlay.prepend(d.preview);
     } else d.preview.remove();
-    window.dockPaint?.();
   }
   return {update, key, spin, lock, close(){strip.hidden=true;strip.classList.remove('armed');}};
 };
