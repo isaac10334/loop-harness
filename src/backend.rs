@@ -145,7 +145,10 @@ impl Backend {
                 let executable = PathBuf::from(bin);
                 if !executable.is_absolute()
                     || !executable.is_file()
-                    || (cfg!(windows) && executable.extension() != Some("exe".as_ref()))
+                    || (cfg!(windows)
+                        && !executable
+                            .extension()
+                            .is_some_and(|e| e.eq_ignore_ascii_case("exe")))
                 {
                     return Err("Select an absolute native Loop executable");
                 }

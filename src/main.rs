@@ -132,13 +132,12 @@ async fn change(
         };
         let stop = matches!(command, Command::Stop { .. });
         let mut worker = room.worker.lock().map_err(|_| Error::Storage)?;
-        let prompt = chat.commit(command, !inspect && desk.backend.is_some())?;
+        let (page, prompt) = chat.commit(command, !inspect && desk.backend.is_some())?;
         let work = if inspect {
             Some(Work::Inspect)
         } else {
             prompt.map(Work::Prompt)
         };
-        let page = chat.page(None)?;
         if stop && let Some(handle) = worker.take() {
             handle.abort()
         }

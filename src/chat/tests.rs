@@ -3,6 +3,26 @@ use rusqlite::Connection;
 use tempfile::tempdir;
 
 #[test]
+fn failed_projection_rolls_back_before_worker_dispatch() {
+    let dir = tempdir().unwrap();
+    let mut chat = Chat::open(&dir.path().join("projection.sqlite")).unwrap();
+    chat.0.execute_batch("CREATE TRIGGER invalid_reply AFTER INSERT ON turn BEGIN UPDATE turn SET reply=x'ff'; END;").unwrap();
+    assert!(matches!(
+        chat.commit(
+            Send {
+                revision: 0,
+                text: "test".into()
+            },
+            true
+        ),
+        Err(Error::Storage)
+    ));
+    let page = chat.page(None).unwrap();
+    assert_eq!(page.revision, 0);
+    assert!(page.turns.is_empty());
+}
+
+#[test]
 fn correction_is_revision_checked_and_never_rewrites_a_sent_prompt() {
     let dir = tempdir().unwrap();
     let file = dir.path().join("brief.sqlite");
@@ -25,7 +45,7 @@ fn correction_is_revision_checked_and_never_rewrites_a_sent_prompt() {
         text: "go".into(),
     };
     assert!(matches!(chat.commit(send(1), true), Err(Error::Conflict)));
-    let sent = chat.commit(send(2), true).unwrap().unwrap();
+    let sent = chat.commit(send(2), true).unwrap().1.unwrap();
     assert_eq!(
         sent,
         "Task intent:\nReview\n\nReviewed context:\nrevised\n\nMessage:\ngo"
@@ -36,7 +56,7 @@ fn correction_is_revision_checked_and_never_rewrites_a_sent_prompt() {
         turn: 1,
     })
     .unwrap();
-    assert!(chat.commit(send(5), false).unwrap().is_none());
+    assert!(chat.commit(send(5), false).unwrap().1.is_none());
     drop(chat);
     let page = Chat::open(&file).unwrap().page(None).unwrap();
     assert_eq!(page.brief.context, "next");

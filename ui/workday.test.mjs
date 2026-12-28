@@ -42,7 +42,8 @@ async function openDesk(t, viewport) {
   const url = String(line).match(/http:\/\/127\.0\.0\.1:\d+\/#\w+/)?.[0];
   assert.ok(url, "service must print a private loopback URL");
   browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: "chrome" });
-  const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+  const page = await context.newPage();
   page.setDefaultTimeout(6000);
   // Playwright navigation errors can include the private fragment.
   await page.goto(url).catch(() => assert.fail("Could not open the local desk"));
@@ -151,11 +152,25 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
 
     await toggle.press("Space");
     await checkFold(false);
+    assert.match(await page.locator(".note").innerText(), /Message \+ saved brief to fixture/);
     await page.locator("#send").press("Enter");
     await history.getByText("Fixture reply 2", { exact: true }).waitFor();
     await page.locator("#state").filter({ hasText: /^complete$/ }).waitFor();
     assert.equal(await draft.inputValue(), "");
     assert.deepEqual(prompts, [unrelated, `Task intent:\n${task}\n\nReviewed context:\n${notes}\n\nMessage:\n${message}`]);
     await checkLayout(page);
+
+    // A clean view may follow another view's correction, but not silently.
+    const other = await page.context().newPage();
+    await other.goto(page.url()).catch(() => assert.fail("Could not reopen desk"));
+    await other.locator("#draft:enabled").waitFor();
+    if (narrow) await other.click("#toggle-brief");
+    await other.fill("#brief-context", "From another view");
+    await other.click(".brief-save");
+    await page.getByText(/brief changed in another view/).waitFor();
+    await checkFold(true);
+    assert.equal(await context.inputValue(), "From another view");
+    assert.equal(prompts.length, 2);
+    await other.close();
   });
 }

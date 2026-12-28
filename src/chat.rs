@@ -134,7 +134,11 @@ impl Chat {
     }
 
     pub fn page(&self, before: Option<i64>) -> Result<Page, Error> {
-        let (revision, draft, brief) = self.0.query_row(
+        Self::snapshot(&self.0, before)
+    }
+
+    fn snapshot(db: &Connection, before: Option<i64>) -> Result<Page, Error> {
+        let (revision, draft, brief) = db.query_row(
             "SELECT revision,draft,intent,context FROM conversation",
             [],
             |r| {
@@ -148,13 +152,12 @@ impl Chat {
                 ))
             },
         )?;
-        let active = self
-            .0
+        let active = db
             .query_row("SELECT id FROM turn WHERE status='streaming'", [], |r| {
                 r.get(0)
             })
             .optional()?;
-        let mut query = self.0.prepare_cached(
+        let mut query = db.prepare_cached(
             "SELECT id,prompt,reply,status,input_tokens,output_tokens,cached_tokens FROM turn WHERE id < ? ORDER BY id DESC LIMIT ?",
         )?;
         let mut turns = query
@@ -221,7 +224,11 @@ impl Chat {
 
     // Compose under the same revision fence that clears the draft. Neither
     // an inspection nor the offline fixture can cause context to be sent.
-    pub fn commit(&mut self, command: Command, model: bool) -> Result<Option<String>, Error> {
+    pub fn commit(
+        &mut self,
+        command: Command,
+        model: bool,
+    ) -> Result<(Page, Option<String>), Error> {
         let mut outbound = None;
         let tx = self.0.transaction()?;
         // Stream progress never invalidates an edit. All view mutations do.
@@ -294,8 +301,10 @@ impl Chat {
                 }
             }
         }
+        // A failed projection must not commit a Stop or Send without dispatch.
+        let page = Self::snapshot(&tx, None)?;
         tx.commit()?;
-        Ok(outbound)
+        Ok((page, outbound))
     }
 
     // No detached producer, unbounded queue or pending callback: each tick

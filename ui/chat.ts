@@ -77,13 +77,7 @@ function project(current: Page) {
     h("text", { key: "state", text: failed ? "Disconnected" : state }),
     button("older", "Earlier", !current.older), button("newer", "Newer", !cursors.length),
     button("latest", "Jump to latest", false),
-    h("column", { key: "history", label: "Transcript" }, current.turns.map(turn => {
-      const key = `turn-${turn.id}`;
-      return h("column", { key },
-        h("text", { key: `${key}-user`, label: `You · ${turn.id}`, text: turn.prompt }),
-        h("text", { key: `${key}-reply`, label: `Local · ${turn.status}`, text: turn.reply }),
-      );
-    })),
+    h("column", { key: "history", label: "Transcript" }),
     h("input", { key: "draft", label: "Message", value: input }),
     h("text", { key: "saved", text: failed ? "Check draft" : composing || dirty || saving ? "Not saved" : "Saved" }),
     button("inspect", "List tasks…", !current.root || !!current.active || !!intent || composing || dirty || saving || !!input),
@@ -98,7 +92,17 @@ function setText(node: Element, value: string) {
 
 // Preserve the actual text nodes, focus and selection. Only the growing reply
 // gets appendData; paging replaces the bounded window, not the editor.
-function history(nodes: readonly UiNode[]) {
+const transcriptView = surface(() => {});
+function history(turns: Turn[]) {
+  // An eight-turn window can exceed the frame budget after JSON escaping.
+  // Validate one read-only turn at a time, independent of the composer frame.
+  const nodes = turns.map(turn => {
+    const key = `turn-${turn.id}`;
+    return transcriptView.render(h("column", { key },
+      h("text", { key: `${key}-user`, label: `You · ${turn.id}`, text: turn.prompt }),
+      h("text", { key: `${key}-reply`, label: `Local · ${turn.status}`, text: turn.reply }),
+    ));
+  });
   const keep = new Set(nodes.map(node => node.key));
   for (const row of Array.from(transcript.children)) {
     if (!keep.has(row.id)) row.remove();
@@ -144,14 +148,15 @@ function render() {
     other.hidden = false;
     other.href = `${second ? "/" : "/?room=2"}#${token}`;
     setText(other, `Open chat ${second ? 1 : 2}`);
-    setText(document.querySelector(".note")!, `Chat ${second ? 2 : 1} · Send shares only this message with ${page.model}`);
+    const scope = page.brief.intent || page.brief.context ? "Message + saved brief" : "Message only";
+    setText(document.querySelector(".note")!, `Chat ${second ? 2 : 1} · ${scope} to ${page.model}`);
     draft.placeholder = "Send one prompt…";
     byId("inspect").hidden = !page.root;
   }
   for (const node of view.render(project(page)).children!) {
     const el = byId(node.key);
     switch (node.type) {
-      case "column": history(node.children ?? []); break;
+      case "column": history(page.turns); break;
       case "text": setText(el, node.text!); break;
       case "button":
         setText(el, node.text!);
@@ -225,14 +230,21 @@ async function pump() {
     // once, never resubmit Stop (especially not against a different turn).
     const lateStop = action?.kind === "stop" && response.status === 409;
     if (lateStop) {
-      response = await fetch(api, { signal, headers: { Authorization: `Bearer ${token}` } });
+      response = await fetch(api, { signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]), headers: { Authorization: `Bearer ${token}` } });
     }
     if (!response.ok) throw new Error(String(response.status));
     const next: Page = await response.json();
     if (signal.aborted) return;
     if ((!action || lateStop) && page && next.revision !== page.revision &&
         (dirty || editor.dirty() || composing || (intent && !lateStop))) throw new Error("409");
-    if (action) byId("problem").textContent = lateStop ? "Stop arrived too late. Showing the current conversation." : "";
+    if (action) byId("problem").textContent = !lateStop ? "" : next.active === action.turn
+      ? "Conversation changed. The turn is still running. Choose Stop again to cancel."
+      : "Stop arrived too late. Showing the current conversation.";
+    if (page && action?.kind !== "brief" &&
+        (next.brief.intent !== page.brief.intent || next.brief.context !== page.brief.context)) {
+      folded = false;
+      byId("problem").textContent += " The brief changed in another view. Review it before sending.";
+    }
     if (action && "text" in action && input === action.text && !composing) dirty = false;
     if (!dirty && !composing) input = next.draft;
     if (action?.kind === "brief") editor.acknowledge(next.brief);
