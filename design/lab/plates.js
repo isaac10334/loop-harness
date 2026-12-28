@@ -34,6 +34,7 @@ function plate(id) {
     patch: `<path stroke-width="2" d="M8 10C30 10 18 30 40 30M8 30C28 30 20 10 40 10"/>` + repeat(4, i => `<circle cx="${i%2?40:8}" cy="${i<2?10:30}" r="4" fill="${ink}"/>`),
     relay: `<path d="M24 5v6M2 17v7m44-7v7"/><rect x="6" y="10" width="36" height="22" rx="10" fill="${ink}"/><rect x="11" y="15" width="26" height="12" rx="6" fill="#141323"/><path stroke-width="3" d="M18 20v2m12-2v2"/>`,
     liquid: `<g fill="${ink}"><path d="M6 31C-2 19 13 17 17 12S35 4 33 15 23 19 20 28 10 37 6 31Z"/><circle cx="37" cy="28" r="6"/></g>`,
+    workday: `<circle cx="24" cy="20" r="12" fill="${ink}"/><ellipse cx="24" cy="20" rx="23" ry="7" transform="rotate(-32 24 20)"/><circle cx="39" cy="8" r="3" fill="currentColor"/>`,
     forecast: `<circle cx="31" cy="13" r="10" fill="${ink}"/>` + repeat(5, i=>`<path d="M2 ${23+i*3}q9-8 23-3t21-1"/>`),
   }[id];
   return `<svg class="plate" viewBox="0 0 48 40" aria-hidden="true"><defs><linearGradient id="ink-${id}" x2=".75" y2="1"><stop stop-color="white"/><stop offset=".55" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".35"/></linearGradient></defs><g stroke="${ink}">${picture}</g></svg>`;

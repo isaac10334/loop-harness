@@ -98,7 +98,7 @@ function render() {
     const frame = $('iframe', pane);
     frame.title = name + (side ? ' comparison' : '');
     const finish = id === 'dock' && side === 1 && chosen[0] === 'dock' ? '#pool' : '';
-    $('.launch', pane).href = frame.src = `${id}/index.html${finish}`;
+    $('.launch', pane).href = frame.src = `${id==='workday'?'../orbit':id}/index.html${finish}`;
     for (const [key, text] of [['pick', `Shortlist ${name}`], ['reset', `Reset ${name}`], ['launch', `Open fresh ${name} in a new tab`]]) {
       const el = $('.' + key, pane);
       el.setAttribute('aria-label', text);

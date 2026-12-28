@@ -27,7 +27,8 @@ const input = selector => p.locator(selector).inputValue();
 const count = selector => p.locator(selector).count();
 const capture = name => process.env.CAPTURE && p.screenshot({path:fileURLToPath(new URL(`${name}.png`, captures))});
 async function open(name) {
-  await p.goto(new URL(name ? `${name}/index.html` : 'index.html#widget', root).href);
+  const folder = name === 'workday' ? '../orbit' : name;
+  await p.goto(new URL(folder ? `${folder}/index.html` : 'index.html#widget', root).href);
   await p.evaluate(() => document.fonts.ready.then(() => true));
   assert.deepEqual(errors, [], name);
 }
@@ -68,7 +69,11 @@ try {
   await p.emulateMedia({reducedMotion:'reduce'});
   await open();
   const studies = await p.locator('nav a').evaluateAll(items => items.map(a => a.dataset.key));
-  assert.equal(studies.length,13);
+  assert.equal(studies.length,14);
+  assert.ok(studies.includes('workday'));
+  await click('nav [data-key=workday]');
+  await p.frameLocator('iframe').locator('#work[data-panel=scene] path-lens').waitFor();
+  await click('nav [data-key=widget]');
   await click('#gpu-filter');
   assert.equal(await count('nav a:visible'),7);
   await p.locator('nav [data-key=pixels]').press('ArrowUp');
