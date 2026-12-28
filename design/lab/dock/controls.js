@@ -1,0 +1,143 @@
+(() => {
+  'use strict';
+  const guide = document.getElementById('guide');
+  const rail = document.getElementById('rail');
+  const bindings = [
+    ['default', 'No key', 'auto'],
+    ['shift', 'Shift', 'stack'],
+    ['ctrl', 'Ctrl / ⌘', 'swap'],
+    ['alt', 'Alt', 'float'],
+  ];
+  const operations = {
+    auto: ['Auto', 'Aim for the center to stack or an edge to split.'],
+    stack: ['Stack', 'Add the tab to the target panel.'],
+    swap: ['Swap', 'Exchange positions with the target.'],
+    float: ['Float', 'Place a floating window under the pointer.'],
+    split: ['Split', 'Make a new panel at the nearest edge.'],
+    group: ['Group', 'Move the whole group instead of one tab.'],
+  };
+  const ratios = [0.33, 0.5, 0.67];
+  const options = selected => Object.entries(operations).map(([op, [title]]) =>
+    `<option value="${op}" ${selected === op ? 'selected' : ''}>${title}</option>`).join('');
+
+  guide.innerHTML = `
+    <form method="dialog">
+      <h2 id="guide-title">Dock guide</h2>
+      <p>Drag a tab or use the grip to move its group. Hold a key to switch mid-drag.</p>
+      <div class="drag-profile">
+        <div class="drag-bindings">
+          ${bindings.map(([id, key, initial]) => `
+            <label data-binding="${id}">
+              <kbd>${key}</kbd><select id="drag-${id}" aria-label="${key} drag">${options(initial)}</select>
+            </label>`).join('')}
+        </div>
+        <div id="drag-example">
+          <div class="drag-map" aria-hidden="true">
+            <div class="drag-scope"><svg viewBox="0 0 104 34" preserveAspectRatio="none"><path d="M0 21C17-31 34 66 52 15S87 60 104 12"/></svg></div>
+            <div class="drag-stack"></div>
+            <div class="drag-meter"><svg viewBox="0 0 90 34" preserveAspectRatio="none"><path d="M0 30V18h6v12zm12 0V6h6v24zm12 0V0h6v30zm12 0V13h6v17zm12 0V7h6v23zm12 0V18h6v12zm12 0V10h6v20zm12 0V22h6v8z"/></svg></div>
+          </div>
+          <div aria-live="polite" aria-atomic="true"><strong></strong> <span></span></div>
+        </div>
+      </div>
+      <div class="drag-ratios" role="radiogroup" aria-label="Starting split size">
+        <strong>Split size</strong>
+        ${ratios.map(n => `<label><input type="radio" name="drag-ratio" value="${n}" ${n === .5 ? 'checked' : ''}><span style="--size:${Math.round(n*100)}%">${Math.round(n*100)}%</span></label>`).join('')}
+      </div>
+      <details id="guide-keys">
+        <summary>Gestures &amp; shortcuts</summary>
+        <dl>
+          <dt>Steer</dt><dd>While dragging, press <kbd>Space</kbd>, right-click or tap with a second finger to lock the wheel at the pointer. Move to steer. <kbd>Enter</kbd> drops, <kbd>Esc</kbd> cancels.</dd>
+          <dt>Scroll</dt><dd>Hold near the top or bottom edge.</dd>
+          <dt>Split</dt><dd>Pin a side with the arrow keys. Scroll or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to resize. Double-click a seam for equal sizes.</dd>
+          <dt>Tabs</dt><dd>Drop on a tab face to insert. <kbd>Ctrl + Shift + ← / →</kbd> reorders. <kbd>Shift + F10</kbd> opens Arrange.</dd>
+          <dt>Shelf</dt><dd>Drag up to the top strip to fold, or double-click a panel header to fold its group. Click a shelf tab to restore, or drag it out to relocate.</dd>
+          <dt>Float</dt><dd>Use Float (<kbd>Alt</kbd> by default) to place at the pointer, or drop on the bottom rail. Hold <kbd>Shift</kbd> to skip edge magnets when moving or resizing a window.</dd>
+          <dt>Dock</dt><dd>Drag a floating grip and press <kbd>Space</kbd> to steer, or double-click it to dock. Drag the grip or a shelf tab to the top strip to return home.</dd>
+          <dt>Layout history</dt><dd><kbd>Ctrl + Z</kbd> undo <span>·</span> <kbd>Ctrl + Shift + Z</kbd> redo</dd>
+        </dl>
+      </details>
+      <div class="drag-actions"><button type="button" id="drag-reset">Restore defaults</button><button class="primary" id="guide-done">Done</button></div>
+    </form>`;
+
+  const form = guide.querySelector('form');
+  const example = guide.querySelector('#drag-example');
+  const choice = key => form.elements[`drag-${key}`].value;
+  const modifier = e => e.altKey ? 'alt' : e.ctrlKey || e.metaKey ? 'ctrl' : e.shiftKey ? 'shift' : 'default';
+  const ratio = () => Number(form.elements['drag-ratio'].value);
+
+  function preview(key = 'default', op = choice(key)) {
+    for (const row of form.querySelectorAll('[data-binding]')) {
+      row.toggleAttribute('data-lit', row.dataset.binding === key);
+    }
+    if (example.dataset.mode === op) return;
+    example.dataset.mode = op;
+    example.querySelector('strong').textContent = operations[op][0];
+    example.querySelector('span').textContent = operations[op][1];
+  }
+
+  // Key preview is local to the open guide. Native select and dialog shortcuts
+  // are left alone, including arrow navigation, Escape and Shift+Tab.
+  form.querySelectorAll('[data-binding]').forEach(row => {
+    const highlight = () => preview(row.dataset.binding);
+    row.onpointerenter = highlight;
+    row.addEventListener('focusin', highlight);
+  });
+  guide.onkeydown = guide.onkeyup = event => {
+    if (['Shift','Control','Meta','Alt'].includes(event.key)) preview(modifier(event));
+  };
+  form.onchange = event => {
+    const key = event.target.closest('[data-binding]')?.dataset.binding;
+    if (key) preview(key);
+    else preview('', 'split');
+    refresh();
+  };
+  guide.querySelector('#drag-reset').onclick = () => {
+    form.reset();
+    preview();
+    refresh();
+  };
+  guide.addEventListener('close', () => {
+    guide.querySelector('#guide-keys').open = false;
+    preview();
+  });
+
+  // The rail remains one drop target. Keep the same nodes for every pointer
+  // sample; only change a label when the intent or split size actually changes.
+  rail.innerHTML = `
+    <strong class="drag-mode"></strong>
+    ${bindings.slice(1).map(([id,key]) => `<span class="drag-mod" data-key="${id}"><kbd>${key}</kbd> <span></span></span>`).join('')}
+    <span class="drag-steer"><kbd>Space</kbd><span> / right-click</span> Steer</span>
+    <span class="drag-enter"><kbd>Enter</kbd> Drop</span>
+    <span class="drag-size"><span>Split </span><b></b></span>
+    <strong class="drag-float">Float ↓</strong>`;
+  const modeText = rail.querySelector('.drag-mode');
+  const sizeText = rail.querySelector('.drag-size b');
+  const chips = [...rail.querySelectorAll('[data-key]')];
+  let pressed = 'default';
+  function action(event) {
+    pressed = modifier(event);
+    return choice(pressed);
+  }
+  const destinations = {fold:'Fold', restore:'Restore', insert:'Insert', home:'Home', steer:'Steer',
+    west:'Split ←', east:'Split →', top:'Split ↑', bottom:'Split ↓'};
+  function legend(mode = choice('default'), size = ratio()) {
+    const name = operations[mode]?.[0] || destinations[mode] || 'Split';
+    const percent = `${Math.round(size*100)}%`;
+    if (modeText.textContent !== name) modeText.textContent = name;
+    if (sizeText.textContent !== percent) sizeText.textContent = percent;
+    if (rail.dataset.modifier !== pressed) {
+      rail.dataset.modifier = pressed;
+      for (const chip of chips) chip.toggleAttribute('data-lit', chip.dataset.key === pressed);
+    }
+  }
+  function refresh() {
+    pressed = 'default';
+    example.style.setProperty('--share', ratio());
+    for (const chip of chips) chip.querySelector('span').textContent = operations[choice(chip.dataset.key)][0];
+    legend();
+  }
+  preview();
+  refresh();
+  window.dragControls = { action, ratio, legend };
+})();

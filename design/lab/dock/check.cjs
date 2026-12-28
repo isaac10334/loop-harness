@@ -47,7 +47,7 @@ const path = require('node:path');
     assert.deepEqual(await box('#p-presets'),predicted);await page.keyboard.press('Control+z');console.log('split matches guide');
     const [cx,cy]=await point('#p-wave'),[edge]=await point('#p-wave',1);
     await drag('#tab-seq','#p-wave');assert(await sampled());await snap('pickup');
-    for(const [x,z] of [[cx+24,'stack'],[cx+44,'east'],[cx+24,'east'],[cx+10,'stack'],[edge-2,'east'],[edge+6,'east'],[edge+12,'east'],[edge+20,'west'],[edge-2,'west']]) {
+    for(const [x,z] of [[cx+46,'stack'],[cx+65,'east'],[cx+46,'east'],[cx+30,'stack'],[edge-2,'east'],[edge+6,'east'],[edge+12,'east'],[edge+20,'west'],[edge-2,'west']]) {
       await hover(x,cy);assert.equal(await zone(),z,`unstable handoff at ${x}`);
     }
     let prevY;

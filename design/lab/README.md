@@ -4,7 +4,16 @@ Open [the lab](index.html) directly in desktop Edge. No server, login or service
 
 ## How to explore
 
-[Open the VGPU rack](index.html#dock) to try the new material studies. **VGPU** filters the list without restarting either pane; turn it off for all fourteen. For a direct comparison of panel finishes try [Ember and Opal](index.html#dock+dock). Pick a material with the swatch in the sound desk header and try dragging **Phase** to the center of **Tone** during playback. Drag a grip for the entire group. Hover near the top or bottom to scroll a tall layout. Escape cancels a gesture, Ctrl+Z undoes a committed move. Drag onto a tab label to insert at the marker. Ctrl+Shift+Left/Right moves a tab in its group; Shift+F10 opens Arrange.
+[Open the VGPU rack](index.html#dock) or [play Magnetic Dock full-size](dock/index.html). **VGPU** filters the list without restarting either pane; turn it off for all fourteen. [Compare Liquid and Opal](index.html#dock+dock) or try [the revised brushed Ember](dock/index.html#ember).
+
+### Magnetic Dock
+
+Press Play. Drag **Sequencer** over **Wavetable**, tap **Space** and sweep right. Press **1** to give the sequencer a third of the split. Release to land, or **Esc** to cancel. The highlighted frame reflects minimum pane sizes and the scroll offset after the drop. Try this again with a different material, without stopping the music.
+
+- **Steer:** aim for the hub to stack or a petal to split. Space, right-click or a second finger pins the wheel to the current target. Tap again to unlock. Arrow keys pin a side, 1/2/3 set thirds or half, the wheel adjusts by 5 percentage points and Enter drops. Hover by the top or bottom inside the desk to scroll.
+- **Switch operation:** hold Shift to stack, Ctrl/⌘ to swap or Alt to float. In **Dock guide**, remap these and the plain drag to Auto, Stack, Swap, Float, Split or Group. Choose a starting split fraction. These settings are local to this desk until reload.
+- **Fold or float:** pull a tab or group grip to the top strip to fold it or the bottom strip to float it. Double-click a docked header to fold its group. Click a shelf entry to restore it, or drag it to a new location. Alt places a window beneath the pointer. Grips and sizers snap to nearby edges; hold Shift for precision. Drag a floating grip to the top strip or double-click to return, or tap Space mid-move to steer into another group. A return uses the saved tab gap or split if still available, otherwise a new bottom split.
+- **Edit:** drag onto a tab face to insert, or use Ctrl+Shift+Left/Right. Drag a seam to resize or double-click to equalize. Shift+F10 opens Arrange from a tab. Ctrl+Z undoes a layout change; Ctrl+Shift+Z redoes it. The last docked group stays on the desk. Layout history never rewinds sound edits.
 
 **Compare** opens a second, independent copy at its defaults. Change the selector above either pane. On narrow screens the panes stack; scroll the outer rail between them. [Try two activity controls](index.html#pulse+pulse): set one to Restrained, leave the other Expressive, start both and interrupt each. Compare does not copy edits or synchronize clocks. Changing a pane, closing the second pane or resetting it discards that instance. Switching the sidebar or opening references leaves the instances alone.
 
@@ -31,7 +40,7 @@ Flag a **study** to add it to the shortlist. Open the flag count in the study br
 
 ## Reproduce and check
 
-Use Node 24, npm, Edge and the repo's existing Playwright Core dependency. Both optional GPU bundles are local build output, not checked into Git. They share one pinned dependency tree. The new studies have their own original WGSL shaders, not variations on the Liquid Layout shader. The [small adapter](finish/engine.js) gives them one full-screen VGPU pass with a 16-vector uniform block and a maximum pixel ratio of 1.5. The browser still owns layout, input and sound. The [build](finish/build.mjs) carries VGPU’s [MIT notice](liquid/vgpu/LICENSE).
+Use Node 24, npm, Edge and the repo's existing Playwright Core dependency. Both optional GPU bundles are local build output, not checked into Git. They share one pinned dependency tree. The six standalone studies use original WGSL shaders. Magnetic Dock deliberately reuses [Liquid Layout’s renderer](liquid/glass.js) for Liquid. Its seven-pass scene is clipped to header and steering lenses so that native instrument text and controls stay clear. [The coating shader](dock/coating.js) handles panel edges, landing feedback and the other four finishes. The [small adapter](finish/engine.js) gives them one full-screen VGPU pass with a 16-vector uniform block and a maximum pixel ratio of 1.5. The browser still owns layout, input and sound. The [build](finish/build.mjs) carries VGPU’s [MIT notice](liquid/vgpu/LICENSE).
 
 Use the renderer indicator, not the appearance, to tell whether WebGPU started. When it cannot run, expect labeled CSS or Canvas approximations, or a still frame for the reef. A fresh checkout may log missing local scripts until built. The liquid study keeps its own renderer and [attribution](liquid/README.md).
 
@@ -43,6 +52,10 @@ node design/lab/finish/build.mjs
 node design/tools/check-lab.mjs
 node design/tools/check-finishes.mjs
 node design/lab/dock/check.cjs
+node design/lab/dock/check-steer.cjs
+node design/lab/dock/check-controls.cjs
+node design/lab/dock/check-gestures.cjs
+node design/lab/dock/check-glass.cjs
 npm --prefix design/lab/liquid test
 ```
 

@@ -1,0 +1,68 @@
+/* The radial face and its hit model share one diameter. Each lobe is drawn
+   upright on a 252-unit dial, then its icon and legend counter-rotate. */
+#compass {
+  --tint:var(--orange); --plate:color-mix(in srgb,var(--surface) 87%,white);
+  --back:#0e0f13e8; --coat:90%; --light:96%;
+  position:absolute; display:block; container-type:size; border-radius:50%; pointer-events:none;
+  background:var(--back); box-shadow:0 1px 0 1px #08090ab3,0 7px 22px #04050991,inset 0 0 0 1px #fbffff46;
+  user-select:none; font-style:normal;
+}
+#compass[hidden] { display:none }
+:root[data-renderer=gpu] #compass { --back:#0b0d1266; --coat:61%; --light:82% }
+:root[data-renderer=gpu][data-finish=liquid] #compass { --back:#0b101638; --coat:40%; --light:46% }
+#compass i {
+  --paint:color-mix(in srgb,var(--plate) var(--coat),transparent);
+  position:absolute; left:16.6667%; top:1.5873%; width:66.6667%; height:36.508%;
+  display:grid; place-items:center; font-style:normal; color:var(--ink);
+  transform-origin:center 48.4127cqw; transform:rotate(var(--turn));
+}
+#compass .steer-petal { width:100%; height:100%; overflow:visible; fill:var(--paint); stroke:#dfeaff42; stroke-width:1 }
+#compass .steer-rim { fill:none; stroke:#f5f8ff40; stroke-width:1.6; stroke-linecap:round }
+#compass .steer-share { fill:none; stroke:#151516ad; stroke-width:2.5; stroke-dasharray:0 100 }
+#compass i:not(:last-child) .steer-face { padding-bottom:1.6cqw }
+#compass .steer-face {
+  position:absolute; top:15.25cqw; left:50%; width:25cqw; height:25cqw;
+  transform:translate(-50%,-50%) rotate(calc(-1 * var(--turn)));
+  display:grid; align-content:center; justify-items:center; gap:1cqw;
+  font:600 clamp(10px,5.55cqw,14px)/1.12 'Segoe UI Variable Text','Segoe UI',sans-serif;
+  text-shadow:0 1px 2px #0008;
+}
+#compass b { font-weight:inherit }
+#compass .steer-symbol,#compass .steer-lock { stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none }
+#compass .steer-symbol { width:11cqw; height:9.625cqw; transform:rotate(var(--turn)) }
+#compass .steer-symbol rect:first-child { opacity:.76 }
+#compass i:last-child {
+  --tint:var(--mint); left:32.5%; top:32.5%; width:35%; height:35%; border-radius:50%;
+  background:linear-gradient(#fff2,transparent 54%,#0002),var(--paint); box-shadow:inset 0 0 0 1px #ffffff52,inset 0 2px 1px #ffffff24,0 2px 5px #0007;
+}
+#compass i:last-child .steer-face { top:50% }
+#compass i:last-child .steer-symbol { width:12cqw; height:10.5cqw }
+#compass .disabled :is(.steer-face,.steer-petal) { opacity:.42 }
+#compass .lit {
+  --paint:color-mix(in srgb,var(--tint) var(--light),transparent);
+  color:#101216;
+}
+#compass .lit .steer-petal { stroke:var(--tint); stroke-width:2 }
+#compass .lit .steer-rim { stroke:#ffffff95 }
+#compass i:last-child.lit { box-shadow:inset 0 0 0 2px var(--mint),inset 0 3px 2px #ffffff72,0 0 4cqw color-mix(in srgb,var(--mint) 36%,transparent) }
+#compass .lit .steer-face { text-shadow:0 1px 1px #ffffff3d }
+#compass small:empty { display:none }
+#compass small {
+  position:absolute; left:50%; top:calc(50% + 7.9cqw); transform:translateX(-50%);
+  font:600 clamp(10px,4.7cqw,12px)/1 var(--digit); font-variant-numeric:tabular-nums;
+}
+#compass .steer-lock {
+  position:absolute; width:13cqw; height:13cqw; left:47cqw; top:-25cqw; padding:2.6cqw;
+  background:#14181c; border-radius:50%; box-shadow:0 2px 8px #0008,inset 0 0 0 1.5px currentColor;
+  color:var(--mint); opacity:0; transform:scale(.93); transition:opacity 100ms, transform 100ms var(--out);
+}
+#compass[data-locked] .steer-lock { opacity:1; transform:none }
+#compass[data-locked] { outline:2px solid var(--mint); outline-offset:1px }
+@container (width < 180px) {
+  #compass small { display:none }
+}
+@container (width < 150px) {
+  #compass b { display:none }
+  #compass .steer-symbol { width:15cqw; height:13cqw }
+}
+@media (prefers-reduced-motion:reduce) { #compass .steer-lock { transition:none } }

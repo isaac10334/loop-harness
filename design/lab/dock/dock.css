@@ -93,20 +93,15 @@ footer {height:37px; padding:0 18px; font-size:12px; color:var(--dim); gap:8px}
 #preview:is([data-zone=stack],[data-zone=float]) {--rim:var(--mint)}
 #preview::before {content:''; position:absolute; inset:-1px; border:3px solid currentColor; border-radius:inherit; mask:linear-gradient(90deg,black 18px,transparent 18px calc(100% - 18px),black 0),linear-gradient(black 18px,transparent 18px calc(100% - 18px),black 0); mask-composite:intersect}
 #preview b {background:#14151a; color:inherit; box-shadow:0 2px 6px #0006; font-size:12px; font-weight:600; border-radius:5px; padding:3px 9px}
-#compass,#choices {display:grid; grid-template-areas:'. top .' 'west stack east' '. bottom .'; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:4px}
-#compass {position:absolute}
-#compass i,#choices button {display:flex; flex-direction:column; align-items:center; justify-content:center; border:1px solid #53555b; background:#25272c; color:var(--ink); border-radius:7px; box-shadow:0 2px 7px #0009}
-#compass svg,#choices svg {width:20px; height:20px}
-#compass i {background:linear-gradient(#33363c,#1d2026); box-shadow:0 3px 8px #05071182,inset 0 1px #ffffff19; border-color:#6b707b; border-radius:9px; transition:transform .11s var(--out)}
-#compass .disabled {opacity:.42}
-#compass .lit,#choices button:enabled:hover {background:var(--orange); border-color:var(--orange); color:#191616}
-#compass .lit[data-zone=stack] {background:var(--mint); border-color:var(--mint)}
-#compass .lit {transform:scale(1.063); box-shadow:0 0 0 2px #12151d,0 4px 12px #0009,inset 0 1px #ffffff70}
-#compass [data-zone=top],#choices [data-zone=top] {grid-area:top}
-#compass [data-zone=west],#choices [data-zone=west] {grid-area:west}
-#compass [data-zone=stack],#choices [data-zone=stack] {grid-area:stack}
-#compass [data-zone=east],#choices [data-zone=east] {grid-area:east}
-#compass [data-zone=bottom],#choices [data-zone=bottom] {grid-area:bottom}
+#choices {display:grid; grid-template-areas:'. top .' 'west stack east' '. bottom .'; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:4px}
+#choices button {display:flex; flex-direction:column; align-items:center; justify-content:center; border:1px solid #53555b; background:#25272c; color:var(--ink); border-radius:7px; box-shadow:0 2px 7px #0009}
+#choices svg {width:20px; height:20px}
+#choices button:enabled:hover {background:var(--orange); border-color:var(--orange); color:#191616}
+#choices [data-zone=top] {grid-area:top}
+#choices [data-zone=west] {grid-area:west}
+#choices [data-zone=stack] {grid-area:stack}
+#choices [data-zone=east] {grid-area:east}
+#choices [data-zone=bottom] {grid-area:bottom}
 dialog {width:min(92vw,430px); background:var(--surface); color:var(--ink); border:1px solid #494c55; border-radius:12px; padding:23px; box-shadow:0 12px 45px #0009}
 dialog::backdrop {background:#06080ca6}
 dialog h2 {font-size:19px; font-weight:600; margin-bottom:15px}
