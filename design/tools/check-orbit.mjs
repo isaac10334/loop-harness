@@ -185,15 +185,15 @@ try {
   assert.match(await p.inputValue('.oi-source textarea'),/<svg/);
   await p.keyboard.press('Escape');
   await open('materials');
-  await p.click('[data-coat=copper]');
-  await p.click('[data-seat="2"]');
-  await capture(p,'verdigris');
+  assert.equal(await p.getAttribute('.mt-themes a:first-of-type','href'),'console.html#materials');
+  assert.equal(await p.getAttribute('.mt-themes a:last-of-type','href'),'../lab/dock/index.html#sand');
   await p.evaluate(()=>{
     window.audioStarts=0;
     const start=AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start=function(...args){window.audioStarts++;return start.apply(this,args);};
   });
   await open('sound');
+  await p.click('[data-material=copper]');
   assert.equal(await p.getAttribute('[data-material=copper]','aria-pressed'),'true');
   await p.click('.osd-silent');
   await p.click('[data-cue=dock]');
@@ -234,10 +234,6 @@ try {
   await p.close();
 
   const touch=await page({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
-  await touch.addInitScript(()=>{
-    const original=HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext=function(key,...args){return key.includes('webgl')?null:original.call(this,key,...args);};
-  });
   await touch.goto(url+'#mobile');
   await touch.evaluate(()=>Orbit.seek(10));
   await touch.tap('[data-mob=compare]');
@@ -247,10 +243,8 @@ try {
   assert.equal(await touch.evaluate(()=>Orbit.state.decision),'amber');
   await touch.tap('#or-menu');
   await touch.tap('#or-picker [data-tool=materials]');
-  await touch.waitForSelector('.mt-engine');
-  assert.match(await touch.textContent('.mt-engine'),/CSS/);
-  await touch.tap('[data-coat=copper]');
-  await touch.tap('[data-seat="2"]');
+  await touch.waitForSelector('.mt-themes a[href="console.html#materials"]');
+  assert.equal(await touch.locator('.mt-themes a[target="_blank"][rel="noopener"]').count(),2);
   const ids=await touch.evaluate(()=>[...Orbit.panels.keys()]);
   assert.equal(ids.length,12);
   for(const id of ids) {
@@ -258,7 +252,7 @@ try {
     await fits(touch,id);
   }
   assert.deepEqual(errors,[]);
-  console.log('Reset, clock, mobile touch, reduced motion, offline resources and no-WebGL path passed');
+  console.log('Reset, clock, mobile touch, reduced motion and offline resources passed');
 } finally {
   if(errors.length) console.error(errors.slice(0,10));
   await browser.close();

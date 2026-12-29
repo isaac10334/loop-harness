@@ -2,7 +2,7 @@
 
 [Start on the train](console.html) · [Open the desk](console.html#scene) · [Cast a teammate](console.html#foundry) · [Jump to the phone decision](console.html#mobile) · [Memory Tape](console.html#tape) · [Icon archive](console.html#icons)
 
-Open the local file in current Edge. This rehearses an installed desktop and its companion; it does not install anything. No server, external fonts, storage, account or provider. Reload discards every workspace. Separate browser tabs are independent. To keep a conversation, use **Return to Forecast** in the workspace menu rather than opening another tab.
+Build the shared Lab bundles below, then open the local file in Edge. Without the bundles the dock uses native controls and a static finish. This rehearses an installed desktop and its companion; it does not install anything. No server, external fonts, storage, account or provider. Reload discards every workspace. Separate browser tabs are independent. To keep a conversation, use **Return to Forecast** in the workspace menu rather than opening another tab.
 
 ## Five minutes at Lakeshore
 
@@ -16,10 +16,11 @@ Open the local file in current Edge. This rehearses an installed desktop and its
 
 ## Build a desk
 
-The switcher offers Direction, Conversation, Engineering, Planning, Monitor and Casting. The chevron menu duplicates a layout under a new name or restores the preset. The Orbit Studio menu creates independent named local workspaces. Instrument state belongs to the workspace; split ratios, tabs and finish belong to the desk. Focus mode is temporary. The guide selects preset desks and specific companion tabs; use the instrument picker and transport for free exploration. Unmounted tools save their own working data, not every transient scroll position or animation frame.
+The switcher offers Direction, Conversation, Engineering, Planning, Monitor and Casting. The chevron menu duplicates a layout under a new name or restores the preset. The Orbit Studio menu creates independent named local workspaces. Instrument state belongs to the workspace; split ratios, tabs and finish belong to the desk. The guide selects preset desks and specific companion tabs; use the instrument picker and transport for free exploration. Unmounted tools save their own working data, not every transient scroll position or animation frame.
 
-- [Dock controls](dock/README.md): drag to an edge to split, center to stack, Shift to swap. Resize on a seam. Escape cancels. The ellipsis offers the same operations without dragging. Collapse combines groups; split again to separate them. Focus/restore zooms a group. At constrained sizes, arrow keys or chevrons turn the desk into a carousel.
-- [Rim recipes](rims/README.md): pull Tide down from the top edge, press Jello, or sweep across Magnet. The same top strip and side channels hold [Sand](sand/index.js). It uses a CPU occupancy grid rather than a GPU readback: one site per grain, substepped velocity, collision damping, diagonal slip, and a bounded 60 Hz accumulator. Drag along the bottom bank or drop a panel to throw grains. The bed reseeds on resize. Rims render behind real fields with an 18 px outer radius and 8 px inner radius after the 10 px inset. The original [WebGPU lab](../lab/README.md) remains separate.
+- [Magnetic Dock](../lab/README.md) runs the desk. Drag a tab to an edge to split or the middle to stack. Hold before dragging to swap. Use Shift+F10 for Arrange, Ctrl+Z for layout undo and **I** for blueprints. Double-click a group header to fold it onto the shelf. On narrow screens scroll between bays or use Instruments to bring one into view.
+- The material swatch and [Materials](console.html#materials) use the same [finish registry](../lab/dock/themes.js). Planning starts with **Sand**. Move along the bottom rim to part a dune and watch it settle. Reduced motion keeps the grains still. The seven-pass VGPU compositor draws one field for the whole desk. Check the renderer label in the swatch menu. Reef uses CSS by design.
+- Orbit supplies panel recipes and desk presets. The [shared shell](../lab/dock/shell.js) supplies the same Vercel UI SDK buttons and scroll area as the Lab, and the workday transport uses the SDK toolbar. Layout undo resets on desk switch. Per-instrument blueprints, finish adjustments and the scroll position return with the desk.
 - [Memory Tape](tape/index.js): side A browses people and opens profiles, side B cues workday events. Play scans the tape without changing the simulation. **Open** commits the seek and opens Room. Reel area follows tape length. [Pocket Reef](../lab/pixels/index.html) remains in the lab.
 - [Desk sounds](sound/README.md) are opt-in in the workspace menu. No recording; the phone transcript is a text fixture. [Lucide](icons/README.md) is local, including editable SVGs and license notices. Character illustrations remain distinct from utility glyphs.
 
@@ -28,8 +29,11 @@ The switcher offers Direction, Conversation, Engineering, Planning, Monitor and 
 With Node 24, Edge and the existing `ui` development dependencies, run from the repository root:
 
 ```sh
+npm --prefix design/lab/liquid ci --ignore-scripts
+node design/lab/finish/build.mjs
+npm --prefix design/lab/liquid run check:dock
 node design/tools/check-console.mjs
-node design/orbit/dock/check.mjs
+node design/lab/dock/check-glass.cjs
 node design/orbit/foundry/check.mjs
 node design/tools/check-icons.mjs
 node design/tools/check-orbit.mjs

@@ -148,10 +148,7 @@
 
   const O = window.Orbit;
   function settings() {
-    const camera = O.state.local.materials;
-    const s = O.state.local.sound ??= { finish: 'enamel', cue: 'dock', volume: 40, force: 64, mute: false, silent: false };
-    if (camera && Object.hasOwn(materials, camera.finish) && camera.finish !== s.cameraFinish) s.finish = s.cameraFinish = camera.finish;
-    return s;
+    return O.state.local.sound ??= { finish: 'enamel', cue: 'dock', volume: 40, force: 64, mute: false, silent: false };
   }
   function profile() {
     const { selected, people } = O.state;
@@ -159,7 +156,7 @@
     return { agent, voice: people[agent]?.voice ?? 'Even' };
   }
   function sample(s, agent, voice, cue) {
-    const amount = O.state.local.materials?.levels?.[s.finish] ?? materials[s.finish][2];
+    const amount = materials[s.finish][2];
     return synth(s.finish, amount / 100, agent, voice, cue, s.force / 100);
   }
   function makeSource(context, pcm) {

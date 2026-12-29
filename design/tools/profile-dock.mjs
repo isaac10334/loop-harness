@@ -164,23 +164,29 @@ async function runLab() {
   await close();
 }
 async function runOrbit() {
-  const ids=['#deck','#home img','#library svg','#banks button','#finish i','#phone svg','#roll svg','#chapter','#scrub','#guide',
-    '.od-tab[data-tool=scene]','.od-tab[data-tool=dispatch]','.cx-brief h2','.cx-brief p','.cx-brief button svg',
+  const ids=['#bench','#home img','#instruments svg','#banks button','#finish i','#phone svg','#roll svg','#chapter','#scrub','#advance',
+    '#tab-scene','#tab-dispatch','.cx-brief h2','.cx-brief p','.cx-brief button svg',
     '.cx-signal h3','.cx-slips select','.cx-slips b','input[aria-label="Replay position"]'];
   const {p,geometry,phase,memory,wait,close}=await session(new URL('../orbit/console.html#scene',import.meta.url).href,ids);
   const click=id=>p.locator(id).first().click();
   await p.waitForSelector('.cx-slips select');
+  await p.waitForSelector('html:not([data-renderer=loading])');
+  const renderer=await p.getAttribute('html','data-renderer');
+  console.log('Orbit renderer',renderer);
+  if (renderer!=='gpu' && await p.evaluate(async()=>!!(await navigator.gpu?.requestAdapter()))) {
+    failures.push('WebGPU adapter available but Orbit started in fallback');
+  }
   await geometry('Orbit reveal',null,async()=>{});
   await geometry('Orbit hover/focus/assign',ids,async()=>{
-    for (const id of ['#phone','.cx-brief button','.od-tab','#scrub','.cx-slips select']) {
+    for (const id of ['#phone','.cx-brief button','#tab-scene','#scrub','.cx-slips select']) {
       const el=p.locator(id).first();await el.hover();await el.focus();await wait(60);
     }
     await p.keyboard.press('ArrowDown');
   });
   await geometry('Orbit finishes',ids,async()=>{
-    for (const kind of ['mica','jello','fluid','sand','magnet','reef']) {
-      if (!await p.isVisible('#swatches')) await click('#finish');
-      await click(`#swatches button[data-kind=${kind}]`);await wait(100);
+    for (const kind of await p.evaluate(()=>Object.keys(dockThemes))) {
+      if (!await p.isVisible('#surfaces')) await click('#finish');
+      await click(`#surfaces [data-material=${kind}]`);await wait(100);
     }
     await p.keyboard.press('Escape');
   });
@@ -205,8 +211,8 @@ async function runOrbit() {
     if(cancel) await p.keyboard.press('Escape');
     await p.mouse.up();await wait(150);
   };
-  await phase('Orbit preview drag',()=>drag('.od-tab[data-tool=scene]',1010,290,true));
-  await phase('Orbit divider',()=>drag('.od-split',-140,0));
+  await phase('Orbit preview drag',()=>drag('#tab-scene',1010,290,true));
+  await phase('Orbit divider',()=>drag('#bench .seam',-140,0));
   await click('#banks [data-i="1"]');
   const input=p.locator('[data-panel=room] textarea');
   await input.focus();

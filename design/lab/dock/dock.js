@@ -26,9 +26,9 @@ Object.assign(paths, {
 });
 document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
 
-(() => {
-  const names = {presets:'Presets', wave:'Wavetable', phase:'Phase', tone:'Tone', seq:'Sequencer', master:'Master'};
-  const workspace=dockWorkspace(names,openInstrument);
+window.magneticDock = function(host) {
+  const names = host?.tools ?? {presets:'Presets', wave:'Wavetable', phase:'Phase', tone:'Tone', seq:'Sequencer', master:'Master'};
+  const workspace=dockWorkspace(names,openInstrument,host);
   const zones = {top:'Above', west:'Left', stack:'Stack', east:'Right', bottom:'Below'};
   const bench = $('bench'), viewport = bench.parentElement, history = [], future = [], gap = 18;
   Object.assign(paths, {
@@ -39,6 +39,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   const group = (...tabs) => ({id:tabs[0], tabs, active:tabs[0]});
   const split = (axis, f, a, b) => ({axis, f, a, b});
   const initial = () => {
+    if (host) return host.layout();
     const [p,w,t,s,m] = [group('presets'),group('wave','phase'),group('tone'),group('seq'),group('master')];
     if (workspace.nested) return {root:split('x',.56,group('pixels','foil'),group('swarm','filament')),floats:[],folded:[],next:0};
     if (workspace.lab) {w.tabs.unshift('pixels');w.active='pixels';}
@@ -77,7 +78,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   function layout(s,frame=main()) {
     const panes = {}, seams = [];
     function measure(n) {
-      if (n.tabs) return {n,w:156,h:165};
+      if (n.tabs) return {n,w:host?.minWidth ?? 156,h:host?.minHeight(frame.h) ?? 165};
       const a = measure(n.a), b = measure(n.b);
       const x = n.axis === 'x' && a.w+b.w+gap <= frame.w;
       const m={n,a,b,x,w:x ? a.w+b.w+gap : Math.max(a.w,b.w),h:x ? Math.max(a.h,b.h) : a.h+b.h+gap};
@@ -114,7 +115,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       assign(a,part(0,size),m); assign(b,part(size+gap,span-size),m);
     }
     const tree = measure(s);
-    frame.h = Math.max(frame.h, Math.round(tree.h * (innerWidth<730 ? 1.68 : 1))); assign(tree,frame);
+    frame.h = Math.max(frame.h, Math.round(tree.h * (!host && innerWidth<730 ? 1.68 : 1))); assign(tree,frame);
     return {frame,panes,seams};
   }
   function geometry(s,frame) {
@@ -165,7 +166,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     // Park the instruments instead of reinitializing sound, scroll or controls.
     workspace.park(new Set([...groups(state),...state.folded].flatMap(n=>n.tabs)));
     bench.innerHTML = groups(state).map(n => {
-      const tabs = n.tabs.map(k => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-label="${names[k]}" aria-controls="${k}" aria-selected="${k===n.active}" tabindex="${k===n.active?0:-1}" aria-keyshortcuts="Control+Shift+ArrowLeft Control+Shift+ArrowRight" title="Drag ${names[k]} or reorder with Ctrl+Shift+←/→"><span class="voice">${icon(k)}</span><span class="name">${names[k]}</span></button>`).join('');
+      const tabs = n.tabs.map(k => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-label="${names[k]}" aria-controls="${k}" aria-selected="${k===n.active}" tabindex="${k===n.active?0:-1}" aria-keyshortcuts="Control+Shift+ArrowLeft Control+Shift+ArrowRight" title="Drag ${names[k]} or reorder with Ctrl+Shift+←/→"><span class="voice">${workspace.glyph(k)}</span><span class="name">${names[k]}</span></button>`).join('');
       const multi=n.tabs.length>1, view=multi && n.view || 'tabs', reel=view==='fan' || view==='drum';
       return `<article id="p-${n.id}" data-group="${n.id}" data-count="${n.tabs.length}" data-voice="${n.active}" data-view="${view}" class="panel${n.rect?' floating':''}"><div class="bar">
         ${reel?tag('prev','Previous instrument','left'):''}<div role="tablist" aria-label="${names[n.active]} group">${tabs}</div>${reel?tag('next','Next instrument','left'):''}
@@ -180,7 +181,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     }
     position();
     bench.querySelectorAll('[role=tab][aria-selected=true]').forEach(tab => tab.parentElement.scrollLeft = tab.offsetLeft);
-    $('shelf').innerHTML = state.folded.map(n=>`<button data-shelf="${n.id}" title="Restore ${n.tabs.map(k=>names[k]).join(' + ')} or drag to place">${icon(n.active)}${names[n.active]}${n.tabs.length>1?' +'+(n.tabs.length-1):''}${icon('fold')}</button>`).join('');
+    $('shelf').innerHTML = state.folded.map(n=>`<button data-shelf="${n.id}" title="Restore ${n.tabs.map(k=>names[k]).join(' + ')} or drag to place">${workspace.glyph(n.active)}${names[n.active]}${n.tabs.length>1?' +'+(n.tabs.length-1):''}${icon('fold')}</button>`).join('');
     $('undo').disabled = !history.length;
     $('redo').disabled = !future.length;
     const count = leaves(state.root).length;
@@ -190,6 +191,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       last.querySelector('[data-act=float]').disabled=leaves(state.root)[0].tabs.length===1;
     }
     $('counts').textContent = `${count} docked  /  ${state.floats.length} floating`;
+    host?.change();
     if (focus && !plans.open) $('tab-'+focus)?.focus({preventScroll:true});
   }
   function save(previous) {
@@ -389,6 +391,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
     const strip=next.parentElement;
     if (next.offsetLeft<strip.scrollLeft || next.offsetLeft+next.offsetWidth>strip.scrollLeft+strip.clientWidth) strip.scrollLeft=next.offsetLeft;
     next.focus({preventScroll:true});
+    host?.change();
     if (turn && !reduced.matches) stacks.turn(el,outgoing,active,turn);
     window.dockPaint();
   }
@@ -465,7 +468,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   });
   bench.addEventListener('click',e=>{
     const btn=e.target.closest('button'), article=btn?.closest('article');
-    if (suppress || drag || !article) return;
+    if (suppress || drag || !article || !btn.closest('.bar')) return;
     const n=byId(state,article.dataset.group);
     const {act,tab}=btn.dataset;
     if (tab) activate(n,tab,e.detail?Math.sign(n.tabs.indexOf(tab)-n.tabs.indexOf(n.active)):0);
@@ -727,7 +730,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       if (e.key==='Shift' && ['move','size','seam'].includes(drag.mode)) {drag.keys=e;schedule(drag);}
       return;
     }
-    if (e.target.matches('input,select')) return;
+    if (e.target.matches('input,select,textarea,[contenteditable]') || (host && (!bench.childElementCount || e.target.closest('section')))) return;
     if (e.key==='Delete' && e.target.dataset.tab) {
       e.preventDefault();closeTab(byId(state,e.target.closest('article').dataset.group),e.target.dataset.tab);return;
     }
@@ -770,6 +773,7 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
       place(seat,d.r);d.overlay.append(seat);
     }
     d.attach=workspace.attach;
+    d.glyph=workspace.glyph;
     d.preview=document.createElement('div');d.preview.id='preview';d.preview.innerHTML='<b class="sr"></b>';
     bench.append(d.overlay);
     d.bounds=viewport.getBoundingClientRect();
@@ -1010,12 +1014,44 @@ document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.datas
   window.addEventListener('resize',()=>{
     finish(false);
     stacks.reset();physics.stop();
-    if (!workspace.nested && narrow!==(innerWidth<730) && !history.length && !future.length) {
+    if (host && !bench.childElementCount) return;
+    if (!host && !workspace.nested && narrow!==(innerWidth<730) && !history.length && !future.length) {
       const active=byId(state,'wave').active;
       state=initial(); byId(state,'wave').active=active; render();
     } else position();
     narrow=innerWidth<730;
   });
   reduced.addEventListener('change',()=>{finish(false);physics.stop();window.dockPaint?.();});
-  render();
-})();
+  if (!host) return render();
+
+  // One set of gesture listeners and one compositor survive desk switches.
+  return {
+    open(key) {
+      finish(false);
+      if (plans.open) $('inspect').click();
+      openInstrument(key);
+    },
+    visible:()=>groups(state).map(n=>n.active),
+    load(desk) {
+      state=structuredClone(desk.layout);
+      plans.load(desk.blueprints);
+      window.dockAppearance.load(desk);
+      workspace.restore(desk.margins);
+      render();
+      viewport.scrollTop=desk.scroll ?? 0;
+    },
+    unload() {
+      finish(false);
+      stacks.reset();
+      physics.stop();
+      if (plans.open) $('inspect').click();
+      history.length=future.length=0;
+      const scroll=viewport.scrollTop;
+      workspace.park(new Set());
+      bench.replaceChildren();
+      $('shelf').replaceChildren();
+      return {layout:state,scroll,blueprints:plans.save(),margins:new Map(workspace.margins),...window.dockAppearance.save()};
+    },
+  };
+};
+if (!document.documentElement.hasAttribute('data-hosted')) window.magneticDock();

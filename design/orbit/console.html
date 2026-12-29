@@ -1,11 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-finish="liquid" data-renderer="loading" data-flat data-hosted>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#102228">
   <title>Forecast · Loop Harness</title>
   <link rel="icon" href="../assets/loop.svg">
+  <link rel="stylesheet" href="../lab/dock/dock.css">
+  <link rel="stylesheet" href="../lab/dock/finish.css">
+  <link rel="stylesheet" href="../lab/dock/controls.css">
+  <link rel="stylesheet" href="../lab/dock/steer.css">
+  <link rel="stylesheet" href="../lab/dock/navigation.css">
+  <link rel="stylesheet" href="../lab/dock/liquid.css">
+  <link rel="stylesheet" href="../lab/dock/blueprints.css">
+  <link rel="stylesheet" href="../lab/finish/dist/primitives.css">
+  <link rel="stylesheet" href="../lab/dock/workspace.css">
+  <link rel="stylesheet" href="../lab/dock/skin.css">
+  <link rel="stylesheet" href="../lab/dock/stacks.css">
+  <link rel="stylesheet" href="../lab/dock/stability.css">
   <link rel="stylesheet" href="../components/route-strip.css">
   <link rel="stylesheet" href="../components/path-lens.css">
   <link rel="stylesheet" href="desktop.css">
@@ -23,8 +35,6 @@
   <link rel="stylesheet" href="xray/style.css">
   <link rel="stylesheet" href="tape/style.css">
   <link rel="stylesheet" href="arrival/style.css">
-  <link rel="stylesheet" href="dock/style.css">
-  <link rel="stylesheet" href="rims/style.css">
   <link rel="stylesheet" href="console.css">
   <script defer src="../assets/lakeshore.js"></script>
   <script defer src="../components/route-strip.js"></script>
@@ -44,11 +54,22 @@
   <script defer src="xray/index.js"></script>
   <script defer src="scene.js"></script>
   <script defer src="tape/index.js"></script>
-  <script defer src="sand/index.js"></script>
-  <script defer src="rims/index.js"></script>
-  <script defer src="dock/index.js"></script>
   <script defer src="arrival/index.js"></script>
   <script defer src="dispatch.js"></script>
+  <script defer src="../lab/finish/dist/primitives.js"></script>
+  <script defer src="../lab/finish/dist/dock.js"></script>
+  <script defer src="../lab/dock/shell.js"></script>
+  <script defer src="../lab/dock/themes.js"></script>
+  <script defer src="../lab/dock/finish.js"></script>
+  <script defer src="../assets/icons.js"></script>
+  <script defer src="../lab/dock/controls.js"></script>
+  <script defer src="../lab/dock/steer.js"></script>
+  <script defer src="../lab/dock/navigation.js"></script>
+  <script defer src="../lab/dock/kinetics.js"></script>
+  <script defer src="../lab/dock/blueprints.js"></script>
+  <script defer src="../lab/dock/workspace.js"></script>
+  <script defer src="../lab/dock/stacks.js"></script>
+  <script defer src="../lab/dock/dock.js"></script>
   <script defer src="console.js"></script>
 </head>
 <body class="console">
@@ -57,37 +78,38 @@
     <a class="or-skip" href="#deck">Skip to desk</a>
     <header class="cx-bar">
       <button id="home" popovertarget="workspace"><img src="../assets/loop.svg" width="25" height="25" alt=""><span>Orbit Studio</span></button>
-      <button id="library" popovertarget="instruments" aria-label="Instruments" title="Instruments"></button>
       <nav id="banks" aria-label="Desks"></nav>
       <button id="arrange" popovertarget="desk-list" aria-label="Manage desks" title="Manage desks"></button>
-      <button id="finish" popovertarget="finishes" aria-label="Panel material" title="Panel material"></button>
+      <nav class="dock-actions" aria-label="Layout actions"><template data-dock-actions></template></nav>
+      <div id="return-strip" hidden></div>
       <button id="phone" title="Companion" aria-label="Companion"></button>
     </header>
-    <main id="deck" aria-label="Magnetic Dock" tabindex="-1"></main>
-    <footer class="cx-bar">
-      <button id="again" title="Replay workday" aria-label="Replay workday"></button>
-      <button id="roll"></button>
+    <main id="deck" aria-label="Magnetic Dock" tabindex="-1"><div id="bench" tabindex="-1"></div><canvas id="alloy" aria-hidden="true"></canvas></main>
+    <footer><template data-dock-status></template></footer>
+    <div class="cx-bar transport-bar">
+      <ui-toolbar aria-label="Workday transport"><ui-toolbar-button><button id="again" title="Replay workday" aria-label="Replay workday"></button>
+      </ui-toolbar-button><ui-toolbar-button><button id="roll"></button></ui-toolbar-button></ui-toolbar>
       <div class="cx-time">
         <button id="chapter" popovertarget="chapters"></button>
         <input type="range" min="0" max="10" value="0" id="scrub" aria-label="Workday event">
       </div>
       <output id="estimate" aria-live="polite"></output>
       <button id="what" popovertarget="incidents" aria-label="Alternative scenarios" title="Alternative scenarios"></button>
-      <button id="guide"></button>
-    </footer>
+      <button id="advance"></button>
+    </div>
   </div>
+  <template data-dock-dialogs></template>
+  <div id="rack" hidden></div>
   <div popover class="cx-pop" id="workspace">
     <h2>Local rehearsal</h2><div id="worlds"></div>
     <button id="cues" aria-pressed="false">Desk sounds: off</button>
     <button id="new-world">New workspace…</button>
-    <button id="reset">Reset workspace…</button>
+    <button id="reset-world">Reset workspace…</button>
     <button id="intro">Return to Forecast</button>
     <a href="../lab/index.html" target="_blank" rel="noopener">Instrument lab ↗</a>
     <a href="index.html" target="_blank" rel="noopener">Classic workday ↗</a>
   </div>
   <div popover class="cx-pop" id="desk-list"><h2>Switch desk</h2><div id="desks"></div><button id="duplicate">Duplicate desk…</button><button id="revert">Restore layout</button></div>
-  <div popover class="cx-pop" id="instruments"></div>
-  <div popover class="cx-pop" id="finishes"><h2>Panel material</h2><div id="swatches"></div><label>Intensity <input type="range" id="intensity" min="0" max="100" value="72"></label></div>
   <div popover class="cx-pop" id="chapters"></div>
   <div popover class="cx-pop" id="incidents"></div>
   <dialog class="cx-pop" id="name-dialog"><form id="naming"><h2></h2><input name="title" autocomplete="off" aria-label="Name" maxlength="24" required pattern=".*\S.*"><p></p><button type="button">Cancel</button><button>Create</button></form></dialog>

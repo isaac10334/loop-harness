@@ -1,3 +1,4 @@
+@scope (:root) to (.orbit-panel, #arrival, .cx-pop) {
 :root {
   color-scheme:dark; --ink:#f3f1ec; --dim:#a6a8af; --edge:#37393f; --surface:#1d1f23; --well:#111216;
   --orange:#ff8550; --mint:#76dcca; --digit:Bahnschrift,Consolas,monospace; --out:cubic-bezier(.16,1,.3,1);
@@ -145,4 +146,5 @@ select {padding:6px 8px; background:var(--well); border:1px solid var(--edge); b
 @media (max-width:365px) {h1 svg {display:none} nav {gap:0}}
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after {animation-duration:.001ms!important; animation-iteration-count:1!important; transition-duration:.001ms!important; scroll-behavior:auto!important}
+}
 }

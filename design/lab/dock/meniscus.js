@@ -4,9 +4,6 @@ import { init, clock, surface, frame } from 'vgpu';
 import { createPipeline, MAX_PRIMS } from '../liquid/vgpu/liquid-pipeline';
 
 const hues={presets:267, wave:16, phase:171, tone:44, seq:206, master:143};
-// Shared ids with field.wgsl and materials.wgsl. The three extra shade
-// uniforms that describe Liquid Layout's flying card now drive its finish.
-const modes={liquid:0,pool:1,prism:2,jello:3,mica:4,wax:5};
 const flavours={presets:.755,wave:.025,phase:.48,tone:.09,seq:.57,master:.39};
 
 function glassScene(pipeline) {
@@ -19,7 +16,7 @@ function glassScene(pipeline) {
     const pool=style==='pool', cut=style==='prism';
     const magnitude=Math.hypot(vx,vy), speed=Math.min(1,magnitude/2);
     const t=Math.min(1,intensity), over=Math.max(0,intensity-1);
-    const mode=modes[style];
+    const {mode,wakeMs}=window.dockThemes[style];
     if (style==='jello' && dt) {
       const impulse=vx*.57+vy*.43;
       velocity+=115*(impulse-previous);previous=impulse;
@@ -93,7 +90,7 @@ function glassScene(pipeline) {
         k=8+yieldAmount*(46+8*over);
         corner=19+yieldAmount*10;wobble=0;
       } else if (rigid) {
-        k=1;corner=cut ? 11+intensity*8 : 15;wobble=0;
+        k=1;corner=cut ? 11+intensity*8 : style==='sand' ? 24 : 15;wobble=0;
         energy=t*(.5+lift*.45);
       }
       // Softer contact buries the bevel without rounding off the free face.
@@ -127,7 +124,7 @@ function glassScene(pipeline) {
     pipeline.update({
       liquid:{data,count,flow:time,minCorner:pool?32:24,panelHue:mode,panelEnergy:t+.48*over,
         panelLift:pool ? rim.ripples/100 : softness},
-      light:[key?.x ?? innerWidth*.24,key?.y ?? 0,pool ? age : softness],dim:0,
+      light:[key?.x ?? innerWidth*.24,key?.y ?? 0,wakeMs ? age : softness],dim:0,
     });
     return Math.abs(flex)>.07 || Math.abs(velocity)>2;
   };

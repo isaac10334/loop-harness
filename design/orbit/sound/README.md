@@ -10,7 +10,7 @@ Both paths use the same agent, Foundry voice, material, force and volume setting
 
 ## Editable recipe
 
-All sound is original mono PCM rendered at 24 kHz in [index.js](index.js), with no recordings, sample files or microphone access. `cues` scores the seven gestures in milliseconds, semitones and accent. `agents` gives each of the eight agents a root frequency, cadence and answering interval. Foundry voice adjusts register and articulation. The selected agent is shared; humans fall back to Pip for audition. The sampler follows a newly chosen Materials finish on entry; comparing other finishes here does not repaint the camera.
+All sound is original mono PCM rendered at 24 kHz in [index.js](index.js), with no recordings, sample files or microphone access. `cues` scores the seven gestures in milliseconds, semitones and accent. `agents` gives each of the eight agents a root frequency, cadence and answering interval. Foundry voice adjusts register and articulation. The selected agent is shared; humans fall back to Pip for audition. The sampler keeps its own timbre selection independent of the dock finish.
 
 - **Fire enamel:** short inharmonic glazed strike; crackle adjusts the bright grit and the delayed glass rebound.
 - **Sailcloth:** eleven band-limited friction bursts followed by a pitched padded snap. Tension changes the zip duration. Separate reverses the weave and releases the snap first.
@@ -20,4 +20,4 @@ All sound is original mono PCM rendered at 24 kHz in [index.js](index.js), with 
 
 ## Quick check
 
-Load the panel without touching any controls. Change material, agent and force: no playback. Try all seven keys, interrupt a long cue with Select, and repeat in Mute and Silent. Check that volume survives toggling, agent changes reach Foundry, and navigating away stops audio. Returning keeps the desk settings until Studio reset. Compare the same Dock cue after changing a material parameter in Materials.
+Load the panel without touching any controls. Change material, agent and force: no playback. Try all seven keys, interrupt a long cue with Select, and repeat in Mute and Silent. Check that volume survives toggling, agent changes reach Foundry, and navigating away stops audio. Returning keeps the desk settings until Studio reset. Compare the same Dock cue across all three timbres.

@@ -9,9 +9,10 @@ window.dockBlueprints = function (bench,names,workspace,canFlip) {
     seq:[800,280,'Wide fits 16 steps. In a tall slot, time runs down.'],
     master:[320,240,'A short panel keeps the meters near the fader.'],
   };
-  for (const key in names) defaults[key] ??= [760,520,studies[key][1]];
+  for (const key in names) defaults[key] ??= [760,520,workspace.description(key)];
   const fresh=k=>({w:defaults[k][0],h:defaults[k][1],guided:true,limit:k==='seq'?'h':'',locked:k==='master'});
-  const settings=Object.fromEntries(Object.keys(names).map(k=>[k,fresh(k)]));
+  const defaultsForDesk=()=>Object.fromEntries(Object.keys(names).map(k=>[k,fresh(k)]));
+  let settings=defaultsForDesk();
   const toggle=$('inspect');
   let open=false, revision=0;
 
@@ -154,7 +155,7 @@ window.dockBlueprints = function (bench,names,workspace,canFlip) {
       back.dataset.tabKey=key;
       back.setAttribute('aria-label',names[key]+' sizing blueprint');
       back.querySelector('.factory').setAttribute('aria-label','Reset '+names[key]+' blueprint');
-      back.querySelector('.blue-title i').innerHTML=icon(key);
+      back.querySelector('.blue-title i').innerHTML=workspace.glyph(key);
       back.querySelector('p').textContent=defaults[key][2];
       update();
     }
@@ -202,13 +203,20 @@ window.dockBlueprints = function (bench,names,workspace,canFlip) {
   }
   toggle.onclick=e=>flip(e.detail>0);
   document.addEventListener('keydown',e=>{
-    if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey ||
+    if (!bench.childElementCount || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey ||
         document.querySelector('dialog[open],:popover-open') || document.body.dataset.drag) return;
     if (e.key==='Escape' && open || e.key.toLowerCase()==='i' && !e.target.matches('input,select,textarea')) {
       e.preventDefault();flip(false);
     }
   });
   return {mount,share,floatSize,catchFloat,catchSize,guide,bounds,max,resist,closable:key=>!settings[key].locked,get open(){return open;},
+    save:()=>({settings,revision,local:new Map(workspace.local)}),
+    load(saved) {
+      settings=saved ? structuredClone(saved.settings) : defaultsForDesk();
+      revision=saved?.revision ?? 0;
+      workspace.local.clear();
+      saved?.local.forEach((value,key)=>workspace.local.set(key,value));
+    },
     get revision(){return revision;},
     refresh(el,r){ if (open) refresh.get(el)?.measure(r); }};
 };

@@ -293,7 +293,7 @@ function installFixture() {
 
     await p.reload(); await ready();
     const materials=await p.locator('#surfaces button').evaluateAll(items=>items.map(el=>el.dataset.material));
-    assert.deepEqual(materials.toSorted(),['jello','liquid','mica','pool','prism','reef','wax']);
+    assert.deepEqual(materials.toSorted(),['jello','liquid','mica','pool','prism','reef','sand','wax']);
     const seen=new Set();
     for (const name of materials) {
       await choose(name);
@@ -323,6 +323,23 @@ function installFixture() {
       assert.ok(!seen.has(strip),name+' must change the optical output');seen.add(strip);
       assert.equal(await p.getAttribute('html','data-renderer'),'gpu');
     }
+    await choose('sand');await idle();await snap('sand');
+    const bed=await rimPixels();
+    const rake=()=>p.evaluate(()=>{
+      const panel=document.querySelector('#p-wave'), box=panel.getBoundingClientRect();
+      panel.dispatchEvent(new PointerEvent('pointermove',{
+        bubbles:true,clientX:box.left+80,clientY:box.top+4,
+      }));
+    });
+    await rake();
+    const disturbed=await rimPixels();
+    assert.notEqual(disturbed[0],bed[0],'a finger displaces the sand at the rail');
+    assert.equal(disturbed[1],bed[1],'the far bank stays still');
+    await p.waitForTimeout(720);await idle();
+    assert.deepEqual(await rimPixels(),bed,'the grains settle into the same bed');
+    await p.emulateMedia({reducedMotion:'reduce'});await idle();
+    await rake();assert.deepEqual(await rimPixels(),bed,'reduced motion keeps sand still');
+    await p.emulateMedia({reducedMotion:'no-preference'});
     await choose('pool');
     await p.hover('#tab-wave');await settle();
     const splash=await submits();await settle();
@@ -349,6 +366,8 @@ function installFixture() {
     await p.locator('html[data-renderer=fallback]').waitFor();
     assert.match(await p.textContent('#renderer'),/fallback/i);
     assert.equal(await p.locator('#alloy[data-ready]').count(),0);
+    await choose('sand'); await idle();
+    assert.ok(await p.locator('html[data-flat] #p-wave').evaluate(el=>getComputedStyle(el).backgroundImage.includes('radial-gradient')));
     await choose('prism'); await idle();
     if (!process.env.DOCK_HTML) {
       await p.route('**/finish/dist/dock.js',route=>route.abort());
@@ -357,6 +376,6 @@ function installFixture() {
       assert.equal(await submits(),0);
     }
     assert.deepEqual(errors,[]);
-    console.log('Edge passed: seven-pass Liquid, drag during playback, presets, idle, 6 distinct GPU finishes, CSS Reef, Pool depth and Jello contact, reduced motion, zero, phone, disposal and fallback.');
+    console.log('Edge passed: seven-pass Liquid, drag during playback, presets, idle, 7 distinct GPU finishes, CSS Reef, Pool depth, Sand settling and Jello contact, reduced motion, zero, phone, disposal and fallback.');
   } finally { await browser.close(); }
 })();
