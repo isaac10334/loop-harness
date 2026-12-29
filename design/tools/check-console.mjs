@@ -24,6 +24,35 @@ async function capture(p, name) {
       path: fileURLToPath(new URL(`../exports/console/${name}.png`, import.meta.url)),
     });
 }
+async function checkTabCorners(p) {
+  const tabs = await p.locator('#deck [data-view=tabs] .bar').evaluateAll((bars) =>
+    bars.map((bar) => {
+      const tab = bar.querySelector('[role=tab]');
+      const frame = bar.getBoundingClientRect();
+      const rect = tab.getBoundingClientRect();
+      const style = getComputedStyle(tab);
+      const offsets = [...tab.querySelectorAll('.voice svg, .name')]
+        .map((part) => part.getBoundingClientRect())
+        .filter((part) => part.height)
+        .map((part) => part.top + part.height / 2 - rect.top - rect.height / 2);
+      return {
+        left: rect.left - frame.left,
+        top: rect.top - frame.top,
+        radius: parseFloat(style.borderTopLeftRadius),
+        height: rect.height,
+        shadow: style.boxShadow,
+        offsets,
+      };
+    }),
+  );
+  assert.ok(tabs.length);
+  for (const tab of tabs) {
+    assert.ok(tab.top > 0 && Math.abs(tab.left - tab.top) < 1);
+    assert.ok(tab.radius >= tab.height / 2);
+    assert.equal(tab.shadow, 'none');
+    assert.ok(tab.offsets.length && tab.offsets.every((offset) => Math.abs(offset) < 1));
+  }
+}
 async function fits(p) {
   const issues = await p.evaluate(() =>
     [document.documentElement, ...document.querySelectorAll('.lh-panel')]
@@ -55,6 +84,7 @@ try {
     );
   }
   await fits(p);
+  await checkTabCorners(p);
   await capture(p, 'workspace');
   assert.ok(
     await p.evaluate(
@@ -172,6 +202,7 @@ try {
     await touch.goto(url);
     await touch.waitForSelector('#instruction');
     await fits(touch);
+    await checkTabCorners(touch);
     if (width < 740) {
       await touch.tap('#split');
       await touch.tap('#apply-split');
