@@ -9,11 +9,9 @@
   <link rel="icon" href="../assets/loop.svg">
   <link rel="stylesheet" href="../styles/tokens.css">
   <link rel="stylesheet" href="bench.css">
-  <script defer src="../components/spatial.js"></script>
   <script defer src="../references/field-notes.js"></script>
   <script defer src="plates.js"></script>
-  <script defer src="studies.js"></script>
-  <script defer src="bench.js"></script>
+  <script defer src="dist/bench.js"></script>
 </head>
 <body>
   <a class="skip" href="#stage">Skip to live study</a>
@@ -32,7 +30,9 @@
       <footer><a href="../index.html" data-icon="desk">Original desk</a><a href="../landing/index.html" data-icon="out">First landing page</a></footer>
     </aside>
     <button id="curtain" hidden aria-label="Dismiss study browser" tabindex="-1"></button>
-    <main id="stage" tabindex="-1" aria-label="Live study"></main>
+    <main id="stage" tabindex="-1" aria-label="Live study">
+      <p>Build the comparison bench with <code>npm --prefix design run build</code> from the repository root, then reload.</p>
+    </main>
   </div>
   <template id="pane">
     <section class="bench">

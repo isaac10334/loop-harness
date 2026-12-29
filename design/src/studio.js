@@ -50,7 +50,7 @@ const rooms = [
       "That leaves room for two more assets at laptop width. Let’s compare before we pin it.",
     ],
   ],
-  ...people.map(([name, role, text], i) => [[i, text]]),
+  ...people.map(([, , text], i) => [[i, text]]),
 ];
 const faces = people.map((_, i) => {
   const c = document.createElement("canvas");

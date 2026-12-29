@@ -104,5 +104,5 @@
     const px = Number.isFinite(size) && size > 0 ? size : 20;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" ${attrs}>${glyph.parts.filter(visible).map(ink).join('')}</svg>`;
   };
-  const names = O.iconNames = Object.freeze(Object.keys(glyphs));
+  O.iconNames = Object.freeze(Object.keys(glyphs));
 })();

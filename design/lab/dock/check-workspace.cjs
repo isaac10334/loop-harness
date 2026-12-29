@@ -1,4 +1,4 @@
-const {chromium}=require('../../../ui/node_modules/playwright-core');
+const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
@@ -97,8 +97,8 @@ const {pathToFileURL}=require('node:url');
     assert.deepEqual(errors,[]);
     console.log('Jello overtravel, release, keyboard, rigid override, reduced motion and unrestricted resizing passed.');
 
-    // A checkout with no optional bundles still has native controls and scrolling.
-    await p.route('**/finish/dist/*',route=>route.fulfill({contentType:route.request().resourceType()==='stylesheet'?'text/css':'application/javascript',body:''}));
+    // The runtime and SDK stay interactive without the optional GPU bundle.
+    await p.route('**/finish/dist/dock.js',route=>route.fulfill({contentType:'application/javascript',body:''}));
     await p.setViewportSize({width:390,height:844});await p.goto(url('dock/index.html')+'?lab');
     await p.waitForSelector('html[data-renderer=fallback] #tab-pixels');
     await p.click('#instruments');await p.click('[data-instrument=swarm]');
@@ -110,6 +110,6 @@ const {pathToFileURL}=require('node:url');
     await orbit.locator('#or-head').press('ArrowRight');
     await p.click('#tab-swarm');await p.click('#tab-workday');
     assert.equal(await orbit.locator('#or-head').inputValue(),'1','the Orbit rehearsal survives a tab switch');
-    assert.deepEqual(errors,[]);console.log('Unbuilt checkout: native instrument library, Orbit continuity and skin fallback passed.');
+    assert.deepEqual(errors,[]);console.log('Missing GPU bundle: instrument library, Orbit continuity and skin fallback passed.');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

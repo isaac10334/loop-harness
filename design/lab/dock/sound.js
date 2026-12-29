@@ -1,4 +1,4 @@
-"use strict";
+import { $, clamp, reduced } from './context';
 (() => {
   const presets = [
     ['Solar Drift','Analog pad',112,'#ff8450'],['Night Transit','Deep bass',124,'#8a87ef'],['Sea Glass','Pluck',96,'#5adac2'],

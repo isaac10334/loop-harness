@@ -4,6 +4,8 @@
 
 A local-first engineering workspace built around [Loop Kit](https://github.com/isaac10334/loop). The first goal is to run two agent sessions, review a change, and resume interrupted work without repeating a write. The longer-term goal is a programmable work surface shared across authorized machines.
 
+**Try the prototype.** With Node 24.2+ and npm, run `npm --prefix design ci --ignore-scripts` and `npm --prefix design run dev`. Open [Studio](http://127.0.0.1:4173/) to arrange Orbit and lab instruments beside a prompt. This [design workspace](design/README.md) uses local fixtures and runs independently of the Rust service.
+
 **Try the local conversation.** This is a deterministic, read-only chat fixture, not a model or a delegated agent. It counts words, streams a reply and keeps a private draft. No account, external API, tools or model downloads. The Rust service listens only on IPv4 loopback.
 
 ### Start from a clean checkout

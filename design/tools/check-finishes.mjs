@@ -1,9 +1,8 @@
 // Dedicated positive checks: a fallback is useful, but is not evidence of a GPU render.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-const { chromium } = createRequire(new URL('../../ui/package.json', import.meta.url))('playwright-core');
+import { chromium } from 'playwright-core';
 const root = process.env.LAB_ROOT ? pathToFileURL(resolve(process.env.LAB_ROOT) + '/') : new URL('../lab/', import.meta.url);
 const variants = {
   dock: 'material=pool', pixels: 'palette=sorbet', swarm: 'shape=moth',

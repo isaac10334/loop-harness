@@ -1,5 +1,5 @@
 // Installed Edge, file: only. Standalone parity: DOCK_HTML=/path/to/export.html
-const {chromium}=require('../../../ui/node_modules/playwright-core');
+const {chromium}=require('playwright-core');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const assert=require('node:assert/strict');

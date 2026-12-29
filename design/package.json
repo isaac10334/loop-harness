@@ -1,0 +1,33 @@
+{
+  "name": "loop-harness-design",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/dev.ts",
+    "build": "node tools/build.ts",
+    "lint": "oxlint --deny-warnings .",
+    "typecheck": "tsc -p .",
+    "check": "npm run lint && npm run typecheck && node --test orbit/workspace/model.test.mjs",
+    "test": "npm run build && npm run check && npm run test:ui",
+    "test:ui": "node tools/check-studio.mjs && node tools/check-quick.mjs && node tools/check-console.mjs && node lab/dock/check-workspace.cjs",
+    "test:studies": "node tools/check-lab.mjs && node tools/check-orbit.mjs && node tools/check.mjs",
+    "test:gpu": "node lab/liquid/check.mjs && node tools/check-finishes.mjs && node lab/dock/check-glass.cjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/web": "0.1.0-beta.26",
+    "@vgpu/wgsl": "0.7.1",
+    "@vgpu/wgsl-std": "0.7.1",
+    "esbuild": "0.28.2",
+    "oxlint": "1.100.0",
+    "playwright-core": "1.66.0",
+    "typescript": "5.9.3",
+    "vgpu": "0.7.1"
+  },
+  "overrides": {
+    "vgpu@0.7.1": {
+      "@modelcontextprotocol/server": "2.6.0"
+    }
+  }
+}

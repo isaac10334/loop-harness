@@ -1,6 +1,6 @@
 # Instrument lab
 
-Open [the lab](index.html) directly in desktop Edge. No server, login or service. These are working front-end experiments, not changes to the [canonical desk](../index.html) or its [first landing page](../landing/index.html). Agents, files, budgets, authority and job outcomes are fixtures. Drawings, layouts, local checks and interactions run in the browser.
+Start with [Run Studio](../README.md#run-studio) or open [the lab](index.html) in Edge after building. These are working front-end experiments, not changes to the [canonical desk](../index.html) or its [first landing page](../landing/index.html). Agents, files, budgets, authority and job outcomes are fixtures. Drawings, layouts, local checks and interactions run in the browser.
 
 ## How to explore
 
@@ -56,20 +56,18 @@ Flag a **study** to add it to the shortlist. Open the flag count in the study br
 
 ## Reproduce and check
 
-Use Node 24, npm, Edge and the repo's existing Playwright Core dependency. The optional GPU builds share one pinned dependency tree and produce ignored local bundles. The five standalone shader studies use the [single-pass adapter](finish/engine.js). The [finish build](finish/build.mjs) includes VGPU’s [MIT notice](liquid/vgpu/LICENSE) and bundles [UI SDK Web Components](dock/primitives.ts) (Apache-2.0) for the transport, instrument buttons and scroll areas. Without these bundles the desk uses CSS, native controls and native scrolling. The local agent bridge, custom scroll thumbs and elastic overtravel need the build. No server, React or service client is required.
+The [shared build](../tools/build.ts) supplies the dock runtime and comparison bench. It includes VGPU’s [MIT notice](liquid/vgpu/LICENSE) and registers [UI SDK Web Components](dock/primitives.ts) for the toolbar, instrument buttons, command palette and scroll areas. The five standalone shader studies use the [single-pass adapter](finish/engine.ts). The dock keeps working with CSS if WebGPU or its renderer bundle is unavailable.
 
 The Dock runs [Liquid Layout’s seven passes](liquid/vgpu/liquid-pipeline.ts) with its own [distance field](dock/field.wgsl) and [material shading](dock/materials.wgsl). The build substitutes those two stages for Dock only. Proximity, velocity and pressure from the [live instruments](dock/meniscus.js) change the join. The [spring driver](dock/kinetics.js) moves only the held panel’s free edges while you aim. Seats settle after release, and a new tab inherits its recipient’s frame rather than the pickup velocity. Text and controls remain native DOM. The renderer sleeps at rest. A bounded startup gate reveals the measured instruments with either the ready field or the CSS fallback; a late adapter cannot restyle an active desk.
 
 Use the renderer indicator, not the appearance, to tell whether WebGPU started. When it cannot run, expect labeled CSS or Canvas approximations, or a still frame for the reef. A fresh checkout may log missing local scripts until built. The liquid study keeps its own renderer and [attribution](liquid/README.md).
 
 ```sh
-npm --prefix ui ci --ignore-scripts
-npm --prefix design/lab/liquid ci --ignore-scripts
-npm --prefix design/lab/liquid run build
-node design/lab/finish/build.mjs
+npm --prefix design ci --ignore-scripts
+npm --prefix design run build
 node design/tools/check-lab.mjs
 node design/tools/check-finishes.mjs
-npm --prefix design/lab/liquid run check:dock
+npm --prefix design run check
 node design/lab/dock/check-workspace.cjs
 node design/lab/dock/check-stacks.cjs
 node design/lab/dock/check.cjs
@@ -83,11 +81,11 @@ node design/lab/dock/check-light.cjs
 node design/lab/dock/check-motion.cjs
 node design/lab/dock/check-blueprints.cjs
 node design/lab/dock/check-stability.cjs
-npm --prefix design/lab/liquid test
+node design/lab/liquid/check.mjs
 ```
 
-Set `CAPTURE=1` for the lab runner to write screenshots under `design/exports/lab/`. It opens all thirteen studies offline and checks independent panes, focus, reduced motion and desktop/phone widths. The positive GPU cases require WebGPU. `check-zones.cjs` checks the single edge marker, the optional projected layout and exact drops on each outer edge. `check-stacks.cjs` checks the four stack views, interruption, iframe continuity, keyboard, scrolling and reduced motion. `check-resize.cjs` tests capture, visible connection choices, switching and canceling a join, keeping either row height, linked seams and guide catches. `check-gestures.cjs` includes touch-emulated divider release and cancellation with reduced motion. `check-light.cjs` samples final WebGPU pixels during row and column resizes at 110% display scaling. It checks lighting on distant rims and inside the resized panel. `check-workspace.cjs` exercises the default route, SDK agent, scroll thumb, transport keys, child state, inheritance, launch gestures, locks, swaps and limits. `check-motion.cjs` samples instrument and tab positions during playback and rapid reversals, then uses a controlled frame clock to grab a settling panel. Set `HEADED=1` and `CAPTURE_DIR` to an existing directory to watch and retain frames. `check-glass.cjs` reads the floating-point field and composited canvas to verify the join, separation, material responses, disposal and fallback. `check-blueprints.cjs` checks flip reversal, overrides, history and live pads. `check-stability.cjs` delays renderer loading and device creation, tests native selection and measures nearby controls frame by frame. `check-finishes.mjs` verifies actual GPU submissions, style changes, independent dock finishes, transport state during drag, inactivity at rest and no-GPU fallback. Pass `LAB_ROOT` pointing to an extracted `design/lab` to test the same files outside the checkout. These checks do not measure GPU time, audio quality or physical touchscreen behavior. Use [the desk checks](../README.md) separately; the three existing portable pages do not embed this collection.
+Set `CAPTURE=1` for the lab runner to write screenshots under `design/exports/lab/`. It opens all fourteen studies offline and checks independent panes, focus, reduced motion and desktop/phone widths. The positive GPU cases require WebGPU. `check-zones.cjs` checks the single edge marker, the optional projected layout and exact drops on each outer edge. `check-stacks.cjs` checks the four stack views, interruption, iframe continuity, keyboard, scrolling and reduced motion. `check-resize.cjs` tests capture, visible connection choices, switching and canceling a join, keeping either row height, linked seams and guide catches. `check-gestures.cjs` includes touch-emulated divider release and cancellation with reduced motion. `check-light.cjs` samples final WebGPU pixels during row and column resizes at 110% display scaling. It checks lighting on distant rims and inside the resized panel. `check-workspace.cjs` exercises the default route, SDK agent, scroll thumb, transport keys, child state, inheritance, launch gestures, locks, swaps and limits. `check-motion.cjs` samples instrument and tab positions during playback and rapid reversals, then uses a controlled frame clock to grab a settling panel. Set `HEADED=1` and `CAPTURE_DIR` to an existing directory to watch and retain frames. `check-glass.cjs` reads the floating-point field and composited canvas to verify the join, separation, material responses, disposal and fallback. `check-blueprints.cjs` checks flip reversal, overrides, history and live pads. `check-stability.cjs` delays renderer loading and device creation, tests native selection and measures nearby controls frame by frame. `check-finishes.mjs` verifies actual GPU submissions, style changes, independent dock finishes, transport state during drag, inactivity at rest and no-GPU fallback. Pass `LAB_ROOT` pointing to an extracted `design/lab` to test the same files outside the checkout. These checks do not measure GPU time, audio quality or physical touchscreen behavior. Use [the desk checks](../README.md) separately; the three existing portable pages do not embed this collection.
 
 **Movement rule:** mark neighbors that must stay still with `data-stable`. Use the lab runner's `guard` around a real interaction. It samples x, y, width and height on animation frames, rejects disconnected witnesses and allows at most 0.25 CSS px drift on positive paths. A negative control must move. This catches transient shifts after input, including transforms that CLS alone can overlook. Do not mark the object that intentionally morphs. It is a regression check for specific paths, not proof of universal stability, throughput or accessibility.
 
-Keep additions independent: one directory per study, one entry in `bench.js`, one mini-illustration in `plates.js`, and a focused test. The lab and library reuse [the offline UI SDK helper](../components/spatial.js) for directional focus. Everything in the rack is trusted local code, not an untrusted plugin host.
+Add each study in its own directory with an entry in [studies.ts](studies.ts), an illustration in [plates.js](plates.js) and a focused test. The [bench](bench.ts) imports UI SDK Core directly. The library retains the [offline helper](../components/spatial.js). Only trusted local code belongs in the rack.

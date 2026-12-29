@@ -1,12 +1,9 @@
-// Run from any directory after installing the existing ui development dependencies.
+// Run from any directory after installing the design dependencies.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 import "./pack.mjs";
 
-const { chromium } = createRequire(new URL("../../ui/package.json", import.meta.url))(
-  "playwright-core",
-);
+import { chromium } from 'playwright-core';
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "msedge",
   // Full raster avoids subpixel seams at the boundary of dirty tiles after a zoom.

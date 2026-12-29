@@ -1,6 +1,28 @@
 # Loop Harness design studio
 
-**[Open the current prototype](index.html)** directly in a modern browser. No build, server, account or installation. Refresh to reset. Orbit Studio is a fictional workspace, not a second app.
+## Run Studio
+
+From the repository root with Node 24.2+ and npm, install once and start the development server.
+
+```sh
+npm --prefix design ci --ignore-scripts
+npm --prefix design run dev
+```
+
+Open [Studio](http://127.0.0.1:4173/). Orbit and the prompt editor share a dock. Use **Instruments** to drag a study into a new pane, or press **Ctrl+K** in the desk to search tasks, people, panels and studies. **Studio → Workspace** returns to the four planning panels. [Compare studies](http://127.0.0.1:4173/lab/#dock+pixels) keeps two independent copies and a shortlist. The fixtures run entirely in the browser.
+
+The server binds to IPv4 loopback. Set `PORT` to change the port. Edits to TypeScript, JavaScript, styles, pages, shaders and artwork rebuild the bundles and reload the page with source maps. **Reload discards drafts.** Restart the server for tooling or dependency changes. For a stable offline snapshot run `npm --prefix design run build` and open [Studio from disk](orbit/console.html#studio). The original desk, landing page and playground still work directly after checkout.
+
+| Check from the repository root | Coverage |
+| --- | --- |
+| `npm --prefix design run check` | Oxlint across design sources, strict TypeScript and desk model tests |
+| `npm --prefix design test` | Build, checks above, loopback integration and offline Edge tests for Quick Open, planning and nested docks |
+| `npm --prefix design run test:studies` | After building, exercise the bench, Classic Orbit and three portable pages in Edge |
+| `npm --prefix design run test:gpu` | After building, check actual WebGPU rendering, idle behavior, disposal and fallback in Edge |
+
+[One build](tools/build.ts) shares the UI SDK, VGPU and Playwright versions pinned in this directory. The [dock runtime](lab/dock/runtime.js) owns load order. [Layout constructors](lab/dock/layout.ts) and the [catalog](lab/studies.ts) are shared by the task workspace and sound desk. [The renderer](lab/finish/renderer.ts) owns device lifetime. Both liquid surfaces share [the seven-pass adapter](lab/finish/liquid.ts). Keep the two shader variants separate. The scoped npm override updates the transitive MCP server pinned by VGPU 0.7.1. The prototype does not start that server.
+
+## Other entry points
 
 | Location | What belongs here |
 | --- | --- |
@@ -19,9 +41,9 @@
 | [tools](tools/) | Packaging and offline checks |
 | `exports/` | Local-only portable build, previous builds and captures; never edit or commit |
 
-Open any entry directly. From the repository root, `node design/tools/pack.mjs` refreshes `Loop Harness.html`, `Landing.html` and `Playground.html` in `design/exports/`. Each renders alone; keep the three together for navigation. Append a new filename for a desk-only copy; existing custom paths are refused.
+For portable copies, use the original no-build pages. From the repository root, `node design/tools/pack.mjs` refreshes `Loop Harness.html`, `Landing.html` and `Playground.html` in `design/exports/`. Each renders alone; keep the three together for navigation. Append a new filename for a desk-only copy; existing custom paths are refused.
 
-Run `node design/tools/check.mjs` with Edge and the existing `ui` development dependencies installed. It refreshes all three exports, exercises each source and portable page offline, and compares desktop and narrow screenshots with reduced motion. Set `CAPTURE=1` to keep images under `exports/` or `BROWSER_CHANNEL=chrome` to use Chrome.
+Run `node design/tools/check.mjs` with Edge and the `design` development dependencies installed. It refreshes all three exports, exercises each source and portable page offline, and compares desktop and narrow screenshots with reduced motion. Set `CAPTURE=1` to keep images under `exports/` or `BROWSER_CHANNEL=chrome` to use Chrome.
 
 ## Replay a comparison
 

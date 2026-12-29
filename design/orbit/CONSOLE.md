@@ -2,14 +2,9 @@
 
 [Open the desk](console.html) · [Agents](console.html#agents) · [Timeline](console.html#timeline) · [Materials](console.html#materials)
 
-Build once after checkout and again after changing the TypeScript, CSS or shaders. From the repository root with Node 24 and npm, use the existing Lab lockfile.
+Follow [Run Studio](../README.md#run-studio) for the shared install, development server and offline build. **Studio** opens the causeway beside a prompt, with Forecast, Pocket Reef and Foil in the same stack. On phones the editor and studies share one stack. Use **Instruments** to place any study or **Ctrl+K** to search. For a direct link use [#studio](console.html#studio) or a [study ID](../lab/studies.ts) such as [#study/foil](console.html#study/foil).
 
-```sh
-npm --prefix design/lab/liquid ci --ignore-scripts
-node design/orbit/build.mjs
-```
-
-Open `design/orbit/console.html` from disk in Edge. The build creates ignored local bundles in `design/orbit/dist` and `design/lab/finish/dist`. No server, login, model discovery or inference. **Reloading resets the draft.** The sample agents, models, completion notes and time estimates are editable examples.
+Moving or switching tabs keeps live study state in current Edge. Closing a study or changing to a layout without it releases the frame. Reopening a discarded study starts a new fixture. The plan stays in memory across desks. **Reloading resets the draft.** Orbit’s fictional team and the editable planning examples have independent data. No login, model discovery or inference.
 
 ## Plan a small handoff
 
@@ -20,19 +15,16 @@ Open `design/orbit/console.html` from disk in Edge. The build creates ignored lo
 5. Inspect the actual work, then **Record result** with a concise summary and evidence. This is a manual verification. Changes to the effective prompt invalidate affected checks and preserve notes. No result is sent automatically.
 6. **Merge** recombines a parent’s parts, including nested descendants. It restores the parent assignment and keeps revised instructions and result notes for review. An unchanged split restores the original prose. **Undo edit** reverses plan changes, including merging and agent edits. Dock undo restores layouts independently.
 
-In **Agents**, edit the reporting line, role, local model label, context window, instructions, color or portrait. Reporting lines cannot form a cycle and confer no permissions. The [typed model](workspace/model.ts) owns planning and verification. The [desk adapter](workspace/index.ts) connects it to [Magnetic Dock](../lab/README.md). The task list, editor, timeline and tree share one plan across Workspace, Planning and Team. Narrow windows use one stack. The finish shelf offers the Lab’s VGPU materials, CSS Reef and a static fallback. The prompt toolbar, instrument library and scroll area use Vercel UI SDK components.
+In **Agents**, edit the reporting line, role, local model label, context window, instructions, color or portrait. Reporting lines cannot form a cycle and confer no permissions. The [typed model](workspace/model.ts) owns planning and verification. The [desk adapter](workspace/index.ts) connects it to [Magnetic Dock](../lab/README.md). The task list, editor, timeline and tree share one plan across Studio, Workspace, Planning and Team. Narrow windows use one stack. The finish shelf offers the Lab’s VGPU materials, CSS Reef and a static fallback. The prompt toolbar, instrument library and scroll area use Vercel UI SDK components.
 
 The [classic study](index.html) retains the causeway, phone, agent map and Memory Tape. The [original desk](../index.html) remains independent.
 
 ## Checks
 
-Use the repository’s existing UI development dependencies and Edge for the browser checks.
+Use the design dependencies and Edge for the browser checks.
 
 ```sh
-npm --prefix design/lab/liquid run check:workspace
-npm --prefix design/lab/liquid run check:dock
-node --test design/orbit/workspace/model.test.mjs
-node design/tools/check-console.mjs
+npm --prefix design test
 node design/tools/profile-dock.mjs --orbit
 node design/tools/check-orbit.mjs
 ```

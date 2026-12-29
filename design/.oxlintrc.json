@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["**/dist/**", "exports/**"],
+  "overrides": [
+    {
+      "files": ["assets/*.js", "src/*.js", "plugins/*.js", "references/*.js", "lab/plates.js", "lab/*/*.js"],
+      "rules": {
+        "no-unused-vars": ["error", { "vars": "local" }]
+      }
+    }
+  ]
+}

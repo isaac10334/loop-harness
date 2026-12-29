@@ -33,4 +33,4 @@ node design/orbit/icons/import.mjs "$env:TEMP/lucide-static-1.96.0.tgz"
 node design/tools/check-icons.mjs
 ```
 
-The [offline Edge check](../../tools/check-icons.mjs) uses the same UI Playwright Core installation as [check-orbit](../../tools/check-orbit.mjs). It covers canonical and legacy resolution, motion and stepping, filter and keyboard behavior, actual export bytes, selection persistence and 320 px fit.
+The [offline Edge check](../../tools/check-icons.mjs) uses the same design Playwright Core installation as [check-orbit](../../tools/check-orbit.mjs). It covers canonical and legacy resolution, motion and stepping, filter and keyboard behavior, actual export bytes, selection persistence and 320 px fit.

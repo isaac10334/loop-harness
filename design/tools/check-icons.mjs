@@ -1,9 +1,8 @@
 // Run with the same offline Edge + ui Playwright Core setup as check-orbit.mjs.
 import assert from 'node:assert/strict';
-import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 
-const {chromium}=createRequire(new URL('../../ui/package.json',import.meta.url))('playwright-core');
+import { chromium } from 'playwright-core';
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'msedge'});
 try {
   const p=await browser.newPage({offline:true,viewport:{width:1280,height:800}});
