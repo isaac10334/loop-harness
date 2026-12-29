@@ -1,8 +1,8 @@
 import { build, type BuildOptions, type Plugin } from 'esbuild';
 import { transformWgsl } from '@vgpu/wgsl/loader-vite';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 export const root = resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
@@ -45,7 +45,8 @@ function shaders(dock: boolean): Plugin {
 
 export async function buildStudio(dev = false) {
   const license = await readFile(resolve(root, 'lab/liquid/vgpu/LICENSE'), 'utf8');
-  const options: BuildOptions = {
+  const options = {
+    write: false,
     absWorkingDir: root,
     outdir: root,
     bundle: true,
@@ -56,11 +57,11 @@ export async function buildStudio(dev = false) {
     sourcemap: dev ? 'linked' : false,
     minify: !dev,
     logLevel: dev ? 'warning' : 'info',
-  };
+  } satisfies BuildOptions;
   const banner = {
     js: '/*! VGPU Liquid Layout — https://vgpu.sh/examples/liquid-layout\n' + license + '*/',
   };
-  await Promise.all([
+  const results = await Promise.allSettled([
     build({
       ...options,
       plugins: [webComponents],
@@ -89,6 +90,16 @@ export async function buildStudio(dev = false) {
       },
     }),
   ]);
+
+  // Never publish a partial set of bundles after a failed edit.
+  const files = results.flatMap((result) => {
+    if (result.status === 'rejected') throw result.reason;
+    return result.value.outputFiles;
+  });
+  for (const directory of new Set(files.map((file) => dirname(file.path)))) {
+    await mkdir(directory, { recursive: true });
+  }
+  for (const file of files) await writeFile(file.path, file.contents);
 }
 
 if (import.meta.main) await buildStudio();
