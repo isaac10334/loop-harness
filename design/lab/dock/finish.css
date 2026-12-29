@@ -37,6 +37,11 @@ main { isolation:isolate }
 .swatch[data-look=pool] { background:linear-gradient(155deg,#18698d,#0e263b 60%,#1e7378); box-shadow:inset 0 2px 3px #83a8ff,inset 0 -2px 4px #52ffe4,inset 0 0 11px #a9ecff9c }
 .swatch[data-look=prism] { background:conic-gradient(from -48deg at 72% 28%,#1e2c54,#7abfee 64deg,#152549 65deg,#baeaff 150deg,#42659d 151deg,#1d3a66 218deg,#a9bfff 220deg,#1a3861) }
 .swatch[data-look=wax] { background:radial-gradient(ellipse at 0% 10%,#fff7b5,#df9429 42%,#93521b 90%) }
+.swatch[data-look=sand] {
+  background:radial-gradient(ellipse at 91% 125%,#915430 0 38%,#ffd69a 39% 41%,transparent 42%),
+    radial-gradient(ellipse at 4% 100%,#b37241 0 38%,#ffe2ac 40%,transparent 42%),
+    linear-gradient(145deg,#33221e,#745039);
+}
 #depth { flex:1; min-width:50px; accent-color:var(--orange) }
 #intensity-value { flex:0 0 38px; text-align:right }
 #gpu-status { margin-right:14px; color:var(--mint); white-space:nowrap }

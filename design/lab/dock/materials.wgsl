@@ -49,6 +49,33 @@ fn slice(uv:vec2f,f:vec4f,floorColour:vec3f,gain:f32)->vec3f {
   return mix(wall,face,coverage(lip.r));
 }
 
+// Sand gathers against the lower rail. A passing finger parts the grains
+// and builds a small ridge that settles back into the same dry bed.
+fn sand(p:vec2f,rim:Rim,gain:f32)->vec3f {
+  let q=p-shade.light.xy;
+  let radius=length(q);
+  let wake=1.-smoothstep(0.,1.,shade.light.z);
+  let scour=wake*stripe(radius,29.);
+  let mound=wake*stripe(radius-38.,11.);
+  let drift=p-q*(.65*scour);
+  let grit=grain(floor(drift*shade.dpr));
+  let quartz=grain(floor(drift*.69));
+  let wind=sin(.036*drift.x+.023*drift.y)+.47*sin(.091*drift.x-.043*drift.y);
+  let depth=max(0.,rim.depth);
+  let foot=max(0.,rim.normal.y)*rim.strength;
+  let height=(5.+foot*(5.+2.5*wind)+1.4*wind+5.*mound)*(1.-.68*scour);
+  let lee=depth-height+.85*(grit-.5);
+  let bank=1.-smoothstep(-2.,3.,lee);
+  let crest=stripe(lee+.9,1.25);
+  let ripple=sin(depth*.91+1.8*wind);
+  let fleck=smoothstep(.86,.99,grit)*quartz;
+  let ochre=mix(vec3f(.68,.30,.105),vec3f(1.,.64,.31),.32*quartz+.5*crest);
+  let bed=vec3f(.026,.016,.012)+vec3f(.010,.006,.003)*(grit+.21*wind);
+  let relief=bank*(.13+.034*grit+.026*ripple+.075*fleck)+.15*crest;
+  let dust=stripe(depth,23.)*(.007+.012*fleck)+mound*.04;
+  return bed+gain*ochre*(relief+dust)*(1.-.82*scour);
+}
+
 fn specimen(uv:vec2f,f:vec4f,mode:u32)->vec3f {
   let outside=backdropAt(uv)*(1.-shadowAt(uv));
   let gain=shade.panelEnergy;
@@ -77,6 +104,7 @@ fn specimen(uv:vec2f,f:vec4f,mode:u32)->vec3f {
       let transmission=honey*(.14*glow+.042*light);
       surface=wax+gain*(transmission+vec3f(.16,.12,.065)*edge);
     }
+    case 6u: {surface=sand(p,rim,gain);}
     default: {surface=gridShade(uv,f);}
   }
   return mix(outside,surface,coverage(f.r));

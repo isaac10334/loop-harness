@@ -70,7 +70,7 @@ window.dockKinetics = function (bench,viewport) {
       if (d.n.tabs.length>1) {
         d.tab=tab;
         d.chip=document.createElement('div');d.chip.id='tab-carry';
-        d.chip.innerHTML=icon(d.key);d.chip.append(tab.ariaLabel);d.overlay.append(d.chip);
+        d.chip.innerHTML=d.glyph(d.key);d.chip.append(tab.ariaLabel);d.overlay.append(d.chip);
       }
     }
   }

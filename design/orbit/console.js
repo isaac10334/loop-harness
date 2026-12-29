@@ -2,8 +2,8 @@
   const O=window.Orbit, $=id=>document.getElementById(id);
   const tools={scene:'Causeway',dispatch:'Call sheet',foundry:'Foundry',org:'Team',room:'Room',plan:'Plan',learning:'Learning',xray:'X-ray',mobile:'Companion',tape:'Memory Tape',bodies:'Bodies',materials:'Materials',icons:'Icons',sound:'Sound'};
   const icon=(name,size=17)=>O.icon(({dispatch:'clipboard-list',tape:'cassette-tape'})[name]||name,size);
-  const tabs=(...tabs)=>({tabs,active:tabs[0]});
-  const pair=(a,b,ratio=.66,axis='x')=>({axis,ratio,a,b});
+  const tabs=(...tabs)=>({id:tabs[0],tabs,active:tabs[0]});
+  const pair=(a,b,ratio=.66,axis='x')=>({axis,f:ratio,a,b});
   const presets={
     Direction:pair(tabs('scene','foundry','org'),tabs('dispatch','room','mobile'),.69),
     Conversation:pair(tabs('room','org'),tabs('mobile','dispatch'),.63),
@@ -13,35 +13,51 @@
     Casting:tabs('foundry','org','bodies'),
   };
   const names=Object.keys(presets);
-  const finishes={mica:'Mica',reef:'Reef',jello:'Jello',fluid:'Tide',sand:'Sand',magnet:'Magnet'};
+  const layout=name=>({root:structuredClone(presets[name]),floats:[],folded:[],next:0});
   const chapters=['foundry','org','scene','room','plan','plan','dispatch','xray','learning','scene','mobile','learning'];
   const cues=['Shape an agent','Place in team','Receive brief','Hear the team','See estimate','Start work','Follow progress','Trace incident','Recheck forecast','Compare routes','Send to phone','Review learning','Replay workday'];
   function workspace(name,state=O.fresh()) {
-    return {name,state,desks:names.map((name,i)=>({name,layout:structuredClone(presets[name]),preset:name,finish:['reef','mica','magnet','sand','mica','fluid'][i],power:.72})),index:0};
+    return {name,state,desks:names.map((name,i)=>({name,layout:layout(name),preset:name,finish:['liquid','mica','prism','sand','pool','jello'][i]})),index:0};
   }
   let world=workspace('Orbit Studio',O.state),dock,arrival,entered=false;
-  const worlds=[world], live=new Map(), rims=new Set();
+  const worlds=[world], live=new Map();
   const desk=()=>world.desks[world.index];
-  function mount(root,id) {
-    const panel=O.panels.get(id)(root,O)||{};
-    live.set(root,panel);
-    return ()=>{live.delete(root);panel.destroy?.();};
+  for(const id of Object.keys(tools)) {
+    const slot=document.createElement('section');
+    slot.id=id;
+    $('rack').append(slot);
   }
-  function rim(host) {
-    let surface;
-    function refresh() {
-      surface?.destroy();
-      surface=OrbitRim(host,desk().finish);
-      surface.set(desk().power);
+  function disposeParked() {
+    for(const [root,panel] of live) {
+      if(root.closest('#rack')) {
+        live.delete(root);
+        panel.destroy?.();
+        root.remove();
+      }
     }
-    const handle={refresh,set:value=>surface.set(value),kick:(x,y)=>{surface.kick(x,y);O.cue?.('dock');},destroy(){surface.destroy();rims.delete(handle);}};
-    refresh();rims.add(handle);return handle;
   }
+  // During a cut the dock parks and reattaches panels in one turn. Dispose
+  // only those still parked afterwards, including completed carousel exits.
+  new MutationObserver(disposeParked).observe($('rack'),{childList:true});
+  const magnetic=window.magneticDock({
+    tools,icon,inset:12,minWidth:360,minHeight:height=>innerWidth<740 ? Math.min(height,720) : Math.min(410,height),
+    layout:()=>layout(desk().preset),
+    change:()=>queueMicrotask(sync),
+    attach(slot,id) {
+      if(slot.firstElementChild) return;
+      const root=document.createElement('div');
+      root.className='orbit-panel';
+      root.dataset.panel=id;
+      root.tabIndex=-1;
+      slot.append(root);
+      live.set(root,O.panels.get(id)(root,O)||{});
+    },
+  });
   function closeDock() {
     if(!dock) return;
-    desk().layout=dock.snapshot();
-    dock.destroy();dock=null;
-    $('deck').replaceChildren();
+    Object.assign(desk(),dock.unload());
+    dock=null;
+    disposeParked();
   }
   function build() {
     $('home').querySelector('span').textContent=world.name;
@@ -51,8 +67,9 @@
       const items=id==='worlds'?worlds:world.desks;
       $(id).innerHTML=items.map((item,i)=>`<button data-i="${i}" ${item===(id==='worlds'?world:desk())?'aria-current="true"':''}>${O.esc(item.name)}</button>`).join('');
     }
-    dock=OrbitDock($('deck'),{tools,layout:structuredClone(desk().layout),mount,rim,change:()=>queueMicrotask(sync)});
-    material();sync();
+    dock=magnetic;
+    dock.load(desk());
+    sync();
   }
   function selectDesk(i) {
     if(world.index===i) return;
@@ -61,12 +78,6 @@
   function switchWorld(next) {
     if(next===world) return;
     O.pause();closeDock();world=next;O.state=world.state;entered=false;build();
-  }
-  function material() {
-    const {finish,power}=desk();
-    $('intensity').value=power*100;
-    $('finish').innerHTML=`<i data-kind="${finish}"></i><span>${finishes[finish]}</span>`;
-    for(const el of $('swatches').children) el.setAttribute('aria-pressed',el.dataset.kind===finish);
   }
   function launch() {
     arrival?.();arrival=null;$('arrival').hidden=true;$('studio').hidden=false;
@@ -80,10 +91,8 @@
   function show(id) {
     if(!Object.hasOwn(tools,id)) return;
     if(arrival) launch();
-    const fromPanel=$('deck').contains(document.activeElement) || document.activeElement===$('library');
     dock.open(id);
     if(id==='mobile' && O.state.step===10) O.emit('decision');
-    if(fromPanel) $('deck').querySelector(`.od-tab[data-tool="${id}"]`)?.focus({preventScroll:true});
     sync();
   }
   O.open=show;
@@ -123,7 +132,7 @@
     const title=`${step+1} / 12　${O.events[step].title}`;
     $('scrub').setAttribute('aria-valuetext',title);
     const estimate=O.forecast();
-    const fields={chapter:title,estimate:decision?`Isaac chose ${{amber:'Amber',glacier:'Glacier',neither:'neither'}[decision]}`:`${estimate.minutes} min　${estimate.cost} cr`,guide:step===10?'Open decision':cues[next()]};
+    const fields={chapter:title,estimate:decision?`Isaac chose ${{amber:'Amber',glacier:'Glacier',neither:'neither'}[decision]}`:`${estimate.minutes} min　${estimate.cost} cr`,advance:step===10?'Open decision':cues[next()]};
     for(const [id,text] of Object.entries(fields)) if($(id).textContent!==text) $(id).textContent=text;
     $('phone').classList.toggle('waiting',step===10);
     $('deck').classList.toggle('shared-view',dock.visible().length>1);
@@ -163,15 +172,13 @@
     dialog.showModal();field.focus();
   }
   $('home').insertAdjacentHTML('beforeend',icon('chevron-down',14));
-  for(const [id,name] of Object.entries({library:'panels-top-left',phone:'mobile',again:'replay',what:'git-branch',arrange:'chevron-down'})) $(id).innerHTML=icon(name,19);
-  $('instruments').innerHTML=Object.entries(tools).map(([id,title])=>`<button data-id="${id}">${icon(id)}${title}</button>`).join('');
-  popup('instruments',b=>show(b.dataset.id));
+  for(const [id,name] of Object.entries({phone:'mobile',again:'replay',what:'git-branch',arrange:'chevron-down'})) $(id).innerHTML=icon(name,19);
   popup('banks',b=>{selectDesk(+b.dataset.i);$('banks').children[world.index].focus({preventScroll:true});});
   popup('desk-list',b=>{
     if(b.id==='duplicate') nameItem('Duplicate desk',world.desks,name=>{
       closeDock();world.desks.push({...structuredClone(desk()),name});world.index=world.desks.length-1;build();
     });
-    else if(b.id==='revert') {closeDock();desk().layout=structuredClone(presets[desk().preset]);build();}
+    else if(b.id==='revert') {closeDock();desk().layout=layout(desk().preset);build();}
     else selectDesk(+b.dataset.i);
   });
   popup('workspace',b=>{
@@ -181,7 +188,7 @@
       b.setAttribute('aria-pressed',O.cuesEnabled);O.cue?.('select');
     }
     else if(b.id==='new-world') nameItem('New workspace',worlds,name=>{const next=workspace(name);worlds.push(next);switchWorld(next);});
-    else if(b.id==='reset') {O.pause();$('or-confirm').returnValue='';$('or-confirm').showModal();}
+    else if(b.id==='reset-world') {O.pause();$('or-confirm').returnValue='';$('or-confirm').showModal();}
     else if(b.id==='intro') intro();
     else switchWorld(worlds[+b.dataset.i]);
   });
@@ -189,13 +196,10 @@
     if($('or-confirm').returnValue!=='reset') return;
     const next=workspace(world.name);worlds[worlds.indexOf(world)]=next;switchWorld(next);
   };
-  $('swatches').innerHTML=Object.entries(finishes).map(([kind,title])=>`<button data-kind="${kind}"><i data-kind="${kind}"></i>${title}</button>`).join('');
-  popup('swatches',b=>{desk().finish=b.dataset.kind;for(const r of rims) r.refresh();material();});
-  $('intensity').oninput=e=>{desk().power=e.target.valueAsNumber/100;for(const r of rims) r.set(desk().power);};
   $('phone').onclick=()=>show('mobile');
   $('again').onclick=replay;
   $('roll').onclick=()=>O.state.step===10?show('mobile'):O.state.step===11?replay():O.state.paused?O.play():O.pause();
-  $('guide').onclick=O.guide;
+  $('advance').onclick=O.guide;
   $('scrub').oninput=e=>O.seek(e.target.valueAsNumber);
   $('chapters').onbeforetoggle=e=>{
     if(e.newState!=='open') return;

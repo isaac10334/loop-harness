@@ -2,18 +2,22 @@
   const $ = id => document.getElementById(id);
   const canvas = $('alloy'), root = document.documentElement, viewport = document.querySelector('main');
   const menu = $('finish-shelf'), picker = $('finish'), depth = $('depth');
-  const looks = [...$('surfaces').children];
+  let themes = structuredClone(window.dockThemes);
+  const looks = Object.entries(themes).map(([id, theme]) => {
+    const button = document.createElement('button');
+    button.dataset.material = id;
+    button.innerHTML = `<i class="swatch" data-look="${id}"></i>${theme.name}<small>${theme.description}</small>`;
+    return button;
+  });
+  $('surfaces').replaceChildren(...looks);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const levels = [...$('liquid-levels').children];
   // Per-material controls are independent of intensity and layout history.
   const contour = $('contour'), sliders = [...contour.querySelectorAll('input')];
-  const rims = {
-    liquid:{smooth:100,radius:26,soften:28}, pool:{smooth:100,radius:38,soften:70,ripples:75},
-    jello:{smooth:100,radius:17,soften:58,stretch:48}, wax:{smooth:90,radius:24,soften:24},
-  };
+  const theme = () => themes[root.dataset.finish];
   let frame = 0, pointer, gpu, disposed = false, previous=0, splash=-Infinity;
   function tune() {
-    const rim=rims[root.dataset.finish];
+    const {rim}=theme();
     contour.hidden=!rim;
     if (!rim) return;
     for (const input of sliders) {
@@ -28,11 +32,11 @@
     }
   }
   for (const input of sliders) input.oninput=()=>{
-    rims[root.dataset.finish][input.id]=input.valueAsNumber;
+    theme().rim[input.id]=input.valueAsNumber;
     tune();request();
   };
-  const hardware = () => root.dataset.finish==='reef';
-  window.rigidDock = () => hardware() || ['prism','mica'].includes(root.dataset.finish);
+  const hardware = () => theme().mode===undefined;
+  window.rigidDock = () => !!theme().rigid;
 
   function bounds(el) {
     const r = el.getBoundingClientRect();
@@ -94,15 +98,16 @@
     const boxes=new Map(panels.map(el=>[el,bounds(el)]));
     occlude(panels,boxes,moving);
     const style=root.dataset.finish;
-    const glass=style==='liquid' || style==='pool' || style==='prism';
+    const {rim, mode, wakeMs}=theme();
+    const glass=mode<=2;
     const motion=reduced.matches ? null : flow;
     const pressure=flow?.pressure ?? 0;
     const now=performance.now();
     const rigid=window.rigidDock();
     const dt=motion && !rigid ? Math.min(.04,(now-previous)/1000) : 0;
     previous=now;
-    const rim=rims[style];
-    const age=rim?.ripples && !reduced.matches && (motion || pointer) ? (motion ? 0 : Math.min(1,(now-splash)/850)) : 1;
+    const age=wakeMs && rim?.ripples!==0 && !reduced.matches && (motion || pointer)
+      ? (motion ? 0 : Math.min(1,(now-splash)/wakeMs)) : 1;
     if (pointer && age<1) request();
     const ringing=gpu.draw({style,dt,rigid,pressure,rim,age,intensity:depth.valueAsNumber/100,
       key:reduced.matches ? null : flow || pointer, vx:motion?.vx || 0,vy:motion?.vy || 0,
@@ -147,7 +152,7 @@
     if (reduced.matches || !depth.valueAsNumber || !gpu || e.buttons || window.dockFlow) return;
     if (!viewport.contains(e.target)) return clear();
     pointer = {x:e.clientX,y:e.clientY};
-    if (root.dataset.finish==='pool') splash=performance.now();
+    if (theme().wakeMs) splash=performance.now();
     request();
   },{passive:true});
 
@@ -185,9 +190,9 @@
     const button=looks.find(b=>b.dataset.material===material);
     if (!button) return false;
     const changed=root.dataset.finish!==material;
-    const name=button.querySelector('i').nextSibling.textContent.trim();
+    const {name}=themes[material];
     root.dataset.finish=material;
-    depth.value=button.dataset.depth;
+    depth.value=themes[material].depth;
     picker.querySelector('i').dataset.look=material;
     picker.querySelector('span').textContent=name;
     picker.title=`Panel material: ${name}`;
@@ -198,10 +203,18 @@
     return true;
   }
   window.setDockFinish=setDockFinish;
+  // The registry holds defaults. Slider edits belong to the current desk.
+  window.dockAppearance={
+    save:()=>({finish:root.dataset.finish,themes}),
+    load({finish,themes:saved}) {
+      themes=structuredClone(saved ?? window.dockThemes);
+      setDockFinish(finish);
+    },
+  };
   looks.forEach(button => button.onclick = () => setDockFinish(button.dataset.material));
   if (!setDockFinish(location.hash.slice(1))) setDockFinish(looks[0].dataset.material);
   depth.oninput = () => {
-    if (!hardware()) looks.find(b=>b.dataset.material===root.dataset.finish).dataset.depth=depth.value;
+    if (!hardware()) theme().depth=depth.valueAsNumber;
     status();
   };
   for (const button of levels) button.onclick=()=>{depth.value=button.dataset.level;depth.oninput();};

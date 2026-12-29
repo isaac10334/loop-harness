@@ -1,6 +1,10 @@
 interface HTMLElement { moveBefore?(node:Node, before:Node|null):void }
 type Workspace = {
   attach(panel:HTMLElement, key:string):void;
+  margins:Map<string,number>;
+  restore(saved:Map<string,number>):void;
+  glyph(key:string):string;
+  description(key:string):string;
   park(keys:Set<string>):void;
   local:Map<string,string>;
   nested:boolean;
@@ -14,8 +18,9 @@ type StackControls = {
   scroll(panel:HTMLElement,event:WheelEvent,cycle:(direction:number)=>void):boolean;
 };
 interface Window {
+  dockThemes:Record<string,{inset?:number}>;
   dockStacks(change:(id:string,mode:string)=>void):StackControls;
-  dockWorkspace(names:Record<string,string>, open:(key:string)=>void):Workspace;
+  dockWorkspace(names:Record<string,string>, open:(key:string)=>void, host?:{inset:number; icon(key:string):string; attach(surface:HTMLElement,key:string):void}):Workspace;
 }
 declare const studies:Record<string,[string,string,string,string]>;
 declare const paths:Record<string,string>;

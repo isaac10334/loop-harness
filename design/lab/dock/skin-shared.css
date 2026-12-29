@@ -49,6 +49,13 @@
   --dock-glaze:linear-gradient(153deg,#ffebaa3d,transparent 65%,#bf6a1e30);
   --dock-lift:inset 0 1px 2px #fff3b887,inset 0 -2px 3px #2e150975,0 2px 3px #170902bf;
 }
+:is(html[data-finish=sand],[data-dock-finish=sand],.panel[data-finish=sand]) {
+  --dock-accent:#ffd597; --dock-signal:#9de2cf;
+  --dock-case:#30241e; --dock-cap:#534035; --dock-well:#1c1614;
+  --dock-ink:#fff4e0; --dock-dim:#dbc4ab; --dock-bezel:#211917; --dock-glass:#171516;
+  --dock-glaze:linear-gradient(158deg,#ffddaa1f,transparent 57%,#ae693419);
+  --dock-lift:inset 0 1px #ffe6b351,inset 0 -2px #25140f78,0 2px 3px #10070288;
+}
 :is(html[data-finish=reef],[data-dock-finish=reef],.panel[data-finish=reef]) {
   --dock-accent:#ff8180; --dock-signal:#64f4ef;
   --dock-ink:#1e2839; --dock-dim:#475263; --dock-focus:#0860cc;
