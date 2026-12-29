@@ -1,0 +1,73 @@
+.od-stage {
+  position:relative; width:100%; height:100%; min-width:0; min-height:0;
+  isolation:isolate; overflow:clip;
+}
+.od-group {
+  position:absolute; isolation:isolate; border-radius:18px; background:var(--bay);
+  padding:0 10px 10px; display:grid; grid-template:40px minmax(0,1fr) / minmax(0,1fr);
+  box-shadow:inset 0 1px #e2fffa44, inset 0 -1px #0009, 0 3px 7px #020e1355;
+}
+.od-rim {position:absolute; inset:0; border-radius:18px; pointer-events:none; z-index:-1}
+.od-group > .orbit-panel {
+  width:100%; height:100%; min-width:0; min-height:0; border-radius:calc(18px - 10px); position:relative;
+  overflow:auto; container-type:inline-size; isolation:isolate; background:var(--well);
+  box-shadow:0 -1px 3px #02111699, 0 1px #ebffff30;
+}
+.od-group > .orbit-panel:focus-visible {outline:2px solid var(--signal); outline-offset:-2px}
+.od-header, .od-tabs, .od-key, .od-title, .od-target, .od-commands, .od-choices {display:flex; align-items:center; gap:2px}
+.od-header {
+  color:#dcebea; min-width:0; user-select:none; padding-inline:3px; margin-inline:-4px;
+  background:linear-gradient(90deg,#0b1f25ed,#0b1f25cf); border-radius:10px 10px 0 0;
+  height:40px; background-clip:padding-box; border-top:6px solid transparent;
+}
+.od-tabs {position:relative; min-width:0; flex:1; overflow:auto hidden; scrollbar-width:none; overscroll-behavior:contain}
+.od-tabs {mask-image:linear-gradient(to right,transparent,black 8px,black calc(100% - 8px),transparent)}
+.od-key {
+  flex:none; justify-content:center; color:inherit; background:none; border:0; border-radius:6px;
+  height:30px; min-width:30px; padding:0 6px; font:inherit; font-weight:550; font-size:13px;
+}
+.od-key:not(:disabled):hover {color:white; background:#efffff19}
+.od-key:focus-visible, .od-target select:focus-visible {outline:2px solid var(--signal); outline-offset:-2px}
+.od-key svg {flex:none; pointer-events:none}
+.od-tabs > .od-tab {
+  position:relative; max-width:min(200px,100%); gap:7px; height:30px; padding:0 10px;
+  color:var(--mist); touch-action:none; cursor:grab;
+}
+.od-tab span {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.od-tabs > .od-tab[aria-selected=true] {
+  color:var(--paper); background:linear-gradient(#395158,#243e45); box-shadow:inset 0 1px #defdfa30;
+}
+.od-tab[aria-selected=true]::before {
+  content:''; flex:none; width:5px; height:12px; background:var(--signal); border-radius:2px;
+  box-shadow:0 0 6px #ffa4534d, inset 0 1px #ffffff80;
+}
+.od-tabs > .od-tab:active {cursor:grabbing}
+.od-index {font:12px var(--mono); color:var(--mist); white-space:nowrap}
+.od-compact .od-tab:not([aria-selected=true]) {display:none}
+.od-compact .od-tabs > .od-tab {cursor:pointer; touch-action:manipulation; flex:1}
+.od-compact .od-header > .od-key {min-width:34px; height:34px}
+.od-split {position:absolute; display:grid; place-items:center; touch-action:none; user-select:none; cursor:col-resize}
+.od-split::before {content:''; width:4px; height:36px; border-radius:4px; background:#6a858a; box-shadow:0 1px #0006}
+.od-split[aria-orientation=horizontal] {cursor:row-resize}
+.od-split[aria-orientation=horizontal]::before {width:36px; height:4px}
+.od-split:is(:hover,:focus-visible,:active)::before {background:var(--foam)}
+.od-split:focus-visible {outline:2px solid var(--signal); outline-offset:-2px; border-radius:6px}
+.od-preview:not([hidden]) {
+  position:absolute; z-index:2; pointer-events:none; display:grid; place-items:center; border-radius:18px;
+  background:#87e9d636; border:2px solid var(--foam); box-shadow:inset 0 0 24px #93f9d841;
+}
+.od-preview span {color:var(--well); background:var(--foam); padding:8px 14px; border-radius:6px; font-weight:650}
+.od-arrange {
+  width:min(380px,94vw); max-height:90dvh; color:var(--paper); background:var(--bay); border:1px solid #557479;
+  padding:16px; border-radius:14px; box-shadow:0 16px 48px #020f14aa;
+}
+.od-arrange::backdrop {background:#03151abb}
+.od-title, .od-target {justify-content:space-between; font-weight:600; gap:8px}
+.od-target {padding:12px 0; border-top:1px solid #557479; font-size:13px}
+.od-target select {max-width:65%; padding:7px; background:var(--well); border:1px solid #557479; border-radius:5px}
+.od-commands, .od-choices {flex-wrap:wrap; gap:5px}
+.od-choices {margin:10px 0 14px}
+.od-commands .od-key, .od-choices .od-key {height:34px; background:#28464d; gap:6px; padding-inline:10px; max-width:100%}
+.od-commands .od-key {flex:1 0 28%; color:var(--foam)}
+.od-commands .od-key:disabled {opacity:.4}
+.od-arrange p {margin:14px 0 0; color:var(--mist); font-size:13px}

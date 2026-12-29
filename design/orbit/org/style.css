@@ -9,10 +9,34 @@
   background:var(--well);
 }
 .org-desk [hidden] {display:none!important}
+.org-desk[data-layer=direct] .org-main {grid-template-rows:auto minmax(320px,1fr) auto auto;min-height:570px}
+.org-desk:not([data-layer=direct]) .org-hub {display:none}
+.org-map .org-hub {position:absolute;transform:translate(-50%,-50%);background:var(--well);box-shadow:0 0 0 2px var(--foam);color:var(--foam);font-size:12px;padding:4px 7px;gap:4px}
+.org-map .org-routes .org-sent {color:#ffcf83}
+.org-map .org-sent .org-thread {stroke-width:3}
+.org-map .org-routes .org-past {color:#a5d8ec;opacity:.6}
+.org-tape {background:#12262d;padding:8px 14px;border-top:1px solid var(--org-cut);font-size:13px}
+.org-controls,.org-receipt {display:flex;align-items:center;gap:10px}
+.org-controls select,.org-controls button {border:0;background:#27414a;border-radius:6px;color:var(--foam);font-size:13px;padding:6px}
+.org-controls button {min-width:52px}
+.org-controls input {flex:1;min-width:24px;width:0;accent-color:var(--signal)}
+.org-controls output {font-variant-numeric:tabular-nums;color:var(--org-dim);white-space:nowrap}
+.org-receipt {margin-top:7px;min-height:46px;overflow-wrap:anywhere}
+.org-receipt>div {flex:1;min-width:0}
+.org-receipt b {color:var(--signal);margin-right:10px}
+.org-receipt small {color:var(--org-dim);font-size:12px}
+.org-receipt p {max-height:2.9em;overflow:auto}
+@container (max-width:610px) {
+  .org-desk[data-layer=direct] .org-main {height:640px}
+  .org-tape {padding-inline:8px}
+  .org-controls,.org-receipt {gap:5px}
+  .org-receipt small {display:block}
+  .org-map .org-hub .org-icon {display:none}
+}
 .org-desk :is(p,h2,h3,ul) {margin:0;padding:0}
 .org-desk button {border:0;border-radius:6px;display:inline-flex;justify-content:center;align-items:center;gap:7px;min-width:0;padding:7px 10px;color:inherit;background:transparent;font-weight:550}
 .org-desk button:focus-visible {outline:3px solid var(--signal);outline-offset:1px}
-.org-icon {flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.org-icon {flex:none;width:17px;height:17px}
 .org-main {display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;container-type:inline-size}
 .org-tools,.org-bar,.org-row,.org-identity,.org-ledger h3,.org-links {display:flex;align-items:center;gap:10px}
 .org-tools,.org-bar {padding:10px 16px;background:var(--bay);color:var(--org-dim);font-size:13px}

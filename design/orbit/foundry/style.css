@@ -1,7 +1,7 @@
 .fd-bench {
   --fd-line:#47616a; --fd-accent:#b0e9d9; --fd-muted:#bdcfce; --fd-pad:clamp(16px,2.6cqw,40px);
   --fd-key:linear-gradient(#28464e,#203c43); --fd-edge:inset 0 1px #ffffff1a,0 2px 2px #0004;
-  min-height:100%; display:grid; grid-template-columns:minmax(0,1fr) clamp(390px,42%,610px);
+  min-height:100%; display:grid; grid-template-rows:auto 1fr; grid-template-columns:minmax(0,1fr) clamp(380px,36%,500px);
   background:var(--well); color:var(--paper); margin:auto; max-width:1750px;
 }
 .fd-bench :is(button,input,select) { min-width:0; border-radius:7px; border:1px solid transparent; padding:0; background:transparent }
@@ -37,7 +37,7 @@
 .fd-orbit i {position:absolute;top:49%;left:-5%;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:var(--fd-tint);border:2px solid var(--paper)}
 .fd-orbit i:nth-child(2){left:105%}
 .fd-orbit i:nth-child(3){left:50%;top:-6%;height:11px;width:11px}
-.fd-body {top:51%;height:min(64cqh,59cqi);filter:drop-shadow(0 5px 1px #06212a40)}
+.fd-body {top:51%;height:min(75cqh,66cqi);filter:drop-shadow(0 5px 1px #06212a40)}
 .fd-body>svg,.fd-bodies svg {display:block;width:100%;height:100%}
 .fd-ripples {position:absolute;left:50%;top:81%;translate:-50% -50%;width:min(62cqh,62cqi);height:9%;border:1px solid #ffeab48f;border-radius:50%;background:radial-gradient(ellipse closest-side,#092f43b3 40%,transparent 100%);box-shadow:inset 0 1px #ffeaa68a}
 .fd-ripples::before {content:'';position:absolute;inset:15%;border:1px solid #ffefb9bd;border-radius:50%}
@@ -91,6 +91,27 @@
 .fd-page input[type=range]::-webkit-slider-runnable-track {height:7px;border-radius:4px;box-shadow:0 1px #ffffff21,inset 0 2px 2px #001018a3;background:linear-gradient(90deg,#ffb36f var(--fd-level),#07181d var(--fd-level))}
 .fd-page input[type=range]::-webkit-slider-thumb {appearance:none;width:18px;height:30px;margin-top:-11px;border-radius:5px;border:1px solid #603f2c;background:linear-gradient(#ffe4b1,#ffb46f 42%,#9e5e3e 44% 51%,#ffbd73 53%,#df8952);box-shadow:0 0 0 2px #0b1d24,0 3px 5px #0007,inset 0 1px #ffefc7}
 .fd-scale {display:flex;justify-content:space-between;font-size:12px;color:var(--fd-muted);margin-top:2px}
+.fd-bench.fd-wide {grid-template-columns:minmax(0,1fr);min-height:100%}
+.fd-tools {grid-column:1/-1;display:flex;gap:6px;align-items:center;padding:7px 12px;background:#132a31;box-shadow:inset 0 -1px #39525b}
+.fd-tools button {padding:0 12px;font-size:13px;color:var(--fd-muted)}
+.fd-tools [data-act=create] {background:var(--fd-key);box-shadow:var(--fd-edge);color:var(--fd-accent)}
+.fd-tools [data-act=talk] {margin-left:auto}
+.fd-tools [aria-expanded=true],.fd-tools [aria-pressed=true] {background:#0c1d23;border-color:#436064;color:var(--fd-accent)}
+.fd-tools [aria-pressed=true] {border-color:var(--signal);color:var(--signal)}
+.fd-page [data-field=preset] {margin-bottom:12px;font-size:14px;height:36px}
+.fd-caption {display:flex;align-items:center;gap:6px;position:absolute;bottom:3%;left:50%;translate:-50% 0;max-width:95%;font-size:13px;font-weight:550;z-index:2;padding:4px 12px 4px 5px;border-radius:22px;background:#0b222be8;border:1px solid #64858d}
+.fd-caption svg {width:23px;flex:none}
+.fd-caption span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd-wide .fd-theatre {grid-template-rows:minmax(240px,1fr) auto}
+.fd-split .fd-orbit,.fd-split .fd-ripples {display:none}
+.fd-reference,.fd-split .fd-body {position:absolute;left:25%;top:52%;translate:-50% -50%;height:min(64cqh,45cqi);aspect-ratio:1;filter:drop-shadow(0 5px 1px #06212a40)}
+.fd-reference svg {width:100%;height:100%}
+.fd-split .fd-caption {max-width:48%}
+.fd-split .fd-pinned {left:25%}
+.fd-split :is(.fd-body,.fd-current) {left:75%}
+.fd-split .fd-lines {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.fd-split .fd-lines p {font-size:clamp(15px,1.43cqw,21px)}
+.fd-split .fd-sample {order:-1;color:var(--fd-muted)}
 @container (max-width:975px) {
   .fd-mixer {padding:18px}
   .fd-dialogue p {font-size:18px}
@@ -115,6 +136,15 @@
   .fd-options {gap:6px}
   .fd-colors button {max-width:50px}
   .fd-voices svg {max-width:60px}
+}
+@container (max-width:550px) {
+  .fd-tools {padding:6px;gap:3px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .fd-tools button {font-size:12px;padding:4px 0;min-height:44px;gap:2px;flex-direction:column}
+  .fd-tools [data-act=talk] {margin-left:0}
+  .fd-caption {font-size:11px;bottom:1%;padding:2px 6px;gap:4px}
+  .fd-caption svg {width:18px}
+  .fd-split .fd-lines {gap:10px}
+  .fd-split .fd-lines p {font-size:14px}
 }
 @container (max-width:440px) {
   .fd-title>div>span {max-width:34cqi;font-size:11.5px}

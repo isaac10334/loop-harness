@@ -2,6 +2,8 @@
 
 [Open the workday](index.html) directly in current Edge. No build, service, login, network or storage. This is a **rehearsal of the desktop**, not the required installed product. It extends the [design studio](../README.md); the older desk and the three portable builds are unchanged. Each new page starts its own fictional studio.
 
+**New:** [Forecast → Magnetic console](console.html) uses the same workday with [six rearrangeable desks](CONSOLE.md), a shared companion and local workspace switching. The controls below describe the classic host.
+
 ## A five-minute pass
 
 1. **Start guided run** at the first turn. In [Foundry](index.html#foundry) ask Pip what happens if the idea fails. Change temperament, initiative and voice; try the same question. Try another body under Look. Everything stays local to this page.

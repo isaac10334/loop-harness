@@ -37,7 +37,7 @@
       ({id,title,owner,deps:[...deps],minutes,verify,difficulty,confidence,wait:0,priority:2}));
     return {people,tasks,selected:'pip',messages:[],local:{},step:0,paused:true,muted:false,incident:'blocked',decision:null};
   }
-  const O = window.Orbit = {state:initial(),goal,incidents,panels:new Map()};
+  const O = window.Orbit = {state:initial(),fresh:initial,goal,incidents,panels:new Map()};
   O.register = (id,mount) => O.panels.set(id,mount);
   O.esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   O.name = id => {
