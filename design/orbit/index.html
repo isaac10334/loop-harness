@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#15292f">
+  <title>Orbit Studio · Loop Harness</title>
+  <link rel="icon" href="../assets/loop.svg">
+  <link rel="stylesheet" href="../components/route-strip.css">
+  <link rel="stylesheet" href="../components/path-lens.css">
+  <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="scene.css">
+  <link rel="stylesheet" href="bodies/style.css">
+  <link rel="stylesheet" href="icons/style.css">
+  <link rel="stylesheet" href="foundry/style.css">
+  <link rel="stylesheet" href="org/style.css">
+  <link rel="stylesheet" href="room/style.css">
+  <link rel="stylesheet" href="plan/style.css">
+  <link rel="stylesheet" href="learning/style.css">
+  <link rel="stylesheet" href="mobile/style.css">
+  <link rel="stylesheet" href="materials/style.css">
+  <link rel="stylesheet" href="sound/style.css">
+  <link rel="stylesheet" href="xray/style.css">
+  <script defer src="../assets/lakeshore.js"></script>
+  <script defer src="../components/route-strip.js"></script>
+  <script defer src="../components/path-lens.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="bodies/index.js"></script>
+  <script defer src="icons/index.js"></script>
+  <script defer src="foundry/index.js"></script>
+  <script defer src="org/index.js"></script>
+  <script defer src="room/index.js"></script>
+  <script defer src="learning/index.js"></script>
+  <script defer src="plan/index.js"></script>
+  <script defer src="mobile/index.js"></script>
+  <script defer src="materials/index.js"></script>
+  <script defer src="sound/index.js"></script>
+  <script defer src="xray/index.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="desktop.js"></script>
+</head>
+<body>
+  <a class="or-skip" href="#work">Skip to instrument</a>
+  <header class="or-bar">
+    <button id="or-menu" popovertarget="or-picker" aria-label="Open instruments"><img src="../assets/loop.svg" width="25" height="25" alt="">Orbit Studio <span>⌄</span></button>
+    <h1 id="or-title"></h1>
+    <span id="or-offline">Offline<span> simulation</span></span>
+    <label id="or-pair">Watch <select id="or-watch" name="watch" aria-label="Watch alongside">
+      <option value="">Single panel</option>
+      <option value="mobile">Companion</option>
+      <option value="learning">Learning</option>
+      <option value="room">Room</option>
+      <option value="plan">Plan</option>
+      <option value="scene">Causeway</option>
+    </select></label>
+    <button id="or-reset">Reset</button>
+    <a href="../lab/index.html" id="or-lab" target="_blank" rel="noopener">Instrument lab ↗</a>
+  </header>
+  <nav id="or-rail" aria-label="Studio instruments"></nav>
+  <nav id="or-picker" aria-label="All instruments" popover></nav>
+  <div id="or-bays" class="or-bays">
+    <main id="work" class="orbit-panel" tabindex="-1" aria-labelledby="or-title"></main>
+    <aside id="or-side" aria-label="Watch panel" hidden></aside>
+  </div>
+  <footer class="or-transport">
+    <div id="or-controls">
+      <button id="or-replay" aria-label="Replay workday" title="Replay with the current plan"></button>
+      <button id="or-play"></button>
+      <button id="or-next" aria-label="Next event" title="Next event"></button>
+    </div>
+    <div class="or-track">
+      <button id="or-event" popovertarget="or-log" aria-live="polite"></button>
+      <input id="or-head" aria-label="Workday event" type="range" min="0" max="10" value="0">
+    </div>
+    <button id="or-incident" popovertarget="or-faults">What if…</button>
+    <button id="or-guide"></button>
+  </footer>
+  <div popover id="or-log" class="or-pop"></div>
+  <div popover id="or-faults" class="or-pop"></div>
+  <dialog id="or-confirm" aria-labelledby="or-question">
+    <form method="dialog">
+      <h2 id="or-question">Reset Orbit Studio?</h2>
+      <p>This clears profile edits, plans, conversations and feedback from this rehearsal.</p>
+      <button autofocus>Keep working</button> <button value="reset">Reset studio</button>
+    </form>
+  </dialog>
+</body>
+</html>
