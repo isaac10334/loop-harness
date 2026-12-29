@@ -7,12 +7,35 @@
     root.focus();
   };
   const tools = {
-    scene:'Causeway', foundry:'Foundry', org:'Team', room:'Room', plan:'Plan', learning:'Learning',
+    scene:'Causeway', tasks:'Tasks', foundry:'Foundry', org:'Team', room:'Room', plan:'Plan', learning:'Learning',
     xray:'X-ray', mobile:'Companion', bodies:'Bodies', materials:'Materials', icons:'Icons', sound:'Sound', tape:'Memory Tape',
   };
-  const links=Object.entries(tools).map(([id,name])=>`<a href="#${id}" data-tool="${id}">${O.icon(id==='tape'?'cassette-tape':id,22)}${name}</a>`).join('');
-  $('rail').innerHTML=links;
-  $('picker').innerHTML=links+'<a href="../lab/index.html" target="_blank" rel="noopener">Lab ↗</a>';
+  const html = document.documentElement;
+  if (parent !== window && new URLSearchParams(location.search).has('surface')) {
+    html.dataset.embedded = '';
+    $('menu').querySelector('b').textContent = 'Instruments';
+    addEventListener('message', ({ source, data }) => {
+      if (source === parent && data?.type === 'dock-skin' && Object.hasOwn(window.dockThemes, data.material))
+        html.dataset.finish = data.material;
+    });
+  }
+  const sections = {
+    Workspace: ['scene','tasks','plan','room','org'],
+    Review: ['learning','xray','mobile','tape'],
+    Library: ['foundry','bodies','materials','icons','sound'],
+  };
+  const glyph = { tape:'cassette-tape', tasks:'table-2' };
+  const link = id => '<a href="#'+id+'" data-tool="'+id+'">'+O.icon(glyph[id] || id,16)+tools[id]+'</a>';
+  $('rail').innerHTML = Object.entries(sections).map(([title, ids]) =>
+    '<details open><summary>'+O.icon('chevron-right',13)+title+'</summary>'+ids.map(link).join('')+'</details>'
+  ).join('');
+  $('sidebar').innerHTML = O.icon('panel-left',16);
+  $('sidebar').onclick = () => {
+    const collapsed = html.toggleAttribute('data-collapsed');
+    $('sidebar').setAttribute('aria-expanded', String(!collapsed));
+  };
+  $('picker').innerHTML = Object.values(sections).flat().map(link).join('') +
+    '<a href="../lab/index.html" target="_blank" rel="noopener">Lab ↗</a>';
   $('picker').onclick=()=> $('picker').hidePopover();
   $('replay').innerHTML=O.icon('replay',22);
   $('next').innerHTML=O.icon('next',22);
@@ -58,7 +81,11 @@
     $('title').textContent=title;
     document.title=title+' · Orbit Studio · Loop Harness';
     for(const link of document.querySelectorAll('[data-tool]')){
-      if(link.dataset.tool===id) link.setAttribute('aria-current','page');
+      if(link.dataset.tool===id) {
+        link.setAttribute('aria-current','page');
+        const section = link.closest('details');
+        if (section) section.open = true;
+      }
       else link.removeAttribute('aria-current');
     }
     // A new mount gets a clean listener and style boundary, even when resetting in place.

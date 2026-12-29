@@ -245,7 +245,18 @@ try {
   await touch.waitForSelector('.mt-themes a[href="console.html#materials"]');
   assert.equal(await touch.locator('.mt-themes a[target="_blank"][rel="noopener"]').count(),2);
   const ids=await touch.evaluate(()=>[...Orbit.panels.keys()]);
-  assert.equal(ids.length,13);
+  assert.equal(ids.length,14);
+  assert.deepEqual(await touch.locator('#or-rail [data-tool]').evaluateAll(links =>
+    links.map(link => link.dataset.tool).sort()), [...ids].sort());
+  await touch.tap('#or-menu');
+  await touch.tap('#or-picker [data-tool=tasks]');
+  await touch.waitForSelector('.ot-view tbody tr');
+  await touch.selectOption('.ot-tools select','verified');
+  assert.equal(await touch.locator('.ot-view tbody tr').count(),5);
+  await touch.tap('#oa-toggle');
+  await touch.tap('[data-asset=glacier]');
+  await touch.waitForSelector('path-lens[data-provider=Glacier]');
+  assert.ok(await touch.locator('#oa-browser').isHidden());
   await touch.evaluate(()=>Orbit.open('tape'));
   await touch.tap('.tp-sides button:last-child');
   await touch.tap('.tp-prev');

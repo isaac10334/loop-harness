@@ -1,14 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-finish="liquid">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#15292f">
+  <meta name="theme-color" content="#111319">
   <title>Orbit Studio · Loop Harness</title>
   <link rel="icon" href="../assets/loop.svg">
   <link rel="stylesheet" href="../components/route-strip.css">
   <link rel="stylesheet" href="../components/path-lens.css">
+  <link rel="stylesheet" href="../lab/dock/skin-shared.css">
+  <link rel="stylesheet" href="studio-theme.css">
   <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="assets.css">
+  <link rel="stylesheet" href="table.css">
   <link rel="stylesheet" href="scene.css">
   <link rel="stylesheet" href="bodies/style.css">
   <link rel="stylesheet" href="icons/style.css">
@@ -40,12 +44,16 @@
   <script defer src="xray/index.js"></script>
   <script defer src="scene.js"></script>
   <script defer src="tape/index.js"></script>
+  <script defer src="../lab/dock/themes.js"></script>
+  <script defer src="table.js"></script>
   <script defer src="desktop.js"></script>
+  <script defer src="assets.js"></script>
 </head>
 <body>
   <a class="or-skip" href="#work">Skip to instrument</a>
   <header class="or-bar">
-    <button id="or-menu" popovertarget="or-picker" aria-label="Open instruments"><img src="../assets/loop.svg" width="25" height="25" alt="">Orbit Studio <span>⌄</span></button>
+    <button id="or-sidebar" aria-label="Toggle sidebar" title="Toggle sidebar" aria-controls="or-rail" aria-expanded="true"></button>
+    <button id="or-menu" popovertarget="or-picker" aria-label="Open instruments"><img src="../assets/loop.svg" width="25" height="25" alt=""><b>Orbit Studio</b> <span>⌄</span></button>
     <h1 id="or-title"></h1>
     <span id="or-offline">Offline<span> simulation</span></span>
     <label id="or-pair">Watch <select id="or-watch" name="watch" aria-label="Watch alongside">
@@ -65,6 +73,7 @@
     <main id="work" class="orbit-panel" tabindex="-1" aria-labelledby="or-title"></main>
     <aside id="or-side" aria-label="Watch panel" hidden></aside>
   </div>
+  <section id="or-assets" aria-label="Asset browser"></section>
   <footer class="or-transport">
     <div id="or-controls">
       <button id="or-replay" aria-label="Replay workday" title="Replay with the current plan"></button>

@@ -1,0 +1,70 @@
+.ot-view {
+  padding: clamp(12px, 3.5cqw, 40px);
+  font-size: 13px;
+  color: var(--paper);
+  --ot-line: color-mix(in srgb, var(--cut) 65%, transparent);
+}
+.ot-view :is(button, input, select) { color: inherit; background: none; border: none; padding: 0 }
+.ot-view button:not([hidden]), .ot-heading, .ot-tools, .ot-tools label, .ot-summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ot-heading, .ot-summary { justify-content: space-between }
+.ot-heading h2 { margin: 0; font-size: clamp(19px, 3.8cqw, 26px); letter-spacing: -.04em }
+.ot-heading .ot-plan {
+  padding: 6px 12px;
+  background: var(--dock-glaze), var(--bay);
+  box-shadow: var(--dock-lift);
+  border-radius: 7px;
+  color: var(--foam);
+}
+.ot-tools { margin: 19px 0 12px; color: var(--mist) }
+.ot-tools label, .ot-tools select {
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--ot-line);
+  background: var(--bay);
+  height: 32px;
+}
+.ot-tools label { min-width: 0; flex: 1; max-width: 260px }
+.ot-tools input { width: 100%; min-width: 0 }
+.ot-tools input::placeholder { color: var(--mist) }
+.ot-tools select { margin-left: auto; font-size: 12px }
+.ot-scroll { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--cut) transparent }
+.ot-view table { width: 100%; border-collapse: collapse; text-align: left }
+.ot-view tr { border-bottom: 1px solid var(--ot-line) }
+.ot-view thead { border-top: 1px solid var(--ot-line); color: var(--mist); font-size: 12px }
+.ot-view th { font-weight: 500 }
+.ot-view :is(th, td) { padding: 0 10px; height: 43px; white-space: nowrap }
+.ot-view tr > :not(:first-child) { border-left: 1px solid var(--ot-line) }
+.ot-view tr > :last-child { white-space: normal; min-width: 135px; color: var(--mist); font-size: 12px }
+.ot-view thead th { height: 33px }
+.ot-view [aria-sort=ascending] button::after { content: '↑' }
+.ot-view [aria-sort=descending] button::after { content: '↓' }
+.ot-view [aria-sort], .ot-view button:hover { color: var(--foam) }
+.ot-view button { min-height: 30px; text-align: left; outline-offset: -1px }
+.ot-view tbody tr:hover { background: color-mix(in srgb, var(--foam) 6%, transparent) }
+.ot-view tbody th button { font-weight: 600 }
+.ot-view tbody th svg { color: var(--mist) }
+.ot-view td:nth-child(4) { font-variant-numeric: tabular-nums }
+.ot-view [data-state] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 12px;
+  padding: 3px 8px;
+  color: var(--paper);
+  font-size: 12px;
+  background: color-mix(in srgb, var(--dot, var(--mist)) 15%, transparent);
+}
+.ot-view [data-state]::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--dot, var(--mist)) }
+.ot-view [data-state=verified] { --dot: #54caa4 }
+.ot-view [data-state=active] { --dot: var(--foam) }
+.ot-view [data-state=blocked] { --dot: #f48186 }
+.ot-summary { padding: 8px; min-height: 46px; color: var(--mist); font-size: 12px }
+.ot-summary button { color: var(--foam) }
+@container (max-width: 460px) {
+  .ot-view :is(td, th) { padding-inline: 7px }
+  .ot-tools label { padding-inline: 5px }
+}
