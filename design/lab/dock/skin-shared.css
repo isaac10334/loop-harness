@@ -42,13 +42,6 @@
   --dock-glaze:linear-gradient(129deg,#abc7ff2e,transparent 36%,#15255529 36% 76%,#70cfff17 76%);
   --dock-lift:inset 1px 1px #cdfaff65,inset -1px -1px #909cff69,0 2px 2px #03081b;
 }
-:is(html[data-finish=aerogel],[data-dock-finish=aerogel],.panel[data-finish=aerogel]) {
-  --dock-accent:#a3dfff; --dock-signal:#ffbb94;
-  --dock-case:#152442; --dock-cap:#2c4974; --dock-well:#0b152d;
-  --dock-ink:#f4faff; --dock-dim:#c3daf9;
-  --dock-glaze:radial-gradient(ellipse at top left,#b6edff40,transparent 75%),linear-gradient(150deg,transparent 75%,#ffb99121);
-  --dock-lift:inset 0 1px #b3e7ff82,inset 0 0 8px #94c9fa55,0 2px 4px #0006;
-}
 :is(html[data-finish=wax],[data-dock-finish=wax],.panel[data-finish=wax]) {
   --dock-accent:#ffd480; --dock-signal:#ffac7d;
   --dock-case:#302218; --dock-cap:#594027; --dock-well:#1b110c;

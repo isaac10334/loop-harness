@@ -81,10 +81,6 @@ fn dye(hue:f32)->vec2f {
     if (abs(local.x)-half.x>d+k+40. || abs(local.y)-half.y>d+k+40.) {continue;}
     if (f.w>0.) {half+=bow(clamp(local/half,vec2f(-1.),vec2f(1.)),c.x,f.w);}
     var dist=rounded(local,half,b.x)+f.x;
-    if (mode==5.) {
-      let crush=1.-smoothstep(18.,148.,distance(p,c.yz));
-      dist+=crush*f.z*min(c.w,16.);
-    }
     nearest=min(nearest,dist);
     var colour=vec2f(b.w,f.y);
     if (mode==2.) {

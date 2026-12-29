@@ -6,7 +6,7 @@ import { createPipeline, MAX_PRIMS } from '../liquid/vgpu/liquid-pipeline';
 const hues={presets:267, wave:16, phase:171, tone:44, seq:206, master:143};
 // Shared ids with field.wgsl and materials.wgsl. The three extra shade
 // uniforms that describe Liquid Layout's flying card now drive its finish.
-const modes={liquid:0,pool:1,prism:2,jello:3,mica:4,aerogel:5,wax:6};
+const modes={liquid:0,pool:1,prism:2,jello:3,mica:4,wax:5};
 const flavours={presets:.755,wave:.025,phase:.48,tone:.09,seq:.57,master:.39};
 
 function glassScene(pipeline) {
@@ -87,9 +87,6 @@ function glassScene(pipeline) {
         k=36+intensity*19+lift*(73+pressure*42)*rim.stretch/100;
         corner=12+3*t+lift*(8+pressure*6);
         wobble=lift*t*(Math.min(19,Math.abs(flex)*1.9)+speed*4);
-      } else if (style==='aerogel') {
-        // The porous face caves in locally without drawing its neighbours in.
-        k=1;corner=26;wobble=0;
       } else if (style==='wax') {
         // A firm edge until compressed; even soft wax only bonds up close.
         const yieldAmount=lift*t*Math.max(0,(pressure-.35)/.65);
@@ -101,9 +98,7 @@ function glassScene(pipeline) {
       }
       // Softer contact buries the bevel without rounding off the free face.
       if (bank) k+=softness*t*(pool ? 36 : style==='jello' ? 16 : 44);
-      // Glass reuses the four floats otherwise reserved for the Aerogel dent.
-      const [a,b,c,d]=style==='aerogel' ? [key?.x ?? -500,key?.y ?? -500,5+intensity*7,lift*pressure*t]
-        : signal ?? [.5,.5,.5,.5];
+      const [a,b,c,d]=signal ?? [.5,.5,.5,.5];
       data.set([
         left+w/2,top+h/2,w/2,h/2,
         corner,k,mode,hue,

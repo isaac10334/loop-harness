@@ -58,7 +58,6 @@ fn specimen(uv:vec2f,f:vec4f,mode:u32)->vec3f {
   let q=p-shade.light.xy;
   let rim=rimAt(f.r,gradientAt(uv).xy);
   let s=max(0.,rim.depth);
-  let incidence=dot(rim.normal,vec2f(-.39,-.92));
   let edge=stripe(s-1.3,1.6);
   let speck=grain(floor(p*shade.dpr));
   let light=1.-smoothstep(0.,420.,length(q));
@@ -72,14 +71,6 @@ fn specimen(uv:vec2f,f:vec4f,mode:u32)->vec3f {
       surface=vec3f(.008,.002,.007)+pearl*(.035+gain*(.03*cat+.17*flecks*(.08+cat)+edge*.22));
     }
     case 5u: {
-      // Blue scattered light in a cloudy core, warmer light in transmission.
-      let cloud=.5+.25*sin(.017*p.x+.009*p.y)+.25*sin(.031*p.y-.01*p.x);
-      let haze=stripe(s,34.)*(.32+.68*cloud);
-      let sky=vec3f(.19,.48,1.);
-      surface=outside+sky*(.013+.019*cloud+.003*speck);
-      surface+=gain*(sky*haze*(.12+.11*light)+vec3f(.27,.09,.04)*edge*max(-incidence,0.));
-    }
-    case 6u: {
       let honey=vec3f(.95,.44,.07);
       let glow=stripe(s,20.)*(.26+.74*light);
       let wax=vec3f(.66,.41,.16)*(.037+.004*speck);
@@ -124,7 +115,7 @@ fn water(uv:vec2f,f:vec4f)->vec3f {
   var colour=vec3f(0.);
   if (mode<3u) {colour=gridShade(uv,here);}
   else {colour=specimen(uv,here,mode);}
-  if (mode==0u || mode==6u) {
+  if (mode==0u || mode==5u) {
     let soft=shade.light.z;
     let join=smoothstep(6.,26.,-here.r)*stripe(here.g-2.,5.+6.*soft);
     colour+=tint(here.b)*(.036-.033*soft)*shade.panelEnergy*join;

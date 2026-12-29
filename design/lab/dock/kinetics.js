@@ -5,7 +5,7 @@ window.dockKinetics = function (bench,viewport) {
   const sides = ['west','east','top','bottom'];
   const seats = () => [...bench.querySelectorAll('.panel')];
   let landing, frame;
-  const flush = () => (window.dockFlush || window.dockPaint)?.();
+  const flush = (driving=false) => (window.dockFlush || window.dockPaint)?.(driving);
   function rect(el, bounds) {
     const r=el.getBoundingClientRect();
     return {x:r.x-bounds.x,y:r.y-bounds.y+viewport.scrollTop,w:r.width,h:r.height};
@@ -105,7 +105,7 @@ window.dockKinetics = function (bench,viewport) {
     }
   }
   // Only compliant finishes pull their free edges towards the opening.
-  const response={wax:[.22,20],aerogel:[.34,45],jello:[.52,30],pool:[.86,44],liquid:[.76,39]};
+  const response={wax:[.22,20],jello:[.52,30],pool:[.86,44],liquid:[.76,39]};
   function move(d) {
     const now=performance.now(), ms=clamp(now-d.time,1,50), dt=ms/1000;
     d.time=now;
@@ -168,8 +168,9 @@ window.dockKinetics = function (bench,viewport) {
       }
     }
     paint(d.held,r,d.held===d.source?d.r:{x:0,y:0});
-    flush();
-    return active || flow.pressure!==push || Math.hypot(flow.vx,flow.vy)>.02;
+    const driving=active || flow.pressure!==push || Math.hypot(flow.vx,flow.vy)>.02;
+    flush(driving);
+    return driving;
   }
   function snapshot(key,flow={x:0,y:0,vx:0,vy:0}) {
     const poses={}, bounds=viewport.getBoundingClientRect();

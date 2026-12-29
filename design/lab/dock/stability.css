@@ -1,0 +1,3 @@
+/* Reserve the slot, not the width of the current patch or dial value. */
+.patch-info > div { flex:1 1 0 }
+#dials output { width:100%; font-variant-numeric:tabular-nums }

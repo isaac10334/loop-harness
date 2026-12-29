@@ -18,7 +18,9 @@ main {
   width: min(100%, 1080px, max(740px, 184svh - 470px));
   padding: 0 clamp(18px, 2.1vw, 30px) 28px;
   border-radius: 39px 39px 60px 39px;
-  background: linear-gradient(145deg, #fffdf6, transparent 32%, #97939222), var(--shell);
+  background: radial-gradient(ellipse at 10% 5%, #fffef8, transparent 48%),
+              repeating-linear-gradient(121deg, #83795a06 0 1px, transparent 1px 4px),
+              linear-gradient(154deg,#f9f5e9,#dfdccf 76%,#cfcbbe);
   border: 1px solid #dbdcd9;
   box-shadow: inset 0 3px 3px #fff, inset 0 -4px 5px #837b6b47, 0 3px #a4a19c, 0 5px #68696a, 0 11px #858485, 0 13px #151b2970, 0 21px 19px #10152ba1, 0 60px 88px -20px #090f2099;
 }
@@ -58,8 +60,9 @@ button {
   --cap: #fbf9f4; --edge: #b7b5ae; --well: #686a6b;
   display: grid; place-items: center; gap: 6px; padding: 9px 8px; min-width: 72px; height: 56px;
   font: 650 13px/1 'Segoe UI', sans-serif; cursor: pointer; color: inherit;
-  border: 0; border-radius: 11px; background: linear-gradient(#ffffff24,#161b2c09), var(--cap);
-  box-shadow: inset 0 2px 2px #ffffff80, inset 0 -2px 2px #1c23351f, 0 4px 0 var(--edge), 0 4px 0 2px var(--well), 0 0 0 2px var(--well), 0 7px 6px #202b4429;
+  border: 0; border-radius: 11px;
+  background: radial-gradient(ellipse at 45% 90%, #ffffff2e, transparent 60%), linear-gradient(150deg,#ffffff30,#161b2c0c), var(--cap);
+  box-shadow: inset 1px 2px 2px #ffffffaa, inset -1px -2px 2px #1c233534, 0 4px var(--edge), 0 5px 0 2px var(--well), 0 0 0 2px var(--well), 0 6px 0 2px #fff9, 1px 9px 7px #202b443d;
 }
 button:hover:enabled { filter: brightness(1.05); }
 button:active:enabled, button[aria-pressed="true"] { transform: translateY(3px); box-shadow: inset 0 2px 2px #ffffff55, 0 1px 0 var(--edge), 0 1px 0 2px var(--well), 0 -3px 0 2px var(--well); }
@@ -74,6 +77,41 @@ input::-webkit-slider-thumb { appearance: none; width: 24px; height: 38px; margi
 #hatch { --cap: #ff8180; --well: #903e44; --edge: #d5535c; min-width: 83px; }
 #play { --cap: #3c465b; --well: #181e2e; --edge: #272e40; color: white; }
 button:disabled, input:disabled { cursor: default; opacity: .65; }
+/* A separate glass reflection stays fixed while the pixel grid changes. */
+#display::before {
+  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(122deg,transparent 23%,#fff1 23% 28%,transparent 28% 29%,#ffffff0a 29% 30%,transparent 30%);
+  box-shadow:inset 1px 2px 1px #111729b3,inset 0 -1px 1px #fff5;
+}
+.reef-splash {
+  position:absolute; pointer-events:none; width:4px; height:4px; margin:-2px;
+  box-shadow:-16px 0 #fff,16px 0 #fff,0 -16px #fff,0 16px #fff,-10px -10px #ffef99,10px -10px #ffef99,-10px 10px #ffef99,10px 10px #ffef99;
+}
+#reef-sound {
+  color:#d4dbec; background:#151c2d; border-radius:6px; min-width:32px; height:28px;
+  margin-left:auto; padding:4px; box-shadow:inset 0 2px 3px #0008,0 1px #fff4;
+}
+#reef-sound[aria-pressed=true] { color:#7bffd6; background:#142b34; transform:none }
+#reef-sound:focus-visible { outline:2px solid #ffe39c; outline-offset:1px }
+#reef-sound:active { transform:translateY(1px) }
+@media (prefers-reduced-motion:no-preference) {
+  fieldset button:not(:focus-visible) { transition:transform 95ms ease-out }
+  fieldset button:active:enabled { transition-duration:45ms }
+}
+html:not([data-embedded]) {
+  h1,h2,label { text-shadow:0 1px #fff }
+  h1 { letter-spacing:-.045em }
+  h2,label { font-weight:750; letter-spacing:.025em }
+  fieldset { position:relative; margin-top:24px }
+  fieldset::before { content:''; position:absolute; inset:-13px 0 auto; height:1px; background:#665b473b; box-shadow:0 1px #fffe }
+  .bezel { background:linear-gradient(125deg,#3c485f,#191e30 71%,#292f43); box-shadow:0 2px 1px white,0 -2px 2px #988f7f,inset 1px 3px 6px #0b101e,inset 0 -2px #41485d }
+  .keys span { border:1px solid #19263945; box-shadow:inset 0 2px 2px #2225,0 1px #fff7 }
+  .keys [aria-pressed=true] span { box-shadow:0 0 7px #8ad9e953,inset 0 1px 1px #fffb }
+  input::-webkit-slider-thumb {
+    background:linear-gradient(90deg,transparent 43%,#ffedb8 43% 57%,transparent 57%),repeating-linear-gradient(90deg,#515867 0 1px,#303644 1px 3px);
+    box-shadow:inset 1px 2px 2px #fff8,inset -1px -2px 2px #151b29,0 3px #141926,1px 5px 4px #0006;
+  }
+}
 :is(button,input,a):focus-visible { outline: 3px solid #0860cc; outline-offset: 6px; }
 @media (max-width: 830px) {
   fieldset { grid-template-columns: auto 1fr; gap: 22px 30px; }

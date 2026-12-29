@@ -58,9 +58,7 @@ function installFixture() {
       // where the panel join met the outer shell about 40px from the edge.
       let reversal=0;
       for (let v=81;v<=145;v++) reversal=Math.max(reversal,distance(mid,v)-distance(mid,v-1));
-      // Compare the grip to an uncompressed point on the same free edge.
-      return {work,span,center:sum/Math.max(span,1),worst,visible,peak,rim:distance(mid,80),reversal,
-        press:distance(gap-1,240)-distance(gap-1,120)};
+      return {work,span,center:sum/Math.max(span,1),worst,visible,peak,rim:distance(mid,80),reversal};
     } finally { buffer.destroy(); }
   };
 }
@@ -253,13 +251,10 @@ function installFixture() {
     await choose('prism');
     const separate=await rest(18);
     assert.ok(separate.worst>0 && separate.span===0,'Prism leaves the crystal plates apart');
-    await choose('aerogel');
-    const foam=await pose(38,{pressure:1});
-    assert.ok(foam.press>8 && foam.span===0,'Aerogel compresses under the grip without bonding');
     await choose('wax');
     const solid=await pose(18,{pressure:.3}), fused=await pose(18,{pressure:1});
     assert.ok(solid.worst>0 && fused.worst<0 && (await pose(38,{pressure:1})).worst>0,'wax yields only under pressure at close range');
-    console.log(`Aerogel dent ${foam.press}px, wax seam ${solid.worst} → ${fused.worst}px.`);
+    console.log(`Wax seam ${solid.worst} → ${fused.worst}px.`);
     await choose('jello');
     const slices=await rest(18);
     assert.ok(slices.worst<0 && slices.worst>pool.worst,'Jello keeps shallow, pressed seams');
@@ -298,7 +293,7 @@ function installFixture() {
 
     await p.reload(); await ready();
     const materials=await p.locator('#surfaces button').evaluateAll(items=>items.map(el=>el.dataset.material));
-    assert.deepEqual(materials.toSorted(),['aerogel','jello','liquid','mica','pool','prism','reef','wax']);
+    assert.deepEqual(materials.toSorted(),['jello','liquid','mica','pool','prism','reef','wax']);
     const seen=new Set();
     for (const name of materials) {
       await choose(name);
@@ -362,6 +357,6 @@ function installFixture() {
       assert.equal(await submits(),0);
     }
     assert.deepEqual(errors,[]);
-    console.log('Edge passed: seven-pass Liquid, drag during playback, presets, idle, 7 distinct GPU finishes, CSS Reef, Pool depth and Jello contact, reduced motion, zero, phone, disposal and fallback.');
+    console.log('Edge passed: seven-pass Liquid, drag during playback, presets, idle, 6 distinct GPU finishes, CSS Reef, Pool depth and Jello contact, reduced motion, zero, phone, disposal and fallback.');
   } finally { await browser.close(); }
 })();

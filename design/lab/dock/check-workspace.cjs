@@ -19,7 +19,7 @@ const {pathToFileURL}=require('node:url');
     const url=file=>pathToFileURL(path.resolve(root,file)).href;
     await p.goto(url('index.html'),{waitUntil:'commit'});
     await p.waitForSelector('html:not([data-boot]) #tab-pixels');
-    assert.equal(await p.locator('#surfaces button').count(),8);
+    assert.equal(await p.locator('#surfaces button').count(),7);
     assert.equal(await p.locator('#catalog button').count(),20);
     assert.equal(await p.locator('[data-instrument=workday]').count(),1);
     const reef=p.frameLocator('#pixels iframe');
