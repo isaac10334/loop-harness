@@ -1,6 +1,6 @@
 .org-desk {
-  --org-cut:#385258;
-  --org-dim:#b3cacc;
+  --org-cut:var(--cut);
+  --org-dim:var(--mist);
   --org-wire:#fff2cc;
   display:grid;
   grid-template-columns:minmax(0,1fr) clamp(278px,26cqi,380px);
@@ -15,9 +15,9 @@
 .org-map .org-routes .org-sent {color:#ffcf83}
 .org-map .org-sent .org-thread {stroke-width:3}
 .org-map .org-routes .org-past {color:#a5d8ec;opacity:.6}
-.org-tape {background:#12262d;padding:8px 14px;border-top:1px solid var(--org-cut);font-size:13px}
+.org-tape {background:var(--well);padding:8px 14px;border-top:1px solid var(--org-cut);font-size:13px}
 .org-controls,.org-receipt {display:flex;align-items:center;gap:10px}
-.org-controls select,.org-controls button {border:0;background:#27414a;border-radius:6px;color:var(--foam);font-size:13px;padding:6px}
+.org-controls select,.org-controls button {border:0;background:var(--bay);border-radius:6px;color:var(--foam);font-size:13px;padding:6px}
 .org-controls button {min-width:52px}
 .org-controls input {flex:1;min-width:24px;width:0;accent-color:var(--signal)}
 .org-controls output {font-variant-numeric:tabular-nums;color:var(--org-dim);white-space:nowrap}
@@ -90,7 +90,7 @@
 .org-tree ul ul>li::before,.org-tree ul ul>li::after {content:'';position:absolute;top:0;left:calc(16px - var(--org-indent));width:calc(var(--org-indent) - 5px);border-left:1px solid #608088;height:100%}
 .org-tree ul ul>li::after {height:24px;border-bottom:1px solid #608088;border-bottom-left-radius:6px}
 .org-tree ul ul>li:last-child::before {display:none}
-.org-tree [data-person] {width:100%;height:48px;display:grid;grid-template-columns:32px 1fr minmax(100px,1.5fr) 96px;gap:10px;padding:0;text-align:left;border-bottom:1px solid #274047;border-radius:0}
+.org-tree [data-person] {width:100%;height:48px;display:grid;grid-template-columns:32px 1fr minmax(100px,1.5fr) 96px;gap:10px;padding:0;text-align:left;border-bottom:1px solid var(--lift);border-radius:0}
 .org-tree :is(.org-name,.org-role,.org-unit) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .org-role,.org-unit {color:var(--org-dim);font-size:13px;font-weight:400}
 .org-tree [aria-pressed=true] {background:#433932;color:var(--signal);border-radius:6px}

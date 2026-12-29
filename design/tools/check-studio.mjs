@@ -45,6 +45,33 @@ try {
   assert.equal(await head.inputValue(), '1');
   const draft = 'Keep the edited instructions while comparing instruments';
   await page.fill('#instruction', draft);
+  const orbit = page.frameLocator('#workday iframe');
+  await orbit.locator('#or-sidebar').press('Enter');
+  assert.ok(await orbit.locator('#or-rail').isHidden());
+  await orbit.locator('#or-sidebar').press('Enter');
+  await orbit.locator('#or-rail [data-tool=tasks]').click();
+  const rows = orbit.locator('.ot-view tbody tr');
+  assert.equal(await rows.count(), 5);
+  await orbit.locator('[data-sort=duration]').click();
+  assert.equal(await orbit.locator('th[aria-sort]').getAttribute('aria-sort'), 'ascending');
+  await orbit.locator('.ot-tools input').fill('shoreline');
+  assert.equal(await rows.count(), 1);
+  for (const finish of ['sand','pool','liquid']) {
+    await page.click('#finish');
+    await page.click('[data-material=' + finish + ']');
+    await page.keyboard.press('Escape');
+    await orbit.locator('html[data-finish=' + finish + ']').waitFor();
+    const accent = el => getComputedStyle(el).getPropertyValue('--accent').trim();
+    assert.equal(await orbit.locator('html').evaluate(accent), await page.locator('html').evaluate(accent));
+    assert.equal(await rows.count(), 1);
+    assert.equal(await page.inputValue('#instruction'), draft);
+  }
+  await orbit.locator('[data-asset=original]').press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await orbit.locator('.or-mode[aria-pressed=true]').waitFor();
+  assert.equal(await orbit.locator('path-lens').getAttribute('data-provider'), 'Amber');
+  await orbit.locator('#oa-toggle').click();
+  assert.ok(await orbit.locator('#oa-browser').isHidden());
   await page.click('#tab-forecast');
   await page.click('#tab-workday');
   assert.equal(await head.inputValue(), '1');

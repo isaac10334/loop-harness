@@ -1,0 +1,37 @@
+/* Same palette on both sides of the iframe boundary. Keep the editor dark on Reef. */
+html[data-finish], html[data-hosted] .panel[data-finish] {
+  --surface-tint: var(--dock-cap);
+  --accent: var(--dock-accent);
+  --base: color-mix(in srgb,#090b11 77%,var(--surface-tint));
+  --panel: color-mix(in srgb,#101116 72%,var(--surface-tint));
+  --lift: color-mix(in srgb,#1b1d26 60%,var(--surface-tint));
+  --line: color-mix(in srgb,var(--accent) 15%,var(--panel));
+  --muted: color-mix(in srgb,var(--accent) 18%,#a4abbc);
+  --studio-glass: var(--dock-glaze),var(--lift);
+  --studio-button: color-mix(in srgb,var(--accent) 58%,#34248f);
+}
+html[data-finish=liquid], html[data-hosted] .panel[data-finish=liquid] {
+  --accent:#b8a6ff;
+  --surface-tint:#282b40;
+  --studio-button:#7356d9;
+}
+html[data-finish=reef], html[data-hosted] .panel[data-finish=reef] {
+  --surface-tint:#4b5160;
+  --accent:#ff9a91;
+}
+html[data-hosted] .lh-panel {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 4%,transparent),transparent 36%),
+    color-mix(in srgb,var(--panel) 89%,transparent);
+}
+html[data-hosted] :is(.lh-panel,.lh-popup) .lh-accent {
+  background:linear-gradient(#ffffff14,transparent),var(--studio-button);
+  box-shadow:inset 0 1px #ffffff38;
+  color:white;
+}
+html[data-hosted]:not([data-finish=liquid]) :is(.lh-panel,.lh-popup) .lh-accent {
+  background:var(--studio-glass);
+  color:var(--accent);
+  box-shadow:var(--dock-lift);
+}
+html[data-hosted] .lh-accent:hover {filter:brightness(1.2)}
+html[data-hosted] #workday.subsurface {background:transparent}

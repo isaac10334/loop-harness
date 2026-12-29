@@ -112,7 +112,7 @@ function load(name: string) {
     }
   }
   dock.load(views.get(viewKey(name)) ?? { layout: layout(name), finish: 'liquid' });
-  if (!views.has(viewKey(name))) field(document, '[data-level="8"]').click();
+  if (!views.has(viewKey(name))) field(document, name === 'studio' ? '[data-level="48"]' : '[data-level="8"]').click();
 }
 load(location.hash === '#studio' ? 'studio' : view);
 // Keep deliberate cuts at each density. The same editor DOM and material

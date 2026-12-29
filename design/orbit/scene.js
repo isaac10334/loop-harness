@@ -25,6 +25,7 @@
     root.innerHTML=`<div class="or-scene">
       <section class="or-view">
         <div class="or-cap"><span class="or-locator"></span> Lakeshore <span>Seed 72　 /　 Water 6</span>
+          <button class="or-info">Brief</button>
           <button class="or-mode" aria-pressed="false">Compare</button></div>
         <path-lens></path-lens>
       </section>
@@ -70,12 +71,18 @@
     });
     lens.range.addEventListener('input',()=>{local.split=lens.range.valueAsNumber;});
     $('.or-mode').onclick=()=>compare(!local.compare);
+    $('.or-info').onclick=()=>{
+      $('.or-notes').scrollIntoView({block:'nearest'});
+      $('.or-pin').focus({preventScroll:true});
+    };
     const pinned=()=>lens.hasAttribute('zoomed') && lens.frame.step===6;
     const syncPin=()=>{$('.or-pin').textContent=pinned()?'Show full route':'Show first turn';};
     lens.addEventListener('input',syncPin);
     $('.or-pin').onclick=()=>{
       const zoom=!pinned();
       lens.seek(6);lens.zoom(zoom);syncPin();
+      $('.or-view').scrollIntoView({block:'nearest'});
+      $('.or-mode').focus({preventScroll:true});
     };
     syncPin();
     $('.or-action').hidden=root.id!=='work';

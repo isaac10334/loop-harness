@@ -2,7 +2,7 @@
 
 [Open the desk](console.html) · [Agents](console.html#agents) · [Timeline](console.html#timeline) · [Materials](console.html#materials)
 
-Follow [Run Studio](../README.md#run-studio) for the shared install, development server and offline build. **Studio** opens the causeway beside a prompt, with Forecast, Pocket Reef and Foil in the same stack. On phones the editor and studies share one stack. Use **Instruments** to place any study or **Ctrl+K** to search. For a direct link use [#studio](console.html#studio) or a [study ID](../lab/studies.ts) such as [#study/foil](console.html#study/foil).
+Follow [Run Studio](../README.md#run-studio) for the shared install, development server and offline build. **Studio** opens the causeway beside a prompt at Fluid intensity. The material shelf changes both panels. Inside Orbit, use the grouped sidebar for **Tasks** and the bottom **Assets** drawer to compare scenes. The causeway shares its stack with Forecast, Pocket Reef and Foil. On phones the editor and studies share one stack. Use **Instruments** to place any study or **Ctrl+K** to search. For a direct link use [#studio](console.html#studio) or a [study ID](../lab/studies.ts) such as [#study/foil](console.html#study/foil).
 
 Moving or switching tabs keeps live study state in current Edge. Closing a study or changing to a layout without it releases the frame. Reopening a discarded study starts a new fixture. The plan stays in memory across desks. **Reloading resets the draft.** Orbit’s fictional team and the editable planning examples have independent data. No login, model discovery or inference.
 

@@ -1,5 +1,5 @@
 /* Keep the desk's chrome separate from the dock material and live panel contents. */
-html[data-hosted] {font:13px/1.45 'Segoe UI Variable Text','Segoe UI',sans-serif;--dock-accent:var(--accent);--dock-signal:#82dcbe}
+html[data-hosted] {font:13px/1.45 'Segoe UI Variable Text','Segoe UI',sans-serif;--dock-signal:#82dcbe}
 html[data-hosted] body {background:var(--base);color:#dee3ee}
 html[data-hosted] header,html[data-hosted] footer {background:var(--panel);border-color:var(--line);padding:0 12px;gap:8px;flex-wrap:nowrap}
 html[data-hosted] header {height:44px}

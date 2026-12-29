@@ -15,7 +15,11 @@ The [Loop Harness task workspace](CONSOLE.md) can also host this workday beside 
 
 ## Run your own session
 
-- Use the left rail or **Orbit Studio** menu. **Watch** on wide displays pairs two live instruments; try Room with Companion and interrupt from either, or Plan with Learning to see a changed estimate. Adjust the width with the slider. Opening the watched instrument in the main slot or resizing below 960 px closes the secondary view, not its underlying work.
+- The sidebar groups Workspace, Review and Library. Collapse a group or hide the entire sidebar with the top-left button. On phones use the **Orbit Studio** menu (**Instruments** when embedded).
+- Open [Tasks](index.html#tasks) to sort, search or filter the live rehearsal. Select a task for Plan or an assignee for Foundry. The Orbit rehearsal and the outer prompt desk keep separate task data.
+- **Assets** opens scene comparisons, characters, finishes, audio and icons. Arrow keys, Home and End browse the visible thumbnails. On a phone the drawer closes after selection. **Brief** jumps from the smaller scene view to its notes.
+- [Studio](CONSOLE.md) supplies the material through Magnetic Dock. The standalone page uses the dark Liquid palette. [Shared tokens](studio-theme.css) color both sides of the embedded frame. The outer dock owns WebGPU rendering.
+- **Watch** on wide displays pairs two live instruments; try Room with Companion and interrupt from either, or Plan with Learning to see a changed estimate. Adjust the width with the slider. Opening the watched instrument in the main slot or resizing below 960 px closes the secondary view, not its underlying work.
 - Play advances events every 4.2 seconds without switching instruments, stopping at human judgment. It pauses when the document is hidden. Select the event name to jump with its instrument, or move the workday slider to stay on the current one. **What if…** jumps to a complication. On small screens use the Learning controls for the same four branches.
 - Rewinding removes the preference and new sample from the active plan. Open the event menu and choose **Restore feedback** to bring back the previous result with its plan and provider settings before replaying or making a new choice. Replay retains team, plan and incident, clears the conversation and decision, and plays from the beginning. Reset restores the fixture after confirmation. Reload discards everything. There is no cross-window or cross-device synchronization.
 
