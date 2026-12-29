@@ -57,12 +57,62 @@ function census() {
   el('count').style.setProperty('--used',`${count*12.5}%`);
 }
 const clamp = (x,min,max) => Math.min(max, Math.max(min,x));
+// Opt-in, short resonant plastic clicks; no samples or persistent audio graph.
+const sound = document.createElement('button');
+sound.id = 'reef-sound';
+sound.setAttribute('aria-label','Reef sound');
+sound.setAttribute('aria-pressed','false');
+sound.title = 'Reef sound';
+sound.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M17 9l5 6m-5 0 5-6"/></svg>';
+let audio;
+function clickTone(hz, duration = .05) {
+  if (!audio) return;
+  const t = audio.currentTime;
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  oscillator.frequency.setValueAtTime(hz,t);
+  oscillator.frequency.exponentialRampToValueAtTime(hz * .64,t+duration);
+  gain.gain.setValueAtTime(.045,t);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  oscillator.connect(gain).connect(audio.destination);
+  oscillator.start(t);
+  oscillator.stop(t+duration);
+}
+function silence() {
+  audio?.close();
+  audio = null;
+  sound.setAttribute('aria-pressed','false');
+  sound.querySelector('path:last-child').setAttribute('d','M17 9l5 6m-5 0 5-6');
+}
+sound.onclick = () => {
+  if (audio) return silence();
+  audio = new AudioContext();
+  sound.setAttribute('aria-pressed','true');
+  sound.querySelector('path:last-child').setAttribute('d','M16 9q3 3 0 6m3-9q6 6 0 12');
+  clickTone(880,.13);
+};
+window.addEventListener('pagehide',silence);
+document.querySelector('fieldset').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (button && button.id !== 'hatch') clickTone(button.dataset.palette ? 570 : 390);
+});
 function hatch(x,y) {
   // Release beside Pico rather than burying a new jelly behind its face.
   if (Math.abs(x-pico[0]) < 25 && Math.abs(y-pico[1]) < 19) x = pico[0] + (x<100 ? 38 : -38);
   // Eight voices: the ninth release takes the oldest one's place.
   if (count === 8) { data.copyWithin(8,9); count--; }
-  data[8+count++] = [clamp(x,8,192),clamp(y,10,78),time,((x+y)%29)/29];
+  const jelly = [clamp(x,8,192),clamp(y,10,78),time,((x+y)%29)/29];
+  data[8+count++] = jelly;
+  clickTone(1050-jelly[1]*6,.18);
+  if (!reduced.matches && document.activeElement?.matches(':focus-visible') !== true) {
+    const splash = document.createElement('i');
+    splash.className = 'reef-splash';
+    splash.style.left = `${jelly[0]/2}%`;
+    splash.style.top = `${jelly[1]}%`;
+    el('display').append(splash);
+    splash.animate([{transform:'scale(.3)'},{transform:'scale(1.4)',opacity:0}],
+      {duration:310,easing:'ease-out'}).onfinish = () => splash.remove();
+  }
   census();
   draw();
 }
@@ -131,6 +181,8 @@ new ResizeObserver(resolution).observe(el('display'));
 function fallback(error) {
   cancelAnimationFrame(raf);
   engine = null;
+  silence();
+  sound.remove();
   document.documentElement.dataset.renderer = 'fallback';
   document.querySelector('fieldset').disabled = true;
   canvas.tabIndex = -1;
@@ -145,6 +197,7 @@ async function start() {
   try {
     engine = await window.createFinish(canvas,waterShader,{onResize:draw,onError:fallback});
     canvas.tabIndex = 0;
+    if (window.AudioContext) el('count').before(sound);
     document.querySelector('fieldset').disabled = false;
     document.documentElement.dataset.renderer = 'gpu';
     el('renderer').textContent = 'VGPU / WebGPU';

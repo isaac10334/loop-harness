@@ -29,7 +29,7 @@
 | [Companion](mobile/README.md) | Phone and tablet layouts, touch comparison, inbox, interruptions and feedback. |
 | [X-ray](xray/README.md) | Select a work package and follow particles through the input, delegation and evidence paths. |
 | [Materials](materials/README.md) | Real WebGL 2 shader, CSS fallback. Turn the light and move an agent between stops on the proof camera. |
-| [Icons](icons/README.md) | Editable SVG marks and motion poses. Inspect construction, stroke, scale, timing and static source. |
+| [Icons](icons/README.md) | [Browse Lucide](index.html#icons) locally. Inspect stroke, ink, scale, directed motion and licensed SVG source. Reimport and attribution are in the archive guide. Run `node design/tools/check-icons.mjs`. |
 | [Sound](sound/README.md) | Audition locally synthesized material and agent cues. Mute and Silent are sampler controls. No audio starts on page load. |
 
 The characters, dialogue, microphone transcripts, grants, task outcomes, providers, clocks and learning observations are fixtures. An estimate is not scheduling; a preference is not authorization. No Loop Kit 0.4.0, account, Cloud, Registry, speech recognition, multiplayer, native window or model integration is exercised. See the [vision](../../VISION.md) for those goals.

@@ -79,7 +79,7 @@
       panel.style.clipPath=`path(evenodd, "M0 0H${width}V${height}H0Z${hole}")`;
     }
   }
-  function draw() {
+  function draw(driving=false) {
     frame = 0;
     if (disposed || document.hidden || !gpu || !depth.valueAsNumber) return;
     // All coordinates, including the motion sample, are viewport CSS pixels.
@@ -112,17 +112,19 @@
         lift:el!==moving ? 0 : el.classList.contains('arriving') ? pressure : 1,
       })),
     });
-    if (dt && held && (ringing || style==='liquid' || style==='pool')) request();
+    // While the gesture schedules the next pose it also flushes that pose.
+    // Only run the field's own idle ripple loop once the spring is at rest.
+    if (!driving && dt && held && (ringing || style==='liquid' || style==='pool')) request();
     // The gesture driver owns its own spring. Only follow independent layout animations here.
     if (!flow && !reduced.matches && panels.some(el => el.getAnimations().some(a => a.playState==='running'))) request();
   }
   function request() {
-    if (!frame && !disposed && !document.hidden && gpu && depth.valueAsNumber) frame = requestAnimationFrame(draw);
+    if (!frame && !disposed && !document.hidden && gpu && depth.valueAsNumber) frame = requestAnimationFrame(()=>draw());
   }
   window.dockPaint = request;
-  window.dockFlush = () => {
+  window.dockFlush = (driving=false) => {
     cancelAnimationFrame(frame);
-    draw();
+    draw(driving);
   };
   // Relative dials and preset loads update ARIA without native input events.
   // Ignore playhead/style mutations so a stationary rack stays idle.

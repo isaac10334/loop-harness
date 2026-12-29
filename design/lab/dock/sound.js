@@ -16,8 +16,12 @@
   // Draw at the instrument's measured size, only on invalidation or a beat.
   function canvas(el) {
     const ratio=Math.min(devicePixelRatio,2), w=el.clientWidth,h=el.clientHeight;
-    el.width=w*ratio; el.height=h*ratio;
-    const c=el.getContext('2d'); c.scale(ratio,ratio); return {c,w,h};
+    const width=Math.floor(w*ratio),height=Math.floor(h*ratio);
+    if (el.width!==width) el.width=width;
+    if (el.height!==height) el.height=height;
+    const c=el.getContext('2d');
+    c.setTransform(ratio,0,0,ratio,0,0); c.clearRect(0,0,w,h);
+    return {c,w,h};
   }
   function cover(el,i) {
     const c=el.getContext('2d'), color=presets[i][3];
@@ -68,15 +72,19 @@
   function sample(x) {
     return [Math.sin(x), Math.asin(Math.sin(x))*.7, Math.atan(Math.tan(x/2))*.64, Math.tanh(4*Math.sin(x))][shape];
   }
+  function readout(id,text) {
+    const el=$(id);
+    if (el.textContent!==text) el.textContent=text;
+  }
   function plot() {
     const scan=value('scan')/100, beat=playing && !reduced.matches ? bars*.19 : 0;
-    $('amount').textContent=value('scan')+'%'; $('degrees').textContent=value('shift')+'°';
+    readout('amount',value('scan')+'%'); readout('degrees',value('shift')+'°');
     if ($('orbit').clientWidth) {
-      const {c,w,h}=canvas($('orbit')), size=Math.min(w,h)*.37;
+      const {c,w,h}=canvas($('orbit')), size=Math.min(w,h)*.37, phase=value('shift')*.01745;
       c.translate(w/2,h/2); c.strokeStyle='#80efdb99'; c.lineWidth=1.15;
       for(let j=0;j<25;j++) {
         c.beginPath();
-        for(let x=0;x<6.3;x+=.02) c.lineTo(size*sample(x*3+j*.01),size*Math.sin(x*2+value('shift')*.01745+j*.03+beat));
+        for(let x=0;x<6.3;x+=.02) c.lineTo(size*sample(x*3+j*.01),size*Math.sin(x*2+phase+j*.03+beat));
         c.stroke();
       }
     }
@@ -109,6 +117,7 @@
   function updateDials() {
     const hz=cutoff(), vals=[hz>999?(hz/1000).toFixed(2)+' kHz':hz+' Hz',value('k1')+'%',Math.round(40+param(2)*760)+' ms',value('k3')+'%'];
     vals.forEach((v,i)=>{
+      if ($('v'+i).textContent===v) return;
       $('v'+i).textContent=v; $('k'+i).setAttribute('aria-valuetext',v);
       $('k'+i).parentElement.style.setProperty('--angle',param(i)*270+'deg');
     });
@@ -165,16 +174,23 @@
   const levels=[...document.querySelectorAll('#meters i')];
   function volume(peak=.92) {
     const db=value('volume'), amp=silent?0:10**(db/20);
-    $('db').textContent=silent?'Muted':db.toFixed(1)+' dB';
+    readout('db',silent?'Muted':db.toFixed(1)+' dB');
     if (bus) bus.gain.setTargetAtTime(amp,ctx.currentTime,.008);
     levels.forEach((meter,i)=>meter.style.setProperty('--level',(amp ? Math.max(0,peak*(1+db/48)-i*.043)*100:0)+'%'));
   }
   $('volume').oninput=()=>volume();
   $('mute').onclick=()=>{silent=!silent;$('mute').ariaPressed=String(silent);volume();};
+  // Preserve the separator spans and update only changed two-digit fields.
+  const digits=[...$('clock').childNodes].filter(node=>node.nodeType===Node.TEXT_NODE);
+  function clock() {
+    [Math.floor(bars/16)%99+1,Math.floor(bars%16/4)+1,bars%4+1].map(pad).forEach((text,i)=>{
+      if (digits[i].data!==text) digits[i].data=text;
+    });
+  }
   function step() {
     const index=bars%16;let count=0;
     patterns[pattern].forEach((bits,i)=>{if(!muted.has(i) && (bits & (0x8000>>index))) {hit(i);count++;}});
-    $('clock').innerHTML=[Math.floor(bars/16)%99+1,Math.floor(index/4)+1,index%4+1].map(pad).join('<span>.</span>');
+    clock();
     $('steps').style.setProperty('--step',index);$('steps').classList.add('playing');
     bars++;volume(.39+count*.15);if (!reduced.matches && bars%2===0) plot();
     timer=setTimeout(step,15000/clamp(value('tempo'),60,180));
@@ -188,7 +204,7 @@
     $('play').innerHTML=icon(on?'pause':'play');$('play').ariaLabel=on?'Pause loop':'Play loop';$('play').title=$('play').ariaLabel+' (Space)';
   }
   $('play').onclick=()=>playback(!playing);
-  $('stop').onclick=()=>{bars=0;playback(false);$('clock').innerHTML='01<span>.</span>01<span>.</span>01';};
+  $('stop').onclick=()=>{bars=0;playback(false);clock();};
   $('tempo').onchange=()=>{$('tempo').value=clamp(value('tempo'),60,180);};
   document.addEventListener('keydown',e=>{
     if (e.code==='Space' && e.target===document.body && !e.repeat) {e.preventDefault();playback(!playing);}
