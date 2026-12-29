@@ -197,6 +197,21 @@ async function runOrbit() {
     if (i===1) await phase('second desk',()=>wait(1200));
     await click('#banks [data-i="0"]');await wait(350);await memory(`Orbit return ${i}`);
   }
+  const drag=async(selector,dx,dy,cancel=false)=>{
+    const box=await p.locator(selector).boundingBox();
+    const x=box.x+box.width/2,y=box.y+box.height/2;
+    await p.mouse.move(x,y);await p.mouse.down();
+    await p.mouse.move(x+dx,y+dy,{steps:60});
+    if(cancel) await p.keyboard.press('Escape');
+    await p.mouse.up();await wait(150);
+  };
+  await phase('Orbit preview drag',()=>drag('.od-tab[data-tool=scene]',1010,290,true));
+  await phase('Orbit divider',()=>drag('.od-split',-140,0));
+  await click('#banks [data-i="1"]');
+  const input=p.locator('[data-panel=room] textarea');
+  await input.focus();
+  await phase('Orbit typing',async()=>{await input.pressSequentially('Check shoreline clearance',{delay:22});await wait(100);});
+  assert.equal(await input.inputValue(),'Check shoreline clearance');
   await close();
 }
 try {

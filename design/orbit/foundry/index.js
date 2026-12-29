@@ -30,6 +30,14 @@
   };
   const behavior = ['Ask first', 'Offer options', 'Try a draft'];
   const modes = ['Nature', 'Look', 'Voice', 'Team'];
+  const presets = {
+    'Trail scout': {personality:'Inquisitive', style:'Tests assumptions', voice:'Bright', body:'character', color:palette.Lime, initiative:83, behavior:'Try a draft'},
+    'Radio operator': {personality:'Methodical', style:'Short handoffs', voice:'Low', body:'machine', color:palette.Ice, initiative:51, behavior:'Offer options'},
+    'Lake keeper': {personality:'Attentive', style:'Visual metaphors', voice:'Soft', body:'bloom', color:palette.Coral, initiative:22, behavior:'Ask first'},
+    'Star mapper': {personality:'Inventive', style:'Numbered steps', voice:'Warm', body:'glyph', color:palette.Iris, initiative:73, behavior:'Try a draft'},
+  };
+  const mixFields = Object.keys(presets['Trail scout']);
+  const profile = p => Object.fromEntries(mixFields.map(key => [key,p[key]]));
   const prompts = {
     start: ['How do we lead players to the tower?', 'detail', 'doubt'],
     detail: ['Show me how.', 'test', 'doubt'],
@@ -87,9 +95,7 @@
     }
     return `<svg aria-hidden="true" viewBox="0 0 64 24"><path stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="${bars}"/></svg>`;
   }
-  function icon(path) {
-    return `<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
-  }
+  const icon = name => O.icon(name,18);
 
   // Woodcut layers share a fixed horizon; seeded linework stays still across edits.
   function lake() {
@@ -144,37 +150,46 @@
     const choices = (key, values, art = () => '') => values.map((v,i) => `<button data-key="${key}" data-index="${i}">${art(v)}<span>${esc(v)}</span></button>`).join('');
     const fields = {
       mode:modes, personality:Object.keys(personalities), behavior, style:styles, voice:Object.keys(voices),
-      body:['machine','bloom','glyph','character'], color:Object.keys(palette), pose:['idle','listening','working','blocked'], provider:['Finch','Heron'],
+      body:['machine','bloom','glyph','character'], color:Object.keys(palette), pose:['idle','listening','working','blocked','speaking','waiting','attention'], provider:['Finch','Heron'],
     };
     const keys = (key, art) => choices(key, fields[key], art);
     root.innerHTML = `<div class="fd-bench">
+      <div class="fd-tools">
+        <button data-act="create" title="Make a new teammate from the current profile">${icon('plus')}<span>New agent</span></button>
+        <button data-act="compare" title="Pin this profile and compare edits">${icon('compare')}Compare</button>
+        <button data-act="talk" aria-controls="fd-talk">${icon('message-square')}Dialogue</button>
+        <button data-act="controls" aria-controls="fd-editor">${icon('sliders-horizontal')}Inspector</button>
+      </div>
       <section class="fd-theatre" aria-label="Live preview">
         <div class="fd-view">
           ${lake()}<div class="fd-orbit" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="49.5" fill="none" stroke="var(--fd-tint)" stroke-width=".8" pathLength="100"/></svg><i></i><i></i><i></i></div>
           <div class="fd-ripples"></div><div class="fd-body" role="img"></div>
-          <div class="fd-title"><div><button data-act="edit" title="Edit alias"><strong></strong>${icon('M5 15l-1 5 5-1L21 7l-4-4zM14 6l4 4')}</button><span></span></div>
+          <div class="fd-reference" role="img" hidden></div>
+          <div class="fd-caption fd-pinned" hidden></div><div class="fd-caption fd-current"></div>
+          <div class="fd-title"><div><button data-act="edit" title="Edit alias"><strong></strong>${icon('pencil')}</button><span></span></div>
             <div class="fd-choose">
-              <button data-act="prev" aria-label="Previous teammate">${icon('M15 5l-7 7 7 7')}</button>
+              <button data-act="prev" aria-label="Previous teammate">${icon('chevron-left')}</button>
               <label><span></span><select aria-label="Choose teammate" data-field="agent"></select></label>
-              <button data-act="next" aria-label="Next teammate">${icon('M9 5l7 7-7 7')}</button>
+              <button data-act="next" aria-label="Next teammate">${icon('chevron-right')}</button>
             </div>
           </div>
         </div>
-        <div class="fd-dialogue">
+        <div id="fd-talk" class="fd-dialogue">
           <div class="fd-cue"><span>Simulation</span><b></b>
             <button data-act="play"></button>
           </div>
-          <p aria-live="polite" aria-atomic="true"></p>
+          <div class="fd-lines"><p aria-live="polite" aria-atomic="true"></p><p class="fd-sample" hidden></p></div>
           <div class="fd-replies"><button data-act="reply1"></button><button data-act="reply2"></button>
-            <button data-act="restart" aria-label="Start conversation over" title="Start over">${icon('M4 4v6h6M4 10a8 8 0 1 1 1 7')}</button>
+            <button data-act="restart" aria-label="Start conversation over" title="Start over">${icon('replay')}</button>
           </div>
         </div>
       </section>
-      <section class="fd-mixer" aria-label="Shape this teammate">
-        <button data-act="preview" aria-label="Return to live preview"><i></i><span></span>${icon('M5 15l7-7 7 7')}</button>
+      <section id="fd-editor" class="fd-mixer" aria-label="Shape this teammate">
+        <button data-act="preview" aria-label="Return to live preview"><i></i><span></span>${icon('chevron-up')}</button>
         <div class="fd-modes">${keys('mode')}</div>
         <div class="fd-page" data-page="Nature">
-          <div><div class="fd-heading"><h3>Personality</h3><button data-act="undo" aria-label="Undo remix" title="Undo remix">${icon('M9 5L3 11l6 6M4 11h11a6 6 0 0 1 6 6v2')}</button><button data-act="mix">${icon('M4 3h16v18H4zM8 7h.6v.6H8zM15 16h.6v.6H15zM12 12h.5v.5H12z')}Remix</button></div>
+          <div><div class="fd-heading"><h3>Personality</h3><button data-act="undo" aria-label="Undo remix" title="Undo remix">${icon('undo-2')}</button><button data-act="mix">${icon('dice-3')}Remix</button></div>
+            <select data-field="preset" aria-label="Apply character preset"><option value="" disabled selected>Apply a preset…</option>${Object.keys(presets).map(v=>`<option>${v}</option>`).join('')}</select>
             <div class="fd-options fd-masks">${keys('personality', v => mask(personalities[v]))}</div>
           </div>
           <div><div class="fd-heading"><h3><label for="fd-drive">Initiative</label></h3><span class="fd-meter"></span></div>
@@ -188,12 +203,12 @@
           <div><div class="fd-heading"><h3>Color</h3><span class="fd-tint"></span></div>
             <div class="fd-options fd-colors">${keys('color', v => `<i style="background:${palette[v]}"></i>`)}</div></div>
           <div><h3>Preview pose</h3><div class="fd-options fd-four">${keys('pose')}</div></div>
-          <button class="fd-link" data-act="bodies">Explore all poses ${icon('M4 12h16m-7-7 7 7-7 7')}</button>
+          <button class="fd-link" data-act="bodies">Explore all poses ${icon('arrow-right')}</button>
         </div>
         <div class="fd-page" data-page="Voice" hidden>
           <div><h3>Voice</h3><div class="fd-options fd-voices">${keys('voice', wave)}</div></div>
           <div><h3>Speaking style</h3><div class="fd-options fd-styles">${keys('style')}</div></div>
-          <button class="fd-link" data-act="listen">${icon('M7 5l12 7-12 7z')}<span></span></button>
+          <button class="fd-link" data-act="listen">${icon('play')}<span></span></button>
         </div>
         <div class="fd-page" data-page="Team" hidden>
           <label><span>Alias</span><input type="text" data-field="alias" maxlength="20" autocomplete="off"></label>
@@ -205,7 +220,7 @@
       </section>
     </div>`;
     const agent = () => O.state.people[cast.includes(O.state.selected) ? O.state.selected : 'pip'];
-    let context, renderKey, bodyKey, menuKey, dialogueVisible = true;
+    let context, renderKey, bodyKey, menuKey, referenceKey, dialogueVisible = true;
     function compactPreview() {
       const p = agent();
       $('[data-act=preview] span').textContent = dialogueVisible
@@ -248,12 +263,33 @@
       last.onended = () => { if (context === ac) { stop(); update(); } };
       update();
     }
+    function berth() {
+      return [1,2].find(n => !O.state.people['guest'+n]);
+    }
+    function create(p) {
+      const n = berth();
+      if (!n) return;
+      const id = 'guest'+n;
+      O.state.people[id] = {
+        ...profile(p), id, name:'Guest '+n, custom:true, human:false, alias:'',
+        specialization:p.specialization || specialty[p.id], role:'Guest designer',
+        manager:p.manager, department:p.department, provider:p.provider,
+        grants:['Read shared evidence','Run assigned sandbox trials'], memory:'No trials yet.',
+      };
+      cast.push(id);
+      O.state.selected = id;
+      local.mode = 'Team'; local.folded = false;
+      O.emit('people');
+      $('[data-field=alias]').focus();
+    }
     function update() {
       const p = agent(), {id} = p;
+      const pin = local.pin;
       const turn = local.turns[id] || 'start';
       const pose = local.poses[id] || 'idle';
       const greeting = {Attentive:'listening', Diplomatic:'listening', Inquisitive:'attention', Inventive:'attention', Methodical:'working', Resourceful:'working', Skeptical:'waiting'};
-      const acting = context ? 'speaking' : local.mode === 'Look' ? pose : ({start:greeting[p.personality] || 'idle', detail:'working', doubt:'blocked', test:'attention', help:'listening'})[turn];
+      const perform = q => ({start:greeting[q.personality] || 'idle', detail:'working', doubt:'blocked', test:'attention', help:'listening'})[turn];
+      const acting = context ? 'speaking' : local.mode === 'Look' ? pose : perform(p);
       const state = {...p, mode:local.mode, color:fields.color.find(k => palette[k] === p.color), pose, behavior:p.behavior || behavior[1]};
       const locked=O.state.step>=5;
       all('[data-key=provider]').forEach(el=>el.disabled=locked);
@@ -267,9 +303,33 @@
         $('[data-field=manager]').innerHTML = Object.values(O.state.people).filter(q=>O.canReport(id,q.id)).map(option).join('');
         $('[data-field=manager]').value = p.manager;
       }
-      const key = JSON.stringify([state, turn, acting, O.name(p.manager), !!local.undo[id]]);
+      const key = JSON.stringify([state, turn, acting, O.name(p.manager), !!local.undo[id], local.folded, local.quiet, pin, pin && O.name(pin.manager)]);
       if (renderKey === key) return;
       renderKey = key;
+      $('.fd-bench').classList.toggle('fd-split',!!pin);
+      $('.fd-bench').classList.toggle('fd-wide',!!local.folded);
+      $('.fd-mixer').hidden = !!local.folded;
+      $('.fd-dialogue').hidden = !!local.quiet;
+      $('[data-act=controls]').setAttribute('aria-expanded',!local.folded);
+      $('[data-act=talk]').setAttribute('aria-expanded',!local.quiet);
+      $('[data-act=compare]').setAttribute('aria-pressed',!!pin);
+      const add = $('[data-act=create]');
+      add.disabled = !berth();
+      add.querySelector('span').textContent = add.disabled ? 'Cast full' : 'New agent';
+      add.title = add.disabled ? 'Both guest spots are in use' : 'Create an agent based on '+O.name(id);
+      const caption = (q,name) => mask(personalities[q.personality])+'<span>'+esc(name)+' · '+esc(q.personality)+'</span>';
+      $('.fd-current').innerHTML = caption(p,pin ? O.name(id) : p.voice);
+      $('.fd-reference').hidden = $('.fd-pinned').hidden = $('.fd-sample').hidden = !pin;
+      if (pin) {
+        const poseKey = [pin.id,pin.color,pin.body,perform(pin)].join();
+        if (referenceKey !== poseKey) {
+          referenceKey = poseKey;
+          $('.fd-reference').innerHTML = O.body(pin,300,perform(pin));
+        }
+        $('.fd-reference').setAttribute('aria-label','Pinned '+pin.label+', '+pin.personality);
+        $('.fd-pinned').innerHTML = caption(pin,'Pinned: '+pin.label);
+        $('.fd-sample').textContent = '“'+line(pin,turn)+'”';
+      }
       $('.fd-bench').style.setProperty('--fd-tint',p.color);
       $('.fd-title strong').textContent = O.name(id);
       $('.fd-title [data-act=edit]').setAttribute('aria-label',`Edit alias for ${p.name}`);
@@ -292,7 +352,7 @@
       $('[data-act=reply1]').textContent = prompts[a][0];
       $('[data-act=reply2]').textContent = prompts[b][0];
       $('[data-act=restart]').disabled = turn === 'start';
-      $('[data-act=play]').innerHTML = `${icon(context ? 'M7 7h10v10H7z' : 'M7 5l12 7-12 7z')}${p.voice}`;
+      $('[data-act=play]').innerHTML = `${icon(context ? 'square' : 'play')}${p.voice}`;
       $('[data-act=play]').setAttribute('aria-label',`${context?'Stop':'Play'} ${p.voice} voice tones`);
       $('[data-act=listen] span').textContent = context ? 'Stop voice tones' : `Play ${p.voice} voice tones`;
       $('[data-act=undo]').disabled = !local.undo[id];
@@ -323,7 +383,11 @@
         return;
       }
       stop();
-      if (key) {
+      if (act === 'create') return create(p);
+      if (act === 'compare') local.pin = local.pin ? null : {...p,label:O.name(id)};
+      else if (act === 'talk') local.quiet = !local.quiet;
+      else if (act === 'controls') local.folded = !local.folded;
+      else if (key) {
         const value = fields[key][index];
         if (key === 'mode') local.mode = value;
         else if (key === 'pose') local.poses[id] = value;
@@ -335,15 +399,14 @@
         O.state.selected = cast[(cast.indexOf(id) + (act === 'prev' ? -1 : 1) + cast.length) % cast.length];
         return O.emit('people');
       } else if (act === 'edit') {
-        local.mode = 'Team';
+        local.mode = 'Team'; local.folded = false;
         update();
         $('[data-field=alias]').focus();
         $('[data-field=alias]').select();
         return;
       } else if (act === 'mix') {
-        const original = {};
-        for (const field of ['personality','style','voice','body','color','initiative','behavior']) {
-          original[field] = p[field];
+        const original = profile(p);
+        for (const field of mixFields) {
           if (field === 'initiative') p.initiative = Math.floor(Math.random()*101);
           else {
             const list = (field === 'color' ? Object.values(palette) : fields[field]).filter(v=>v!==p[field]);
@@ -366,14 +429,16 @@
       if (!field) return;
       const p = agent();
       stop();
-      if (field === 'agent') O.state.selected = target.value;
+      if (field === 'preset') {
+        local.undo[p.id] = profile(p);
+        Object.assign(p,presets[target.value]);
+        target.value = '';
+      } else if (field === 'agent') O.state.selected = target.value;
       else if (field === 'manager') {
         if (!O.report(p.id,target.value)) target.value = p.manager;
         return;
       } else if (field === 'initiative') {
         p.initiative=target.valueAsNumber;
-        update(); // Local interaction. No schedule or avatar change to redraw in Watch.
-        return;
       } else p[field] = target.value.trim();
       O.emit('people');
     }

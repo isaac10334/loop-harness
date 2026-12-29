@@ -1,17 +1,7 @@
 (() => {
   const O = window.Orbit;
-  const paths = {
-    right: 'M9 6l6 6-6 6',
-    bell: 'M5 17h14l-1.5-3V9a5.5 5.5 0 0 0-11 0v5zM10 20q2 2 4 0M12 2v1',
-    muted: 'M5 17h12M6 11v3l-1 3M10 20q2 2 4 0M9 5q8-4 9 5v3M3 3l18 18',
-    inbox: 'M2 13l4-9h12l4 9v6q0 1-1 1H3q-1 0-1-1zM2 13h6q4 7 8 0h6',
-    activity: 'M2 13h5l3-9 4 16 3-9 2 2h3',
-    tablet: 'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM10 17h4',
-    sweep: 'M8 8l-4 4 4 4m8-8 4 4-4 4M12 4v16',
-  };
-  const icon = (id, size = 21) => paths[id]
-    ? `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`
-    : O.icon(id, size);
+  const icons = {right:'chevron-right',muted:'bell-off',sweep:'move-horizontal'};
+  const icon = (id, size = 21) => O.icon(icons[id] || id, size);
   const button = (act, content, cls = '', label = '') =>
     `<button type="button" data-mob="${O.esc(act)}" class="mob-${cls || 'button'}"${label ? ` aria-label="${O.esc(label)}" title="${O.esc(label)}"` : ''}>${content}</button>`;
   const titles = {inbox:'Inbox', activity:'Activity', compare:'Compare', chat:'Conversation'};
@@ -52,10 +42,9 @@
     const portrait = (id, size = 42) => `<span class="mob-face" aria-hidden="true">${id === 'room' ? icon('crew', 25) : O.avatar(id, size)}</span>`;
     const local = () => O.state.local.mobile ??= {
       page:'inbox', peer:'room', drafts:{}, size:root.clientWidth >= 640 && root.clientWidth < 940 ? 'tablet' : 'phone',
-      view:'split', sweep:50, choice:'', voice:false,
+      view:'split', sweep:50, choice:'', voice:false, read:{},
     };
-    let m = local();
-    if (O.state.step === 10) m.page = 'compare';
+    let m = local(), previousRows, previousHistory, previousStep, pointerNavigation = false;
     const canSend = id => id === 'room' || O.state.people[id].grants.includes('Read shared evidence');
     const budget = () => O.roomBudget();
     const stop = new AbortController();
@@ -91,10 +80,12 @@
             <div class="mob-views" role="group" aria-label="Same camera view">${['original','amber','glacier','split'].map(id=>button('view-'+id,options[id])).join('')}</div>
             <div class="mob-decision"></div>
           </div>
+          <div class="mob-confirm"></div>
         </section>
         <section class="mob-chat" aria-label="Conversation">
           ${header('', button('interrupt','','hold'))}
           <div class="mob-log mob-scroll" role="log" aria-label="Conversation history"></div>
+          ${button('notice','','notice')}
           <div class="mob-info"></div>
           <form class="mob-compose">
             <div class="mob-voice" hidden>
@@ -117,7 +108,14 @@
       m.page = page;
       const current = tablet() && page === 'inbox' ? 'activity' : page;
       bench.dataset.size = tablet() ? 'tablet' : 'phone';
+      const previous = screen.dataset.page;
       screen.dataset.page = current;
+      if (focus && pointerNavigation && current !== previous && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const panel = $(`.mob-${current}`);
+        panel.getAnimations().forEach(animation=>animation.cancel());
+        panel.animate([{transform:`translateX(${current==='inbox' ? -12 : 12}px)`,opacity:.65}, {transform:'none',opacity:1}],
+          {duration:180,easing:'cubic-bezier(.16,1,.3,1)'});
+      }
       for (const id of ['phone','tablet']) action(id).setAttribute('aria-pressed', String(id === m.size));
       for (const id of ['inbox','activity','compare']) {
         if (current === id) action(id).setAttribute('aria-current','page');
@@ -148,20 +146,33 @@
         action(id).setAttribute('aria-label',held ? 'Resume team' : 'Interrupt team');
       }
       $('.mob-track').innerHTML = s.tasks.map(t=>`<i data-status="${O.status(t)}"></i>`).join('');
-      action('compare').classList.toggle('mob-pending',s.step === 10);
+      action('activity').classList.toggle('mob-pending',s.step === 7);
+      action('compare').classList.toggle('mob-pending',s.step === 9 || s.step === 10);
     }
     function inbox() {
       const s = O.state;
       const peers = [...new Set(['room',s.selected,...Object.keys(s.people)])].filter(id=>id !== 'isaac');
-      const threads = peers.map(id=>({id, latest:chatMessages(id).at(-1)}));
+      const threads = peers.map(id=>{
+        const messages = chatMessages(id);
+        if (m.page === 'chat' && id === m.peer) m.read[id] = messages.length;
+        const unread = messages.slice(m.read[id] || 0).filter(msg=>msg.from !== 'isaac' && (id !== 'room' || !s.muted)).length;
+        return {id, latest:messages.at(-1), unread};
+      });
+      const total = threads.reduce((sum,t)=>sum+t.unread,0);
+      action('inbox').classList.toggle('mob-pending',total > 0);
+      action('inbox').setAttribute('aria-label',total ? `Inbox, ${total} unread` : 'Inbox');
       threads.sort((a,b) => s.messages.indexOf(b.latest) - s.messages.indexOf(a.latest));
       const events = O.events.slice(0,s.step+1);
-      $('.mob-roster').innerHTML = threads.map(({id,latest})=>{
+      const rows = threads.map(({id,latest,unread})=>{
         const fallback = id === 'room' ? events.at(-1).title : events.findLast(e=>e.actor===id)?.text || s.people[id].role;
         const copy = latest ? `${latest.from === 'isaac' ? 'You: ' : id === 'room' ? name(latest.from)+': ' : ''}${O.esc(latest.text)}` : O.esc(fallback);
         const preview = m.drafts[id] ? `<em>Draft:</em> ${O.esc(m.drafts[id])}` : copy;
-        return button('peer-'+id,`${portrait(id)}<span><strong>${name(id)}</strong><span>${preview}</span></span>${icon('right',17)}`,'row');
+        const badge = unread ? `<span class="mob-unread">${unread}<span class="mob-live"> unread</span></span>` : icon('right',17);
+        return button('peer-'+id,`${portrait(id)}<span><strong>${name(id)}</strong><span>${preview}</span></span>${badge}`,'row');
       }).join('');
+      const roster = $('.mob-roster');
+      if (rows !== previousRows) roster.innerHTML = previousRows = rows;
+      roster.querySelector('.mob-selected')?.classList.remove('mob-selected');
       action('peer-'+m.peer)?.classList.toggle('mob-selected',m.page==='chat');
     }
     function activity() {
@@ -193,20 +204,21 @@
       const s = O.state, field = $('.mob-decision');
       view();
       if (s.step < 9) {
+        $('.mob-confirm').replaceChildren();
         m.choice = '';
         field.innerHTML = `<h3>Can players find the tower?</h3><p>${O.esc(O.goal)}</p><p>The original is active. Amber and Glacier need the same replay before we can compare them.</p>${review}`;
         return;
       }
-      const reasons = {amber:'Warm lights fade in daylight.',glacier:'Clear edges leave less room.',neither:'The first turn still disappears.'};
-      const score = {amber:'9/12',glacier:'10/12',neither:''};
-      const facts = `<h3>Tower reached</h3><p>Original: 5/12 simulated runs</p>`;
+      const reasons = {amber:'Warm lights fade in daylight.',glacier:'Clear edges leave less room.',neither:'The first turn is still unclear.'};
+      const score = n => `<span class="mob-score"><i aria-hidden="true" style="--mob-hits:${n}"></i>${n}/12</span>`;
+      const facts = `<h3>Tower reached</h3><p class="mob-baseline">Original · Simulated ${score(5)}</p>`;
       const choices = Object.keys(reasons).map(key => {
-        const text = `<span><strong>${options[key]}</strong><small>${reasons[key]}</small></span><strong>${score[key]}</strong>`;
+        const text = `<span><strong>${options[key]}</strong>${key==='neither' ? '' : score(key==='amber' ? 9 : 10)}<small>${reasons[key]}</small></span>`;
         return s.step === 10 ? button('pick-'+key,text,'pick') : `<div class="mob-result">${text}</div>`;
       }).join('');
-      const next = s.decision ? `<p class="mob-saved">${icon('check')} Isaac chose ${options[s.decision]}. Original still active.</p>${button('learn','See learning','primary')}` :
-        s.step === 9 ? button('review','Choose a preference','primary') : `<p>Isaac’s preference won’t replace the original.</p>${button('save','','primary')}`;
-      field.innerHTML = facts+choices+next;
+      field.innerHTML = facts+choices;
+      $('.mob-confirm').innerHTML = s.decision ? `<p class="mob-saved">${icon('check')} Isaac chose ${options[s.decision]}. Original still active.</p>${button('learn','See learning','primary')}` :
+        s.step === 9 ? button('review','Choose a preference','primary') : `<p>The original stays active.</p>${button('results','See results &amp; choose','primary')}${button('save','','primary')}`;
       if (s.step === 10) choose(m.choice);
       else m.choice = '';
     }
@@ -226,18 +238,25 @@
       const notes = O.events.slice(0,s.step+1).map((e,step)=>({from:e.actor,text:e.text,step,note:true})).filter(e =>
         group ? !s.muted || [7,9,10,11].includes(e.step) : e.from === id && (!s.muted || e.step >= 7));
       const text = [...notes,...messages].sort((a,b)=>a.step-b.step);
-      const history = text.length ? text.map(msg=>`<div class="mob-bubble" data-from="${msg.from === 'isaac' ? 'me' : 'peer'}"><strong>${msg.from === 'isaac' ? 'You' : name(msg.from)}${msg.note ? ' · Activity' : ''}</strong><p>${O.esc(msg.text)}</p></div>`).join('') :
+      const history = text.length ? text.map(msg=>{
+        const mine = msg.from === 'isaac';
+        const author = mine ? 'You' : name(msg.from);
+        if (msg.note) return `<div class="mob-note">${icon('activity',16)}<div><strong>${O.esc(O.events[msg.step].title)} · ${author}</strong><p>${O.esc(msg.text)}</p></div></div>`;
+        return `<div class="mob-bubble" data-from="${mine ? 'me' : 'peer'}"><strong>${author}</strong><p>${O.esc(msg.text)}</p></div>`;
+      }).join('') :
         `<div class="mob-contact">${portrait(id,64)}<strong>${name(id)}</strong><span>${group ? 'Routine chatter muted' : O.esc(s.people[id].role)}</span></div>`;
-      if (log.innerHTML !== history) log.innerHTML = history;
+      const follow = open || log.scrollHeight - log.clientHeight - log.scrollTop < 24;
+      if (previousHistory !== history) log.innerHTML = previousHistory = history;
+      const notice = action('notice');
+      notice.hidden = m.voice || ![7,9,10].includes(s.step);
+      notice.textContent = s.step === 7 ? O.events[7].title : s.step === 9 ? 'Evidence ready · Compare' : 'Your call · Review routes';
       $('.mob-voice').hidden = !m.voice;
-      if (open) {
-        input.value = m.drafts[id] || '';
-        log.scrollTop = log.scrollHeight;
-      }
+      if (open) input.value = m.drafts[id] || '';
       $('.mob-send').disabled = !input.value.trim() || !canSend(id);
       $('.mob-info').textContent = !canSend(id) ? 'Not sent. Shared evidence access is required.' : held ? `${s.paused ? 'Day paused' : 'Day running'} · Replies held` : agent && !O.roomCanReply(id) ? 'Replies paused. Check limits in Team room.' :
         group ? `Team room · ${s.muted ? 'Routine chatter muted' : 'Shared with everyone'}` : agent ? `Simulated replies · ${left} of ${limit} left` : 'Direct message from Isaac';
       action('mic').setAttribute('aria-expanded',String(m.voice));
+      if (follow) log.scrollTop = log.scrollHeight;
     }
     function openPeer(id, voice = false) {
       m.peer = id;
@@ -257,23 +276,22 @@
       announce('Team replies resumed.');
     }
     function update(reason) {
-      if (reason === 'decision') {
-        setPage('compare');
-        $('.mob-compare .mob-scroll').scrollTop = 0;
-        return;
-      }
       const before = document.activeElement;
       const key = before?.dataset.mob;
       const parent = before?.closest('.mob-screen > section');
       const fresh = m !== local();
       if (fresh) m = local();
-      setPage(m.page,false);
+      const entering = O.state.step === 10 && (previousStep !== 10 || reason === 'decision');
+      previousStep = O.state.step;
+      const reviewNow = entering && before !== input && !m.voice;
+      setPage(reviewNow ? 'compare' : m.page, reviewNow && screen.contains(before));
+      if (reviewNow) $('.mob-compare .mob-scroll').scrollTop = 0;
       summary();
       inbox();
       activity();
       comparison();
       conversation(fresh);
-      if (key && !before.isConnected && !fresh) {
+      if (key && !before.isConnected && !fresh && !reviewNow && screen.contains(parent)) {
         const next = parent?.querySelector(`[data-mob="${CSS.escape(key)}"]`) || parent?.querySelector('h2');
         next?.focus({preventScroll:true});
       }
@@ -282,6 +300,8 @@
     listen(root,'click',e=>{
       const hit = e.target.closest('button[data-mob]');
       if (!hit) return;
+      pointerNavigation = e.detail > 0;
+      queueMicrotask(()=>{ pointerNavigation = false; });
       const key = hit.dataset.mob, s = O.state;
       if (key.startsWith('peer-')) openPeer(key.slice(5));
       else if (key.startsWith('task-')) openPeer(s.tasks.find(t=>t.id===key.slice(5)).owner);
@@ -291,9 +311,10 @@
       else if (key==='back') {
         const id = m.page === 'chat' ? 'peer-'+m.peer : m.page;
         setPage('inbox');
+        inbox();
         action(id)?.focus();
       } else if (key==='phone' || key==='tablet') { m.size = key; setPage(m.page,false); }
-      else if (key==='progress') setPage(s.step>=10 ? 'compare' : 'activity');
+      else if (key==='progress' || key==='notice') setPage(s.step>=9 ? 'compare' : 'activity');
       else if (key==='run') s.step >= 10 ? setPage('compare') : s.paused ? O.play() : interruptTeam();
       else if (key==='play') s.paused ? O.play() : O.pause();
       else if (key==='hold' || key==='interrupt') toggleTeam();
@@ -301,6 +322,10 @@
         if (s.step < 10) O.seek(10);
         setPage('compare');
         $('.mob-compare .mob-scroll').scrollTop = 0;
+      } else if (key==='results') {
+        const scroll = $('.mob-compare .mob-scroll');
+        scroll.scrollTop+=action('pick-amber').getBoundingClientRect().top-scroll.getBoundingClientRect().top;
+        action('pick-amber').focus({preventScroll:true});
       } else if (key==='save' && m.choice && O.decide(m.choice)) {
         $('.mob-saved')?.scrollIntoView({block:'nearest'});
       } else if (key==='learn') O.open('learning');
@@ -349,7 +374,7 @@
         const status = task ? `“${task.title}” is ${O.status(task)}.` : O.events[O.state.step].text;
         const evidence = O.state.step >= 9 ? O.events[9].text : 'We need both routes and the replay before comparing results.';
         const answer = /\b(evidence|results|score|runs)\b/i.test(text) ? evidence :
-          /\b(status|progress|update|blocked)\b/i.test(text) ? status : replies[id];
+          /\b(status|progress|update|blocked)\b/i.test(text) ? status : replies[id] || (task ? status : `I’ll watch the first turn. ${evidence}`);
         O.say(id,'isaac',answer);
       }
       conversation(true);

@@ -28,10 +28,14 @@ A follow-up without tracing passed all frame checks, including the `01.02.01` be
 
 In a nested desk the pixels/swarm studies submitted 30/301 times over ~1.2 s, then 0/0 with zero child rAF callbacks after parking the tab. Closing the nested desk three times left one document, 350 listeners and 1,941 → 1,940 nodes after GC (5.29 → 5.32 MiB JS heap). At DPR 2 the 1280 × 820 field used 1920 × 1230 pixels (1.5× cap); the 606 × 295 terrain used 1212 × 590.
 
-## Orbit console baseline (companion study on the next branch)
+## Orbit console measurements
 
 Use `--orbit` only with the console present. The default run also covers that page if available.
 
 The new `console.html#scene` before avatar caching showed 0 px drift through reveal, hover/focus, assignment, six materials, playback across a step and idle. Witnesses include the deck, icons, call sheet headings, assignment field and replay input. Idle and the second desk each had zero layouts, Paint events or WebGPU submissions. Over 4.46 s of playback: 4.3 ms p95 frame interval, 4 layouts, 8 Paint events and 65 removed nodes. Call sheet updates rebuilt task avatars even with unchanged owners. Three returns from another desk held at 2,648 nodes and 127 listeners after the first return (4.86 → 4.92 MiB JS heap); before switching, 1,912 nodes and 111 listeners. A short plateau does not rule out leaks. At DPR 2 the two rim canvases used 1372 × 1093 and 774 × 1372 backing pixels.
+
+Final console run (`TRACE=1`, same Edge and size): 0 px observed drift in the same geometry probes. With portrait caching and fewer scene rebuilds, playback dropped to 20 removed nodes in 4.46 s (4 layouts, 8 paints). Both parked desks again had zero layouts and paints. Three returns held at 2,668 nodes and 131 listeners, 4.88 → 4.94 MiB. Tab preview drag and Room typing had p95 frame gaps of 4.3 ms, with 9 and 27 layouts respectively. The probe includes its own animation callbacks, not just application work.
+
+Sixty divider moves rebuilt rim buffers repeatedly. Stretching only the previous decorative layer until 70 ms after the last size change reduced 181 layouts to 65 and script time from 89 to 22.54 ms. Paint events did not improve (304 → 307). P95 frame gap fell from 8.3 to 4.3 ms but two gaps still exceeded 16.75 ms and the maximum was **141.6 ms** (previously 195.8). Hover peaked at 29.2 ms. Runs are sequential samples under variable host load, not isolated benchmarks. Next: trace raster and compositing on hardware, especially the full-size scene during continuous resize. Do not infer sustained frame rate from p95.
 
 Separate simulated `document.hidden` + `visibilitychange` checks paused both transports. Headless CDP freeze did not deliver an actual visibility transition here, so real background-tab throttling is unverified. These runs do not measure driver memory, long-term heap trends, physical display cadence or other browsers.

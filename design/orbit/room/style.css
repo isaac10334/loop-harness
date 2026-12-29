@@ -104,6 +104,13 @@
 .rm-receipt dd {margin:0}
 .rm-receipt dt {font-weight:650}
 .rm-record {border-top:1px solid #32484d;padding:10px 0}
+.rm-record .rm-stamp {color:var(--mist);font-size:12px;line-height:1.4}
+.rm-record .rm-route {min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--signal)}
+.rm-record .rm-route svg {max-width:28px;max-height:28px}
+.rm-record details {color:var(--mist);font-size:12px;margin-top:6px}
+.rm-record summary {cursor:pointer;color:var(--foam)}
+.rm-record details p {font-size:13px}
+.rm-desk:has([data-rm=hold][aria-pressed=true]) .rm-actions [data-rm=delegate] {color:var(--signal)}
 .rm-record>div {flex-wrap:wrap;gap:4px 10px}
 .rm-record button,.rm-posts>button,.rm-sheet p button {color:var(--foam);background:#1b373c;font-size:12px}
 .rm-record>div button {margin-left:auto;min-height:26px;padding:3px 7px}

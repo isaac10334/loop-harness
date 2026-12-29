@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102228">
+  <title>Forecast · Loop Harness</title>
+  <link rel="icon" href="../assets/loop.svg">
+  <link rel="stylesheet" href="../components/route-strip.css">
+  <link rel="stylesheet" href="../components/path-lens.css">
+  <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="scene.css">
+  <link rel="stylesheet" href="bodies/style.css">
+  <link rel="stylesheet" href="icons/style.css">
+  <link rel="stylesheet" href="foundry/style.css">
+  <link rel="stylesheet" href="org/style.css">
+  <link rel="stylesheet" href="room/style.css">
+  <link rel="stylesheet" href="plan/style.css">
+  <link rel="stylesheet" href="learning/style.css">
+  <link rel="stylesheet" href="mobile/style.css">
+  <link rel="stylesheet" href="materials/style.css">
+  <link rel="stylesheet" href="sound/style.css">
+  <link rel="stylesheet" href="xray/style.css">
+  <link rel="stylesheet" href="tape/style.css">
+  <link rel="stylesheet" href="arrival/style.css">
+  <link rel="stylesheet" href="dock/style.css">
+  <link rel="stylesheet" href="rims/style.css">
+  <link rel="stylesheet" href="console.css">
+  <script defer src="../assets/lakeshore.js"></script>
+  <script defer src="../components/route-strip.js"></script>
+  <script defer src="../components/path-lens.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="bodies/index.js"></script>
+  <script defer src="icons/lucide.js"></script>
+  <script defer src="icons/index.js"></script>
+  <script defer src="foundry/index.js"></script>
+  <script defer src="org/index.js"></script>
+  <script defer src="room/index.js"></script>
+  <script defer src="learning/index.js"></script>
+  <script defer src="plan/index.js"></script>
+  <script defer src="mobile/index.js"></script>
+  <script defer src="materials/index.js"></script>
+  <script defer src="sound/index.js"></script>
+  <script defer src="xray/index.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="tape/index.js"></script>
+  <script defer src="sand/index.js"></script>
+  <script defer src="rims/index.js"></script>
+  <script defer src="dock/index.js"></script>
+  <script defer src="arrival/index.js"></script>
+  <script defer src="dispatch.js"></script>
+  <script defer src="console.js"></script>
+</head>
+<body class="console">
+  <div id="arrival" hidden></div>
+  <div id="studio" hidden>
+    <a class="or-skip" href="#deck">Skip to desk</a>
+    <header class="cx-bar">
+      <button id="home" popovertarget="workspace"><img src="../assets/loop.svg" width="25" height="25" alt=""><span>Orbit Studio</span></button>
+      <button id="library" popovertarget="instruments" aria-label="Instruments" title="Instruments"></button>
+      <nav id="banks" aria-label="Desks"></nav>
+      <button id="arrange" popovertarget="desk-list" aria-label="Manage desks" title="Manage desks"></button>
+      <button id="finish" popovertarget="finishes" aria-label="Panel material" title="Panel material"></button>
+      <button id="phone" title="Companion" aria-label="Companion"></button>
+    </header>
+    <main id="deck" aria-label="Magnetic Dock" tabindex="-1"></main>
+    <footer class="cx-bar">
+      <button id="again" title="Replay workday" aria-label="Replay workday"></button>
+      <button id="roll"></button>
+      <div class="cx-time">
+        <button id="chapter" popovertarget="chapters"></button>
+        <input type="range" min="0" max="10" value="0" id="scrub" aria-label="Workday event">
+      </div>
+      <output id="estimate" aria-live="polite"></output>
+      <button id="what" popovertarget="incidents" aria-label="Alternative scenarios" title="Alternative scenarios"></button>
+      <button id="guide"></button>
+    </footer>
+  </div>
+  <div popover class="cx-pop" id="workspace">
+    <h2>Local rehearsal</h2><div id="worlds"></div>
+    <button id="cues" aria-pressed="false">Desk sounds: off</button>
+    <button id="new-world">New workspace…</button>
+    <button id="reset">Reset workspace…</button>
+    <button id="intro">Return to Forecast</button>
+    <a href="../lab/index.html" target="_blank" rel="noopener">Instrument lab ↗</a>
+    <a href="index.html" target="_blank" rel="noopener">Classic workday ↗</a>
+  </div>
+  <div popover class="cx-pop" id="desk-list"><h2>Switch desk</h2><div id="desks"></div><button id="duplicate">Duplicate desk…</button><button id="revert">Restore layout</button></div>
+  <div popover class="cx-pop" id="instruments"></div>
+  <div popover class="cx-pop" id="finishes"><h2>Panel material</h2><div id="swatches"></div><label>Intensity <input type="range" id="intensity" min="0" max="100" value="72"></label></div>
+  <div popover class="cx-pop" id="chapters"></div>
+  <div popover class="cx-pop" id="incidents"></div>
+  <dialog class="cx-pop" id="name-dialog"><form id="naming"><h2></h2><input name="title" autocomplete="off" aria-label="Name" maxlength="24" required pattern=".*\S.*"><p></p><button type="button">Cancel</button><button>Create</button></form></dialog>
+  <dialog class="cx-pop" id="replay-check" aria-labelledby="replay-title"><form method="dialog">
+    <h2 id="replay-title">Replay this workday?</h2>
+    <p>The cast, plan and scenario stay. Replay clears chats, drafts and saved feedback.</p>
+    <button autofocus>Keep working</button><button value="replay">Clear and replay</button>
+  </form></dialog>
+  <dialog id="or-confirm" aria-labelledby="or-question"><form method="dialog"><h2 id="or-question">Reset this workspace?</h2><p>Discard its layouts, cast, conversations and workday. Other workspaces stay intact.</p><button autofocus>Keep working</button> <button value="reset">Reset workspace</button></form></dialog>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Loop Harness
 
-[Product vision](VISION.md) · [Harness interaction spec](specs/harness.md) · [Offline prototype](design/index.html) · [Design guide](design/README.md)
+[Product vision](VISION.md) · [Harness interaction spec](specs/harness.md) · [Offline prototype](design/index.html) · [Forecast → Orbit demo](design/orbit/console.html) · [Design guide](design/README.md)
 
 A local-first engineering workspace built around [Loop Kit](https://github.com/isaac10334/loop). The first goal is to run two agent sessions, review a change, and resume interrupted work without repeating a write. The longer-term goal is a programmable work surface shared across authorized machines.
 

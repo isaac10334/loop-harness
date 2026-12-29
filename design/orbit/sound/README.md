@@ -1,6 +1,12 @@
 # Field sampler
 
-Open [Sound](../index.html#sound) directly. Choose an agent and a material, then press a cue key (1–7 while the desk has focus) or **Audition** to replay the selected key. Force changes the strike, not the master gain. Drag the volume dial up or right, or focus it and use the arrow keys. Mute cuts playback; Silent also closes the audio context and keeps the caption and scope usable. Neither unmuting nor leaving Silent starts a cue. These controls are local to this instrument, independent of Room chatter.
+Open [Sound](../index.html#sound) directly. Choose an agent and a material, then press a cue key (1–7 while the desk has focus) or **Audition** to replay the selected key. Force changes the strike, not the master gain. Drag the volume dial up or right, or focus it and use the arrow keys. Mute cuts playback; Silent also closes the audio context and keeps the caption and scope usable. Neither unmuting nor leaving Silent starts a cue. These controls also apply to Studio feedback, independently of Room chatter.
+
+## Studio feedback
+
+`Orbit.cuesEnabled` defaults to `false`. Set it to `true` from the host toggle, then call `Orbit.cue(name)` for `select` (short tick), `dock` (descending catch), `complete` (four rising strikes) or `notify` (rising pair). Unknown names do nothing. Each cue replaces the previous host cue; disabling feedback stops it and closes its context. The seven explicit sampler auditions remain available with feedback off.
+
+Both paths use the same agent, Foundry voice, material, force and volume settings. Humans and unscored guests (`guest1`, `guest2`) use Pip’s profile without changing the selection. Call from a user gesture where possible: browsers may suspend Web Audio until interaction. Missing or rejected audio is silent; feedback is never confirmation that a host action succeeded.
 
 ## Editable recipe
 

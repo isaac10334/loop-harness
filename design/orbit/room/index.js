@@ -34,19 +34,7 @@
     return true;
   };
 
-  const strokes = {
-    stop:'M6 4H18Q20 4 20 6V18Q20 20 18 20H6Q4 20 4 18V6Q4 4 6 4Z',
-    mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v5M9 22h6',
-    talk:'M3 7q0-3 3-3h12q3 0 3 3v7q0 3-3 3h-8l-6 4v-4l-1-1zM8 10h.1m4 0h.1m4 0h.1',
-    quiet:'M3 3l18 18M9 4h9q3 0 3 3v7M3 8v8l1 1v4l6-4h4',
-    replay:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5m2 1v6l5-3z',
-    delegate:'M3 6h10l-3-3m3 3-3 3M2 20q0-6 7-6t7 6M8 14a3 3 0 1 1 2 0M16 9a3 3 0 0 1 0 6q5 0 5 5',
-    send:'M12 20V4M5 11l7-7 7 7',
-    escalate:'M5 12l7-7 7 7M5 19l7-7 7 7',
-    frame:'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5M9 12h6m-3-3v6',
-    close:'M5 5l14 14M19 5L5 19',
-  };
-  const icon = k => `<svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="${strokes[k]}"/></svg>`;
+  const icon = name => O.icon(name,17);
   const esc = O.esc;
   const name = id => id==='room' ? 'Room' : esc(O.name(id));
   const button = (action,label,attrs='') => `<button type="button" data-rm="${action}" ${attrs}>${label}</button>`;
@@ -138,8 +126,8 @@
       put('cast',cast.reverse().map(participant).join(''));
       put('console',`<div class="rm-budget" title="Shared with mobile. Each new agent message uses one reply."><b>${r.left}/${r.limit} replies</b>
         <span aria-hidden="true">${Array.from({length:r.limit},(_,i)=>`<i class="${i<r.left?'rm-lit':''}"></i>`).join('')}</span></div>`+
-        button('mute',icon(s.muted?'quiet':'talk')+`<span>${s.muted?'Unmute':'Mute'}</span>`,`${pressed(s.muted)} title="${s.muted?'Show':'Hide'} routine chatter" aria-label="${s.muted?'Unmute':'Mute'} routine chatter"`)+
-        button('hold',icon('stop')+(r.held?'Release':'Interrupt'),`${pressed(r.held)} title="${r.held?'Allow agent replies':'Pause playback and hold replies'} as ${name(r.as)}"`));
+        button('mute',icon(s.muted?'message-square-off':'message-square-more')+`<span>${s.muted?'Unmute':'Mute'}</span>`,`${pressed(s.muted)} title="${s.muted?'Show':'Hide'} routine chatter" aria-label="${s.muted?'Unmute':'Mute'} routine chatter"`)+
+        button('hold',icon('square')+(r.held?'Release':'Interrupt'),`${pressed(r.held)} title="${r.held?'Allow agent replies':'Pause playback and hold replies'} as ${name(r.as)}"`));
     }
     function lightbox() {
       const r = room(), s = O.state;
@@ -155,7 +143,7 @@
           ${button('pin:'+k,`${portrait('pin:'+k,owner(pins[k].task),26)}${pins[k].label}${count?`<b>${count}</b>`:''}`,pressed(r.thread===k))}</div>`;
       }).join(''));
       $('.rm-pins').hidden = r.clean;
-      put('slate',`<span>Seed 72 <i></i> Water 6 <i></i> Step 6</span>`+button('clean',icon('frame')+(r.clean?'Show pins':'Hide pins'),pressed(r.clean)));
+      put('slate',`<span>Seed 72 <i></i> Water 6 <i></i> Step 6</span>`+button('clean',icon('scan')+(r.clean?'Show pins':'Hide pins'),pressed(r.clean)));
       const hits = {original:5,amber:9,glacier:10};
       put('film',Object.entries(lenses).map(([k,label])=>{
         const ready = s.step>=(k==='original'?6:9);
@@ -174,7 +162,7 @@
       const {from,to} = replayPair();
       const relay = s.step<3 || s.muted || !read(from) || !read(to) ? '' : `<div class="rm-relay">
         <div><b>${name(from)} → ${name(to)}</b> Can you match the approach?</div>
-        <div><b>${name(to)}</b> ${s.step<7?'I’ll lock the camera at step 6.':button('still:original',icon('frame')+'Original · 72 / 6 / 6')}</div></div>`;
+        <div><b>${name(to)}</b> ${s.step<7?'I’ll lock the camera at step 6.':button('still:original',icon('scan')+'Original · 72 / 6 / 6')}</div></div>`;
       const first = remark('amber',ready?'Nine found it. Keep the width, but test the lights in daylight.':'Lead with light. A warmer center leaves the whole path walkable.',view('amber','Amber'))+
         remark('glacier',ready?'Ten found it. The edge reads better, but we lose clearance.':'Light can wash out by day. I’d cut a clearer edge into the shore.',view('glacier','Glacier'))+relay;
       const shore = remark('glacier','The edge draws a stronger line. We give up space on the inside.',view('glacier','Glacier'))+
@@ -192,9 +180,16 @@
       const hidden = records.filter(({meta})=>s.muted && meta.routine).length;
       put('posts',records.filter(({meta})=>!s.muted || !meta.routine).map(({m,meta,i})=>{
         const peer = m.from===r.as?m.to:m.from;
-        return `<article class="rm-record"><div><b>${name(m.from)} → ${name(m.to)}</b>${meta.label?`<small>${esc(meta.label)}</small>`:''}
-          ${peer!==r.as?button('reply:'+i,'Reply',`title="Reply to ${name(peer)}"`):''}</div><p>${esc(m.text)}</p>
-          ${meta.lens?button('still:'+meta.lens,icon('frame')+`${lenses[meta.lens]} · 72 / 6 / 6`):''}</article>`;
+        const origin = meta.label==='Delegated' ? 'The speaker chose this reviewer for the pin.' :
+          meta.label==='Escalated' ? 'The speaker requested a manager or human review.' :
+          meta.label==='Redirected' ? 'The speaker redirected the review while agent replies were held.' :
+          meta.label==='Replay still' ? 'The replay owner returned the matching approach.' : '';
+        return `<article class="rm-record"><div><b class="rm-route">${portrait('speaker:'+m.from,m.from,28)}${name(m.from)} →
+          ${m.to==='room'?icon('message-square-more'):portrait('speaker:'+m.to,m.to,28)}${name(m.to)}</b>
+          ${peer!==r.as?button('reply:'+i,'Reply',`title="Reply to ${name(peer)}"`):''}</div>
+          <div class="rm-stamp">Step ${m.step+1} / #${i+1} · ${esc(meta.label || 'Room note')}</div><p>${esc(m.text)}</p>
+          ${origin?`<details><summary>Why this route?</summary><p>${origin} ${esc(pin().brief)} Task ownership and permissions stay unchanged.</p></details>`:''}
+          ${meta.lens?button('still:'+meta.lens,icon('scan')+`${lenses[meta.lens]} · 72 / 6 / 6`):''}</article>`;
       }).join('')+(hidden?button('mute',`Show ${hidden} routine ${hidden===1?'reply':'replies'}`):''));
     }
     function sheet() {
@@ -204,22 +199,24 @@
       const r = room(), s = O.state, agent = owner(pin().task);
       const manager = s.people[agent].manager;
       const to = reviewer();
-      const title = drawer==='delegate'?'Delegate a review':'Escalate the risk';
+      const redirect = drawer==='delegate' && r.held;
+      const title = redirect?'Redirect while paused':drawer==='delegate'?'Delegate a review':'Escalate the risk';
       const target = drawer==='delegate'?`<label>Reviewer<select data-field="delegate">${agents().map(id=>option(id,name(id),to)).join('')}</select></label>
         <label>Return<select data-field="review">${option('pin','Answer on this pin',r.review)}${option('risk','One risk to test',r.review)}</select></label>`:
         `<p>${name(agent)} reports to ${name(manager)}. ${manager!==otherHuman()?button('human',`Ask ${name(otherHuman())} instead`):''}</p>`;
       const hand = to;
       const why = hand===r.as?'You are the manager. Ask the other human.':
-        read(hand) && s.people[hand].human?'':blocked(hand);
+        read(hand) && (redirect || s.people[hand].human)?'':blocked(hand);
       put('sheet',`<div class="rm-top"><b>${title}</b>${button('cancel',icon('close'),'aria-label="Close handoff"')}</div>
         ${drawer==='human'?`<p>Request a human review from ${name(hand)}.</p>`:target}
         <dl class="rm-receipt"><dt>Share</dt><dd>${pin().label} · ${lenses[r.lens]} · 72 / 6 / 6</dd>
         <dt>Ask</dt><dd>${pin().brief}</dd><dt>Access</dt><dd>Read pin only. No new grants or task changes.</dd></dl>
-        ${why?`<p>${esc(why)}</p>`:button('confirm',`Send to ${name(hand)}${s.people[hand].human?'':' · 1 reply'}`)}`);
+        ${redirect?'<p>Send a new instruction without releasing the hold. No automatic reply.</p>':''}
+        ${why?`<p>${esc(why)}</p>`:button('confirm',`Send to ${name(hand)}${s.people[hand].human || redirect?'':' · 1 reply'}`)}`);
     }
     function compose() {
       const r = room(), d = draft();
-      put('actions',button('proof',icon('replay')+'Ask for replay')+button('delegate',icon('delegate')+'Delegate')+button('escalate',icon('escalate')+'Escalate'));
+      put('actions',button('proof',icon('replay')+'Ask for replay')+button('delegate',icon('delegate')+(r.held?'Redirect':'Delegate'))+button('escalate',icon('chevrons-up')+'Escalate'));
       put('address',`<select aria-label="Speak as" data-field="as">${['isaac','alex'].map(id=>option(id,name(id),r.as)).join('')}</select> →
         <select aria-label="Send to" data-field="to">${option('room','Room',d.to)}${responders()}${option(otherHuman(),name(otherHuman()),d.to)}</select>
         ${button('voice',icon('mic')+(d.voice?'Undo voice':'Voice'),`title="${d.voice?'Undo transcript insertion; keep manual edits':'Insert a simulated voice transcript · no microphone'}" ${pressed(d.voice)}`)}`);
@@ -255,7 +252,8 @@
         echo:'I’d test a short cue at the bend, then try the same walk in silence.',
       };
       if (p.behavior==='Ask first') return `Before I weigh in on ${pin().label.toLowerCase()}, should I prioritize visibility or clearance?`;
-      return (p.behavior==='Try a draft'?'First pass: ':'')+lines[id];
+      const reply = lines[id] || `I’ll review ${pin().label.toLowerCase()} against the brief: ${pin().brief}`;
+      return (p.behavior==='Try a draft'?'First pass: ':'')+reply;
     }
     function send() {
       const r = room(), d = draft(), to = d.to;
@@ -280,9 +278,10 @@
     function handoff() {
       const r = room(), s = O.state;
       const to = reviewer();
-      const agent = !s.people[to].human;
+      const redirect = drawer==='delegate' && r.held;
+      const agent = !s.people[to].human && !redirect;
       if (!read(to) || (agent && !O.roomCanReply(to))) { notice=blocked(to); return; }
-      const label = drawer==='delegate'?'Delegated':'Escalated';
+      const label = redirect?'Redirected':drawer==='delegate'?'Delegated':'Escalated';
       const risk = drawer!=='delegate' || r.review==='risk';
       const ask = drawer!=='delegate'?'Review the risk before we proceed.':risk?'Return one risk to test.':'Reply on this pin.';
       const risks = {

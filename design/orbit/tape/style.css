@@ -1,0 +1,73 @@
+.tp-bed {
+  min-height:100%; display:grid; place-items:center; padding:clamp(10px,3cqw,32px) 2.5% 26px;
+  background:radial-gradient(ellipse at 36% 10%,#39545c,transparent 80%),#12242b;
+}
+.tp-deck {
+  width:min(100%,700px); min-width:0; padding:0 clamp(10px,3cqw,26px) 24px;
+  background:linear-gradient(125deg,#536165,#2b383c 58%,#1c292f); border:1px solid #0a1116; border-radius:22px;
+  box-shadow:inset 1px 2px 2px #ffffff66,inset -2px -2px 3px #0006,0 4px #1d292d,0 6px #0e151a,0 10px #273538,0 19px 32px #061012ad;
+}
+.tp-top,.tp-sides,.tp-line,.tp-note,.tp-glass {display:flex; align-items:center}
+.tp-top {justify-content:space-between; flex-wrap:wrap; gap:8px; padding:15px 0; text-shadow:0 1px 1px #000}
+.tp-top strong {font:italic 800 clamp(17px,3.4cqw,24px) 'Trebuchet MS',sans-serif; letter-spacing:-.04em}
+.tp-sides {background:#101a1f; border-radius:8px; padding:3px; box-shadow:0 1px #fff4,inset 0 2px 4px #0007}
+.tp-sides button {background:none; border:0; border-radius:5px; padding:8px 14px; font-weight:650}
+.tp-sides [aria-pressed=true] {background:#f0dfb9; color:#262d30; box-shadow:inset 0 1px white,inset 0 -2px #b6a387}
+.tp-case {
+  --tp-band:linear-gradient(#e34f32 40%,#f78938 40% 75%,#fac753 75%);
+  --tp-screw:radial-gradient(circle,#252326 1px,#8b8176 2px,#c7beac 3px,#645e55 4px,#091112 5px,#fff3 6px,transparent 7px);
+  background:var(--tp-screw) left top, var(--tp-screw) right top,var(--tp-screw) left bottom,var(--tp-screw) right bottom,
+    repeating-linear-gradient(0deg,#ffffff09 0 1px,transparent 1px 3px),linear-gradient(133deg,#34393a,#1c2024 70%,#363939);
+  background-size:28px 28px,28px 28px,28px 28px,28px 28px,auto,auto; background-repeat:no-repeat;
+  padding:clamp(15px,3.4cqw,27px) clamp(15px,3.5cqw,28px) 0; border:4px solid #10151a; border-radius:16px;
+  box-shadow:0 2px 1px #fff5,0 -2px 2px #141b1d,inset 0 2px 2px #fff4,inset 0 -3px 4px #0009;
+}
+.tp-case[data-side="1"] {--tp-band:linear-gradient(#277484 40%,#48b4a5 40% 75%,#bdd392 75%)}
+.tp-label {background:linear-gradient(115deg,#fff9e4,#e1d6bc); color:#262529; border-radius:12px; box-shadow:0 0 0 2px #151819,0 2px 1px 2px #fff4; overflow:hidden}
+.tp-line {padding:12px 4%; gap:10px; font-size:clamp(16px,3.8cqw,26px); letter-spacing:-.035em}
+.tp-line b {background:#27282b; color:#f7ecd2; padding:0 .3em; border-radius:4px}
+.tp-line strong {overflow-wrap:anywhere; line-height:1.1}
+.tp-line output {margin-left:auto; font:700 clamp(12px,2.3cqw,17px) var(--mono); white-space:nowrap}
+.tp-stripe {background:var(--tp-band); padding:2% 9%}
+.tp-glass {
+  position:relative; justify-content:space-between; overflow:hidden; aspect-ratio:3.9; border-radius:100px;
+  background:repeating-linear-gradient(90deg,#bdc9bd 0 2px,transparent 2px 10%) center/30% 14% no-repeat,#66716b;
+  box-shadow:0 2px 1px #ffec9b,0 0 0 3px #191819,inset 0 5px 12px #090b0d;
+}
+.tp-glass::after {content:''; position:absolute; inset:0; box-shadow:inset 0 3px 6px #000b; border-radius:inherit; background:linear-gradient(125deg,transparent 25%,#fffcdf21 25% 39%,transparent 39% 41%,#fff1 41% 44%,transparent 44%)}
+.tp-spool {position:relative; display:grid; place-items:center; height:100%; aspect-ratio:1}
+.tp-spool::before {content:''; position:absolute; width:190%; aspect-ratio:1; border-radius:50%; background:repeating-radial-gradient(#201814 0 2px,#382822 3px,#1a1411 4px); transform:scale(var(--tp-left)); box-shadow:0 0 6px black}
+.tp-spool + .tp-spool::before {transform:scale(var(--tp-right))}
+.tp-spool i {width:69%; aspect-ratio:1; border-radius:50%; transform:rotate(var(--tp-turn)); background:radial-gradient(circle,#121416 33%,transparent 34% 54%,#f5e6ca 55%),repeating-conic-gradient(#ded2b7 0deg 22deg,#1c2022 23deg 60deg); box-shadow:0 0 0 2px #191717,0 0 0 4px #fff6}
+.tp-note {padding:10px 4%; gap:12px; min-height:84px; font-weight:600; font-size:clamp(14px,2.7cqw,18px); line-height:1.25; overflow-wrap:anywhere}
+.tp-note svg {display:block}
+.tp-note small {display:block; color:#615541; margin-bottom:4px; font-size:13px}
+.tp-head {margin:3% auto 0; width:81%; padding:6px 9%; background:linear-gradient(#555654 1px,#333737 3px,#202327); clip-path:polygon(5% 0,95% 0,100% 100%,0 100%)}
+.tp-head input {width:100%; display:block; height:32px; margin:0; cursor:ew-resize; accent-color:#ffc576; background:repeating-linear-gradient(90deg,#fffe 0 1px,transparent 1px 5%) center top/95% 5px no-repeat}
+.tp-keys {display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:18px 0 0; background:#101418; padding:4px 4px 10px; border-radius:10px; box-shadow:0 2px 1px #fff4,inset 0 2px #070d0e}
+.tp-keys button {--cap:#eedfbe; display:grid; justify-items:center; align-content:center; gap:6px; height:66px; font-weight:700; color:#1b2124; background:linear-gradient(#fff3,transparent 40%,#0001),var(--cap); border:0; border-radius:6px; box-shadow:inset 0 2px 1px #fffa,inset 0 -3px 3px #0002,0 5px color-mix(in srgb,var(--cap) 54%,black)}
+.tp-keys .tp-play {--cap:#ff8052}
+.tp-keys .tp-open {--cap:#99c5b8}
+.tp-keys button:active {transform:translateY(4px); box-shadow:inset 0 2px 3px #0004,0 1px #0005}
+.tp-keys button:not(.tp-open) svg {fill:currentColor}
+.tp-head input::-webkit-slider-runnable-track {height:7px; background:#10171b; box-shadow:inset 0 2px 2px #000,0 1px #fff4; border-radius:6px}
+.tp-head input::-webkit-slider-thumb {appearance:none; width:20px; height:24px; margin-top:-9px; border-radius:4px; background:linear-gradient(90deg,#d4c8aa,#fff5d8 42%,#aa4a29 42% 58%,#eee3c9 58%,#bdaf97); box-shadow:0 2px 3px #000a,inset 0 1px #fff}
+.tp-head input {appearance:none}
+@media (prefers-reduced-motion:no-preference) {
+  .tp-spool::before,.tp-spool i {transition:transform 190ms ease-out}
+  .tp-deck:has(:focus-visible) .tp-spool i,.tp-deck:has(:focus-visible) .tp-spool::before {transition:none}
+  .tp-keys button:not(:focus-visible) {transition:transform 80ms ease-out}
+}
+@container (max-width:480px) {
+  .tp-top {justify-content:center; padding:9px 0}
+  .tp-top strong {display:none}
+  .tp-sides {flex:1}
+  .tp-sides button {flex:1; padding:8px 1px; font-size:13px}
+  .tp-case {padding:18px 7px 0}
+  .tp-line {gap:6px}
+  .tp-stripe {padding:3% 5%}
+  .tp-note {gap:6px; min-height:103px}
+  .tp-head {width:90%}
+  .tp-keys {margin-top:11px}
+  .tp-keys button {height:61px; font-size:12px; padding:1px; line-height:1.1}
+}

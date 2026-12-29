@@ -5,15 +5,15 @@
     sail: ['Sailcloth', 'Woven zip, padded snap', 40],
     copper: ['Verdigris', 'Hollow magnetic catch', 65],
   };
-  // [label, engraved pad glyph, strikes: offset in ms, semitones, strength]
+  // [label, Lucide icon, strikes: offset in ms, semitones, strength]
   const cues = {
-    dock: ['Dock', 'M3 14v5h18v-5M12 3v11m-5-5 5 5 5-5', [[0, 5, .6], [65, 0, 1]]],
-    separate: ['Separate', 'M3 14v5h18v-5M12 14V3M7 8l5-5 5 5', [[0, 0, .82], [94, 9, .54]]],
-    impact: ['Impact', 'M12 2v5m7-2-3 3M5 5l3 3M2 12h5m10 0h5M9 11h6v6H9zM4 21h16', [[0, -9, 1.25]]],
-    select: ['Select', 'M5 3l14 9-7 1-3 7z', [[0, 7, .62]]],
-    notify: ['Notify', 'M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20q2 2 4 0', [[0, 0, .82], [146, 7, .68]]],
-    complete: ['Complete', 'M21 11a9 9 0 1 1-6-7M8 11l4 4 9-11', [[0, 0, .64], [106, 4, .7], [212, 7, .78], [370, 12, .9]]],
-    attention: ['Attention', 'M12 3 2 20h20zM12 9v4m0 3v.2', [[0, 5, .82], [103, 5, .82], [316, 0, .92]]],
+    dock: ['Dock', 'download', [[0, 5, .6], [65, 0, 1]]],
+    separate: ['Separate', 'upload', [[0, 0, .82], [94, 9, .54]]],
+    impact: ['Impact', 'zap', [[0, -9, 1.25]]],
+    select: ['Select', 'mouse-pointer-2', [[0, 7, .62]]],
+    notify: ['Notify', 'bell', [[0, 0, .82], [146, 7, .68]]],
+    complete: ['Complete', 'circle-check-big', [[0, 0, .64], [106, 4, .7], [212, 7, .78], [370, 12, .9]]],
+    attention: ['Attention', 'triangle-alert', [[0, 5, .82], [103, 5, .82], [316, 0, .92]]],
   };
   // Individual resonator tuning, cadence and answering interval. Voice changes
   // register and articulation without replacing the agent's signature.
@@ -146,12 +146,73 @@
     }
   }
 
-  const svg = (d, size = 23) => `<svg width="${size}" height="${size}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`;
   const O = window.Orbit;
-  O.register('sound', root => {
+  function settings() {
     const camera = O.state.local.materials;
     const s = O.state.local.sound ??= { finish: 'enamel', cue: 'dock', volume: 40, force: 64, mute: false, silent: false };
-    if (camera && camera.finish !== s.cameraFinish) s.finish = s.cameraFinish = camera.finish;
+    if (camera && Object.hasOwn(materials, camera.finish) && camera.finish !== s.cameraFinish) s.finish = s.cameraFinish = camera.finish;
+    return s;
+  }
+  function profile() {
+    const { selected, people } = O.state;
+    const agent = Object.hasOwn(agents, selected) ? selected : 'pip';
+    return { agent, voice: people[agent]?.voice ?? 'Even' };
+  }
+  function sample(s, agent, voice, cue) {
+    const amount = O.state.local.materials?.levels?.[s.finish] ?? materials[s.finish][2];
+    return synth(s.finish, amount / 100, agent, voice, cue, s.force / 100);
+  }
+  function makeSource(context, pcm) {
+    const buffer = context.createBuffer(1, pcm.length, rate);
+    buffer.copyToChannel(pcm, 0);
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    return source;
+  }
+
+  // Host feedback survives panel changes, but never enables or triggers an audition.
+  let enabled = O.cuesEnabled === true, audio, current, revision = 0;
+  function closeFeedback() {
+    revision++;
+    audio?.close().catch(() => {});
+    audio = current = null;
+  }
+  Object.defineProperty(O, 'cuesEnabled', {
+    enumerable: true,
+    get: () => enabled,
+    set(value) {
+      enabled = value === true;
+      if (!enabled) closeFeedback();
+    }
+  });
+  O.cue = async name => {
+    if (!enabled || !['select', 'dock', 'complete', 'notify'].includes(name)) return;
+    const s = settings();
+    if (s.mute || s.silent || !s.volume) return;
+    const ticket = ++revision;
+    try {
+      audio ??= new AudioContext();
+      if (audio.state !== 'running') await audio.resume();
+      if (ticket !== revision) return;
+      const { agent, voice } = profile();
+      const source = makeSource(audio, sample(s, agent, voice, name).pcm);
+      const gain = audio.createGain();
+      gain.gain.value = s.volume / 100;
+      source.connect(gain).connect(audio.destination);
+      source.onended = () => {
+        source.disconnect(); gain.disconnect();
+        if (current === source) current = null;
+      };
+      current?.stop();
+      source.start();
+      current = source;
+    } catch {
+      if (ticket === revision) closeFeedback();
+    }
+  };
+
+  O.register('sound', root => {
+    const s = settings();
     let agent, voice, wave, rows, context, bus, playing, sweep, serial = 0;
     const abort = new AbortController();
     const on = (node, type, fn) => node.addEventListener(type, fn, { signal: abort.signal });
@@ -163,7 +224,7 @@
             ${Object.entries(materials).map(([id, [name]]) => `<button data-material="${id}"><i></i>${name}</button>`).join('')}
           </div>
           <label class="osd-force">Force <input type="range" aria-label="Strike force" value="${s.force}" min="0" max="100"><output></output></label>
-          <button class="osd-hear">${svg('M6 4l13 8-13 8z', 16)}Audition</button>
+          <button class="osd-hear">${O.icon('play', 16)}Audition</button>
         </div>
         <div class="osd-monitor">
           <div class="osd-crt">
@@ -180,7 +241,7 @@
           </div>
         </div>
         <div class="osd-keys" role="group" aria-label="Play a cue">
-          ${Object.entries(cues).map(([id, [name, path]], i) => `<button data-cue="${id}" aria-keyshortcuts="${i+1}"><kbd aria-hidden="true">${i+1}</kbd>${svg(path)}${name}</button>`).join('')}
+          ${Object.entries(cues).map(([id, [name, icon]], i) => `<button data-cue="${id}" aria-keyshortcuts="${i+1}"><kbd aria-hidden="true">${i+1}</kbd>${O.icon(icon, 23)}${name}</button>`).join('')}
         </div>
         <div class="osd-agents" role="group" aria-label="Agent sound identity">
           ${Object.keys(agents).map(id => `<button data-player="${id}"><i></i><span></span></button>`).join('')}
@@ -213,15 +274,17 @@
       gain.setAttribute('aria-valuetext', `${s.volume} percent`);
       press($('.osd-mute'), s.mute); press($('.osd-silent'), s.silent);
       $('.osd-mute').disabled = s.silent;
-      if (s.mute || s.silent || !s.volume) stop(s.silent);
+      if (s.mute || s.silent || !s.volume) {
+        stop(s.silent);
+        closeFeedback();
+      }
       if (bus) bus.gain.setTargetAtTime(s.mute ? 0 : level(), context.currentTime, .006);
       status.textContent = mode();
     }
     function render() {
       stop();
-      const [name, character, base] = materials[s.finish];
-      const amount = O.state.local.materials?.levels[s.finish] ?? base;
-      wave = synth(s.finish, amount / 100, agent, voice, s.cue, s.force / 100);
+      const [name, character] = materials[s.finish];
+      wave = sample(s, agent, voice, s.cue);
       rows = relief(wave.pcm);
       for (const b of all('[data-material]')) press(b, b.dataset.material === s.finish);
       for (const b of all('[data-cue]')) press(b, b.dataset.cue === s.cue);
@@ -253,10 +316,8 @@
         }
         if (context.state !== 'running') await context.resume();
         if (ticket !== serial) return;
-        const buffer = context.createBuffer(1, wave.pcm.length, rate);
-        buffer.copyToChannel(wave.pcm, 0);
-        const source = context.createBufferSource(), envelope = context.createGain();
-        source.buffer = buffer; source.connect(envelope).connect(bus);
+        const source = makeSource(context, wave.pcm), envelope = context.createGain();
+        source.connect(envelope).connect(bus);
         source.onended = () => {
           source.disconnect(); envelope.disconnect();
           if (ticket === serial) { playing = null; status.textContent = mode(); }
@@ -299,8 +360,7 @@
     });
     function update(reason) {
       if (reason && reason !== 'people') return;
-      agent = agents[O.state.selected] ? O.state.selected : 'pip';
-      voice = O.state.people[agent].voice;
+      ({ agent, voice } = profile());
       for (const b of all('[data-player]')) {
         const id = b.dataset.player;
         b.querySelector('i').innerHTML = O.avatar(id, 40);

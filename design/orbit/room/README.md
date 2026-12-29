@@ -5,6 +5,7 @@ Open [Room](../index.html#room) in Edge. At **Two approaches**, choose a pin on 
 - Select a teammate to address them. **Voice** inserts an editable sample transcript, not a recording. Undo restores the previous draft unless you edited the transcript. Enter sends; Shift+Enter adds a line.
 - **Delegate** requests a bounded review. **Escalate** follows the current reporting line or requests human review. Escape closes either preview. No task owner, grant or active scene changes.
 - Watch **Companion** beside Room. **Interrupt** pauses playback and holds new agent replies across both views. **Release** allows replies again without starting playback. **Mute** hides routine conversation, not evidence or direct answers.
+- While held, **Redirect** replaces Delegate. Choose a reviewer and a return format. Sending records the new instruction without releasing the team, consuming a reply or queuing an automatic answer. Open **Why this route?** on the receipt to inspect the reason. The stamp gives the workday step and the message’s order in the shared rehearsal log, not wall-clock time.
 - The eight-reply limit covers new simulated agent messages in Room, Companion and Team. Explicit pin reviews are shared; direct messages from outside Room are not published on pins. A replay exchange needs two; a direct answer needs one. Humans can still leave notes when the limit is spent. A recipient must have `Read shared evidence`. Replay resets the conversation; changing the workday step does not.
 
 ## Recipe and checks

@@ -18,6 +18,7 @@
     if(look<0) return;
     O.state.local.scene={look:look || 1,step:6,split:38,zoom:false,compare:look>0,explicit:true};
     O.open('scene');
+    O.emit('pin-scene');
   };
   O.register('scene',root=>{
     const local=O.state.local.scene??={look:1,step:6,split:38,zoom:false};
@@ -80,7 +81,14 @@
     $('.or-action').hidden=root.id!=='work';
     $('.or-action').onclick=O.guide;
     let lastStep;
-    function update() {
+    function update(reason) {
+      if(['play','pause','message','mute'].includes(reason)) return;
+      if(reason==='pin-scene') {
+        Object.assign(local,O.state.local.scene);
+        O.state.local.scene=local;
+        lens.show({seed:72,water:6,step:6,look:local.look});
+        lens.zoom(false);compare(local.compare);syncPin();
+      }
       const {step,people,tasks}=O.state;
       const focused=root.contains(document.activeElement)?document.activeElement:null;
       if(step>=9 && lastStep<9) {
@@ -98,7 +106,7 @@
         <h3>${title}</h3><p>${O.esc(text)}</p>${step>=4?`<button class="or-est">${tasks.filter(t=>O.status(t)==='verified').length}/${tasks.length} verified　·　${f.low}–${f.high} min forecast</button>`:''}`;
       if($('.or-est')) $('.or-est').onclick=()=>O.open('plan');
       $('.or-action').textContent=step===0?'Start guided run':step===9?'Send to companion':step===10?'Open decision':step===11?'See learning record':'Continue guided run';
-      $('.or-crew').innerHTML=Object.values(people).filter(person=>!person.human).map(({id})=>
+      if(!$('.or-crew').childElementCount || reason==='people') $('.or-crew').innerHTML=Object.values(people).filter(person=>!person.human).map(({id})=>
         `<button data-member="${id}" aria-label="Customize ${O.esc(O.name(id))}" title="Customize ${O.esc(O.name(id))}">${O.avatar(id,35)}</button>`).join('');
       if(focused?.dataset.member) $(`[data-member="${focused.dataset.member}"]`).focus({preventScroll:true});
       if(focused?.matches('.or-est')) ($('.or-est') || $('.or-pin')).focus({preventScroll:true});

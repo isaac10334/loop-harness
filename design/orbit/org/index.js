@@ -16,18 +16,10 @@
   ];
   const at = ([x, y]) => `left:${x / 10}%;top:${y / 6}%`;
   const icons = {
-    map: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16',
-    tree: 'M9 3h6v5H9zm3 5v5M5 16v-3h14v3M2 16h6v5H2zm14 0h6v5h-6z',
-    reports: 'M4 19L20 4M8 4h12v12',
-    direct: 'M5 4h14q2 0 2 2v9q0 2-2 2h-9l-5 4v-4q-2 0-2-2V6q0-2 2-2zm2 5h10M7 12h6',
-    groups: 'M9 2a4 4 0 1 0 .01 0M2 21v-2a7 6 0 0 1 14 0v2M16 3a4 4 0 0 1 0 7.8M18 14q4 1 4 6',
-    key: 'M8 12a5 5 0 1 0 4 4L22 6l-4-4-3 3 2 2-2 2-2-2z',
-    work: 'M4 5h16v16H4zm5 0V2h6v3M8 13l3 3 5-6',
-    undo: 'M9 5l-6 6 6 6M4 11h10q7 0 7 8'
+    map:'map', tree:'network', reports:'arrow-up-right', direct:'message-square-text',
+    groups:'users', key:'key', work:'clipboard-check', undo:'undo-2'
   };
-  function icon(id) {
-    return `<svg class="org-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[id]}"/></svg>`;
-  }
+  const icon = id => `<span class="org-icon">${O.icon(icons[id],17)}</span>`;
 
   function chart() {
     let seed = 72;
@@ -61,12 +53,22 @@
   }
 
   O.register('org', root => {
-    const s = O.state, people = s.people, ids = Object.keys(sites);
+    const s = O.state, people = s.people;
+    const positions = {...sites, room:[500,330]};
+    let ids, records = [], cursor = -1, timer = 0;
+    function placePeople() {
+      ids = Object.keys(people);
+      const guests = ids.filter(id => !sites[id]);
+      guests.forEach((id,i) => {
+        const side = i % 2 ? 900 : 100;
+        positions[id] = [side, 128];
+      });
+    }
     const local = s.local.org ??= {
       view: 'map', layer: 'reports', history: [], group: 0,
       groups: [{name: 'First turn review', members: ['mira', 'forge', 'sol']}]
     };
-    const name = id => esc(O.name(id));
+    const name = id => id === 'room' ? 'Room' : esc(O.name(id));
     const members = () => local.groups[local.group]?.members || [];
     const children = id => ids.filter(key => people[key].manager === id);
     let active = s.selected, previous = s.selected;
@@ -87,11 +89,18 @@
           ${chart()}
           ${islands.map(([id,,,x,y]) => `<span class="org-region" style="${at([x,y])}">${esc(people[id].department)}</span>`).join('')}
           <svg class="org-routes" aria-hidden="true"></svg>
-          <div class="org-pins"></div>
+          <div class="org-pins"></div><button class="org-hub" data-open="room" style="${at(positions.room)}">${icon('direct')} Room</button>
         </div>
         <div class="org-tree" aria-label="Reporting hierarchy" role="group" hidden></div>
         <svg class="org-drag-line" aria-hidden="true"></svg>
       </div>
+      <section class="org-tape" aria-label="Transmission playback" hidden>
+        <div class="org-controls">
+          <select aria-label="Filter transmissions" id="org-filter"><option value="all">All traffic</option><option value="person">Selected person</option><option value="direct">Direct</option><option value="room">Room</option><option value="hand">Handoffs</option></select>
+          <button data-play>Play</button><input type="range" min="0" value="0" aria-label="Transmission"><output></output>
+        </div>
+        <div class="org-receipt"></div>
+      </section>
       <div class="org-bar"><span class="org-key"></span><span class="org-hint" role="status"></span><button data-undo hidden>${icon('undo')} Undo</button><button data-inspect></button></div>
     </section>
     <aside class="org-details" aria-label="Responsibilities">
@@ -107,15 +116,54 @@
       $('[data-inspect]').textContent = local.layer === 'groups' ? 'Edit groups ↓' : local.layer === 'direct' ? 'Write ↓' : `Inspect ${O.name(active)} ↓`;
       const mapView = local.view === 'map';
       if (local.layer === 'reports') notice('Drag an agent onto a manager or select an agent and press M.');
-      if (local.layer === 'direct') notice(mapView ? 'Dashed line: proposed message. Solid lines: direct messages sent.' : 'Select a sender. A message never changes the reporting tree.');
+      if (local.layer === 'direct') notice(mapView ? 'Bright arrow: current transmission. Faint: earlier. Dashed: draft.' : 'Select a sender. A message never changes the reporting tree.');
       if (local.layer === 'groups') notice('Temporary membership only. Managers and permissions stay the same.');
     }
 
+    function stop() {
+      clearInterval(timer);
+      timer = 0;
+      $('[data-play]').textContent = 'Play';
+    }
+    function traffic() {
+      const tape = $('.org-tape');
+      tape.hidden = local.layer !== 'direct';
+      if (tape.hidden) { stop(); return; }
+      const filter = $('#org-filter').value;
+      const events = O.events;
+      const entries = s.messages.map((m,i) => {
+        const meta = s.local.room?.meta[i];
+        return {...m, seq:i+1, label:meta?.label || (meta?.thread ? 'Pin discussion' : m.to === 'room' ? 'Room note' : 'Direct'), pin:meta?.thread};
+      });
+      // Workday cues are a separate, clearly labelled preview, not sent messages.
+      if (!entries.length) events.slice(0,s.step+1).forEach(({actor,text},step) => entries.push({from:actor,to:'room',text,step,label:'Workday cue'}));
+      records = entries.filter(m => filter === 'all' ||
+        (filter === 'person' && [m.from,m.to].includes(active)) ||
+        (filter === 'direct' && !m.pin && m.to !== 'room') ||
+        (filter === 'room' && (m.pin || m.to === 'room')) ||
+        (filter === 'hand' && ['Delegated','Escalated','Review returned','Risk flagged','Replay still','Redirected'].includes(m.label)));
+      const range = $('.org-tape input');
+      range.max = Math.max(0, records.length - 1);
+      range.disabled = $('[data-play]').disabled = records.length < 2;
+      if (records.length < 2) stop();
+      showRecord();
+    }
+    function showRecord() {
+      const index = cursor < 0 ? records.length - 1 : Math.min(cursor,records.length - 1);
+      const m = records[index];
+      $('.org-tape input').value = Math.max(0,index);
+      $('.org-tape output').textContent = (index + 1) + ' / ' + records.length;
+      $('.org-receipt').innerHTML = m ?
+        `${portrait(m.from,34)}<div><b>${name(m.from)} → ${name(m.to)}</b>
+        <small>${esc(m.label)} · Step ${m.step + 1}${m.seq ? ' / #' + m.seq : ''} · ${esc(O.events[m.step].title)}</small>
+        <p>${esc(m.text)}</p></div>${m.to === 'room' ? '' : portrait(m.to,34)}` : '<p>No traffic matches this filter.</p>';
+      routes();
+    }
     function routes() {
       const svg = $('.org-routes');
       if (map.hidden) return;
       const w = map.clientWidth, h = map.clientHeight;
-      const point = id => [sites[id][0] * w / 1000, sites[id][1] * h / 600];
+      const point = id => [positions[id][0] * w / 1000, positions[id][1] * h / 600];
       const links = [];
       function wire(a, b, kind, curve = .12) {
         const [x, y] = point(a), [u, v] = point(b);
@@ -130,13 +178,12 @@
         const lit = id => id === active || people[id].manager === active;
         edges.sort((a,b) => lit(a) - lit(b)).forEach(id => wire(id, people[id].manager, lit(id) ? 'hot' : 'normal'));
       } else if (local.layer === 'direct') {
-        const seen = new Set();
-        for (const {from, to} of s.messages) {
-          if (!ids.includes(from) || !ids.includes(to) || from === to || seen.has(from + ':' + to)) continue;
-          seen.add(from + ':' + to);
-          wire(from, to, from === active || to === active ? 'sent' : 'normal', .25);
-        }
-        if (dest && !seen.has(active + ':' + dest)) wire(active, dest, 'draft', .25);
+        const index = cursor < 0 ? records.length - 1 : Math.min(cursor,records.length - 1);
+        const recent = records.slice(Math.max(0,index-3),index+1);
+        recent.forEach(({from,to},i) => {
+          if (positions[from] && positions[to] && from !== to) wire(from,to,i === recent.length-1 ? 'sent' : 'past',.2);
+        });
+        if (dest && !recent.some(m => m.from === active && m.to === dest)) wire(active, dest, 'draft', .2);
       } else {
         const list = members();
         if (list.length > 1) {
@@ -156,7 +203,7 @@
     function person(id, detail, row) {
       const p = people[id], manager = p.manager ? `Reports to ${name(p.manager)}` : 'Human lead';
       const desc = `${name(id)}, ${esc(p.role)}. ${manager}.`;
-      return `<button data-person="${id}" aria-label="${desc}" title="${desc}" ${row ? '' : `style="${at(sites[id])}"`}>
+      return `<button data-person="${id}" aria-label="${desc}" title="${desc}" ${row ? '' : `style="${at(positions[id])}"`}>
         ${portrait(id, row ? 32 : 54)}<span class="org-name">${name(id)}</span>${detail}</button>`;
     }
     function hierarchy(id) {
@@ -187,7 +234,8 @@
         b.toggleAttribute('data-member', local.layer === 'groups' && members().includes(id));
         b.toggleAttribute('data-to', local.layer === 'direct' && id === dest);
       }
-      routes();
+      if (local.layer === 'direct') traffic();
+      else { stop(); $('.org-tape').hidden = true; routes(); }
       updateHint();
     }
 
@@ -238,12 +286,15 @@
     }
     function ledger() {
       const p = people[active], owned = s.tasks.filter(t => t.owner === active);
-      const key = JSON.stringify([active, p.grants, owned.map(t => [t.title, O.status(t)])]);
+      const reviews = s.messages.filter((m,i) => m.to === active && ['Delegated','Escalated','Redirected'].includes(s.local.room?.meta[i]?.label));
+      const key = JSON.stringify([active, p.grants, reviews, owned.map(t => [t.title, O.status(t)])]);
       if (key === ledgerKey) return;
       ledgerKey = key;
       const title = {isaac:'Records the creative preference.', alex:'Can interrupt and inspect engineering.'};
       $('.org-ledger').innerHTML = `<h3>${icon('work')}Task ownership <small>${owned.length}</small><button data-open="plan">Plan</button></h3>
         ${owned.length ? `<ul>${owned.map(t => `<li>${esc(t.title)} <small>${esc(O.status(t))}</small></li>`).join('')}</ul>` : '<p>No tasks assigned in this plan.</p>'}
+        <h3>Review requests <small>${reviews.length}</small><button data-open="room">Room</button></h3>
+        ${reviews.length ? '<ul>' + reviews.slice(-2).map(m => `<li>${name(m.from)} · ${esc(m.text)}</li>`).join('') + '</ul>' : '<p>No reviews delegated here.</p>'}
         <h3>${icon('key')}Permissions</h3>
         ${p.grants.length ? `<ul>${p.grants.map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : '<p>No permissions granted.</p>'}
         <p>${title[active] || 'Changing managers transfers neither tasks nor permissions.'}</p>`;
@@ -260,6 +311,7 @@
     }
     function select(id) {
       if (id === active) return;
+      stop(); cursor = -1;
       active = id;
       if (!people[id].human) previous = s.selected = id;
       dest = null;
@@ -280,7 +332,9 @@
       focusPerson(id);
       notice(`${O.name(id)} reports to ${O.name(to)}. Tasks and permissions unchanged.`);
     }
-    function update() {
+    function update(reason) {
+      placePeople();
+      if (reason === 'message') { stop(); cursor = -1; }
       const key = JSON.stringify(ids.map(id => {
         const p = people[id];
         return [O.name(id),p.manager,p.role,p.department,p.grants,p.color,p.body,p.style];
@@ -299,7 +353,7 @@
         ledger();
         if (local.layer === 'direct') {
           thread();
-          routes();
+          traffic();
         }
       }
     }
@@ -308,7 +362,17 @@
       const b = e.target.closest('button');
       if (!b) return;
       const d = b.dataset;
-      if ('inspect' in d) {
+      if ('play' in d) {
+        if (timer) { stop(); return; }
+        if (cursor < 0 || cursor >= records.length-1) cursor = 0;
+        showRecord();
+        b.textContent = 'Pause';
+        timer = setInterval(() => {
+          cursor++;
+          showRecord();
+          if (cursor >= records.length - 1) stop();
+        }, 1800);
+      } else if ('inspect' in d) {
         $('.org-identity h2').focus({preventScroll:true});
         $('.org-details').scrollIntoView({block:'start'});
       } else if ('back' in d) {
@@ -343,12 +407,15 @@
     });
     desk.addEventListener('input', e => {
       const input = e.target;
+      if (input.matches('.org-tape input')) { stop(); cursor = Number(input.value); showRecord(); }
       if (input.matches('#org-manager')) $('.org-move button').disabled = !allowMove(active,input.value);
       if (input.matches('textarea, #org-title')) input.form.querySelector('button:not([type=button])').disabled = !input.value.trim();
     });
     desk.addEventListener('change', e => {
       const input = e.target;
-      if (input.id === 'org-dest') {
+      if (input.id === 'org-filter') {
+        stop(); cursor = -1; traffic();
+      } else if (input.id === 'org-dest') {
         dest = input.value;
         thread();
         sync();
@@ -455,6 +522,6 @@
     const resize = new ResizeObserver(routes);
     resize.observe(map);
     update();
-    return {update, destroy() { resize.disconnect(); desk.remove(); }};
+    return {update, destroy() { stop(); resize.disconnect(); desk.remove(); }};
   });
 })();
