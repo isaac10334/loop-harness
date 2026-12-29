@@ -30,11 +30,14 @@ Start with [README.md](README.md) for what runs, [VISION.md](VISION.md) for the 
 
 ## Planning
 
-[TASKS.tsv](TASKS.tsv) is the sole authoritative LH plan. Read and edit relevant rows directly; no Taskboard tools, plugin or server are needed. Prefer GridCraft interactively; ordinary TSV tools and scripts work independently. Filter rather than split the sheet. Git history tracks changes. Recheck the file before saving, reconcile concurrent edits, preserve unrelated rows and columns, and verify the parsed diff.
+Tasks for this repo are issues in [isaac10334/control-room](https://github.com/isaac10334/control-room) (private) with the `loop-harness` label, on the [board](https://github.com/users/isaac10334/projects/9). Read and update them with `gh` or a GitHub connector. Agents usually don't need to clone that repo.
 
-- Allocate `LH-` plus the maximum numeric suffix + 1. Never renumber or reuse IDs. Keep numeric order, UTF-8 tabs and one physical line per task. Use ⏎ for embedded breaks, no literal tabs in cells, double quotes per CSV rules and prefix formula-like text (`=`, `+`, `-`, `@`) with an apostrophe.
-- Maintain scope, non-goals, Acceptance, Priority, Labels and BlockedBy IDs. Record parent/related links and unresolved decisions in Notes. File cross-project gaps in the owning project's spreadsheet when authorized; link only public-safe context here.
-- Check dependencies and ownership first. Update Owner and Status together (backlog, todo, in_progress, blocked, in_review, done, canceled); clear inactive owners. Keep dates current, including Updated (UTC). Document blockers and next actions in Notes. Before review, record verification evidence and limits in Notes, set Verified and maintain PR, Branch, Base, Commit and StackedOn. Require acceptance checks and human approval before done.
+The issue status is the only stage: Draft is the inbox, Backlog is someday, Todo is approved, then In progress, In review, Done, Not planned. Only the owner moves a card to Todo.
+
+- Before starting, check the card's status and what blocks it. Search for an existing card before adding one. New ideas go in as Draft with the `loop-harness` label and are added to the board. Tiny fixes inside the current job don't need a card. Use blocked by only when the work would really fail otherwise.
+- Reference a card as `isaac10334/control-room#N` in PRs, issues and commits. In Markdown files use a full link, because the short form doesn't become a link there. Old `LH-` IDs are on the cards, so they stay searchable. Don't create new `LH-` IDs.
+- When finishing, put the PR link, evidence and limits on the card. Require acceptance checks and human approval before Done.
+- control-room is private and this repo is public. Never copy private card text here.
 
 ## Engineering
 
