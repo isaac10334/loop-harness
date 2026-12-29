@@ -9,30 +9,8 @@
 .lh-agents button:hover { background: var(--lift) }
 .lh-agents strong { font-weight: 600 }
 .lh-agents small { display: block; color: var(--muted); font-size: 12px }
-.lh-agents .ag-heading { justify-content: space-between; padding: 7px 9px 5px 13px }
+.lh-agents .ag-heading { justify-content: start; padding: 7px 9px 5px 13px }
 .lh-agents .ag-heading button, .lh-agents .ag-identity button { color: var(--accent); white-space: nowrap; gap: 4px }
-.lh-agents .ag-tree { max-height: 280px; overflow: auto; padding: 0 8px 8px; border-bottom: 1px solid var(--line) }
-.lh-agents ul { list-style: none; margin: 0; padding: 0 }
-.lh-agents ul ul { padding-left: clamp(9px, 5cqi, 20px) }
-.lh-agents li { position: relative }
-.lh-agents ul ul > li::before {
-  content: ''; position: absolute; left: -9px; top: 0; height: 21px; width: 9px;
-  border: solid #484e60; border-width: 0 0 1px 1px; border-radius: 0 0 0 4px;
-}
-.lh-agents ul ul > li:not(:last-child)::after {
-  content: ''; position: absolute; left: -9px; top: 20px; bottom: 0; border-left: 1px solid #484e60;
-}
-.lh-agents .ag-tree button {
-  width: 100%; height: 43px; font-size: 13px; text-align: left; justify-content: start; gap: 9px;
-}
-.lh-agents .ag-tree button[aria-pressed=true] { background: var(--ag-selected); box-shadow: inset 2px 0 var(--accent) }
-.lh-agents .ag-tree [aria-pressed=true] small { color: #c6c0de }
-.lh-agents .ag-tree button > span:first-of-type, .lh-agents .ag-identity > div, .lh-agents .ag-tasks span {
-  flex: 1; min-width: 0;
-}
-.lh-agents .ag-tree :is(small,strong), .lh-agents .ag-tasks span {
-  display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
-}
 .lh-agents .ag-count { color: var(--muted); font: 12px var(--mono); padding: 0 4px }
 .lh-agents .ag-profile { padding: 13px; display: grid; gap: 8px }
 .lh-agents .ag-identity > div { font-size: 18px; letter-spacing: -.02em }
@@ -49,8 +27,8 @@
 .lh-agents .ag-tasks [aria-current=true] { background: var(--ag-selected) }
 .lh-agents .ag-tasks svg { color: var(--accent); flex: none }
 .lh-agents .ag-fields { display: grid; gap: 11px; padding: 0 13px 15px }
-.lh-agents .ag-fields label { display: grid; gap: 4px; color: #bcc3d4; font-size: 12px }
-.lh-agents .ag-fields :is(input,select,textarea) { width: 100%; color: #ebedf6; font: 13px/1.4 'Segoe UI', sans-serif }
+.lh-agents .ag-fields label:not(.ag-row) { display: grid; gap: 4px; color: #bcc3d4; font-size: 12px }
+.lh-agents .ag-fields :is(input:not([type=checkbox]),select,textarea) { width: 100%; color: #ebedf6; font: 13px/1.4 'Segoe UI', sans-serif }
 .lh-agents .ag-fields textarea { resize: vertical; min-height: 78px; height: auto }
 .lh-agents .ag-look { display: grid; grid-template-columns: auto minmax(0,1fr) 45px; align-items: center; gap: 8px }
 .lh-agents .ag-look input { cursor: pointer; padding: 1px 3px }
@@ -65,4 +43,69 @@
   .lh-agents .ag-identity > div { flex-basis: 75px }
   .lh-agents dl { grid-template-columns: minmax(0,1fr); gap: 2px }
   .lh-agents dd { text-align: left }
+}
+
+
+.ag-switch, .ag-switch > div { display:flex; align-items:center; gap:3px; min-width:0 }
+.ag-switch { flex:none; padding:0 0 8px; border-bottom:1px solid var(--line) }
+.ag-switch > div { overflow-x:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent }
+.lh-panel .ag-switch button { flex:none; gap:4px; padding:3px 7px; min-height:36px; border-radius:9px; color:#dce1ef }
+.lh-panel .ag-switch > button { color:var(--accent); margin-right:4px }
+.lh-panel .ag-switch button[aria-pressed=true] { background:var(--ag-selected); box-shadow:inset 0 -2px var(--accent) }
+.ag-switch span { max-width:95px; overflow:hidden; text-overflow:ellipsis }
+.lh-agents { height:100% }
+.lh-agents .ag-heading { padding:12px; gap:8px }
+.ag-heading [data-cancel] {margin-left:auto}
+.ag-directory {padding:12px}
+.ag-actions {display:flex;gap:6px;flex-wrap:wrap}
+.lh-agents .ag-actions button {flex:1; min-height:36px; background:var(--lift); color:var(--accent); border-radius:8px}
+.ag-directory > strong {display:block;margin:20px 8px 8px;color:var(--muted);font-size:12px}
+.lh-agents .ag-row, .lh-agents [data-profile] {display:flex;width:100%;justify-content:start;align-items:center;gap:11px;text-align:left;cursor:pointer;padding:8px;border-radius:11px;font-size:14px}
+.lh-agents [data-profile] {padding:0 6px;flex:1}
+.ag-label,.ag-identity > div,.ag-tasks span {flex:1;min-width:0}
+.ag-label :is(strong,small),.ag-tasks span {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-row > svg,.lh-agents [data-profile] > svg {color:var(--muted);flex:none}
+.ag-row[aria-pressed=true],.ag-row:has(input:checked) {background:var(--ag-selected)}
+.ag-row:hover {background:var(--lift)}
+.ag-face,.ag-stack {display:inline-flex;flex:none;align-items:center}
+.ag-stack .ag-face + .ag-face {margin-left:-11px}
+.ag-fields summary {cursor:pointer;color:var(--accent);padding:6px 0}
+.ag-fields details label {margin-top:8px}
+.ag-fields [data-sample] {color:var(--muted);font-size:12px;margin-top:-6px}
+.ag-fields button[type=submit] {min-height:38px}
+.ag-chat {display:flex;flex-direction:column;height:100%;min-height:260px;padding:10px 12px;gap:8px}
+.ag-chat .ag-heading {padding:0;min-height:44px}
+.ag-chat > small {text-align:center;font-size:11px}
+.ag-chat [data-log] {flex:1;overflow:auto;scrollbar-width:thin}
+.ag-welcome {min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;gap:6px}
+.ag-welcome strong {font-size:20px}
+.ag-welcome p {max-width:32ch;margin:6px auto}
+.ag-chat p {white-space:pre-wrap;line-height:1.55;color:inherit}
+.ag-chat .ag-mine {width:fit-content;max-width:88%;padding:9px 13px;border-radius:15px 15px 3px 15px;background:var(--ag-selected);margin:14px 0 14px auto}
+.ag-reply {display:flex;gap:8px;margin:12px 0}
+.ag-reply strong {font-size:12px;color:var(--accent)}
+.ag-compose {display:flex;align-items:end;gap:5px;padding:6px;background:var(--base);border:1px solid var(--line);border-radius:13px}
+.ag-compose:focus-within {border-color:var(--accent)}
+.lh-agents .ag-compose textarea {resize:none;border:0;outline:none;background:none}
+.lh-agents .ag-compose button {height:32px;width:32px;border-radius:50%;flex:none}
+@container (width < 455px) {
+  .ag-switch button:has(.ob-body) span {display:none}
+  .lh-panel .ag-switch button {padding:3px 5px}
+  .ag-directory {padding:8px}
+}
+.ag-starters {display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.lh-agents .ag-starters button {color:var(--accent);border:1px solid var(--line);border-radius:16px;padding:6px 12px;white-space:normal}
+.has-draft .ag-starters {display:none}
+.ag-heading [data-prompt] {margin-left:auto;flex:none}
+.ag-heading > .ag-stack {max-width:45px}
+.lh-agents [role=status] {display:block;padding:8px 12px;color:var(--accent)}
+@container (width < 350px) {
+  .ag-heading [data-prompt] span {display:none}
+  .ag-chat {padding-inline:6px}
+  .ag-chat .ag-heading {gap:2px}
+}
+@container (width < 260px) {
+  .ag-heading .ag-stack {display:none}
+  .ag-chat [data-profile] {gap:4px}
+  .ag-chat [data-profile] > svg {display:none}
 }

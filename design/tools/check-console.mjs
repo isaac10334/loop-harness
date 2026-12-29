@@ -54,7 +54,7 @@ async function checkTabCorners(p) {
 }
 async function fits(p) {
   const issues = await p.evaluate(() =>
-    [document.documentElement, ...document.querySelectorAll('.lh-panel')]
+    [document.documentElement, ...document.querySelectorAll('.lh-panel, .lh-agents, [data-log]')]
       .filter((n) => n.clientWidth && n.scrollWidth > n.clientWidth + 2)
       .map((n) => [n.parentNode.id, n.scrollWidth, n.clientWidth]),
   );
@@ -135,9 +135,49 @@ try {
   await click('[data-new-agent]');
   await p.fill('[name=name]', 'Pip');
   await p.fill('[name=role]', 'Test writer');
+  const personality = 'select[name=personality]';
+  const [voice] = await p.selectOption(personality, { index: 1 });
+  const advanced = p.locator('details:not([open]):has([name=context]) > summary');
+  if (await advanced.count()) await advanced.click();
   await p.fill('[name=context]', '80');
   await p.fill('[name=instruction]', 'Use deterministic fixtures.');
   await click('#lh-agent-form button[type=submit]');
+  await click('[data-profile]');
+  await click('[data-edit-agent]');
+  assert.equal(await p.inputValue(personality), voice);
+  await p.press(personality, 'Escape');
+  await click('[data-back]');
+  const message = 'textarea[name=message]';
+  const direct = 'Check <b>all</b> empty states.';
+  await p.fill(message, direct);
+  await p.press(message, 'Enter');
+  assert.ok((await p.innerText('[data-log]')).includes(direct));
+  assert.equal(await p.inputValue(message), '');
+  await p.fill(message, 'Unsent follow-up');
+  await click('[data-back]');
+  await p.press('[data-agent-id=mira]', 'Enter');
+  assert.equal(await p.inputValue(message), '');
+  assert.ok(!(await p.innerText('[data-log]')).includes(direct));
+  await click('[data-back]');
+  await click('[data-new-group]');
+  await p.fill('input[name=group]', 'Release crew');
+  await p.check('[name=member][value=nova]');
+  await p.check('[name=member][value=mira]');
+  await click('form:has(input[name=group]) button[type=submit]');
+  await p.fill(message, 'Ready for release?');
+  await p.press(message, 'Enter');
+  await fits(p);
+  await capture(p, 'group-chat');
+  await click('[data-back]');
+  const crew = p.locator('[data-group-id]').filter({ hasText: 'Release crew' });
+  await crew.click();
+  assert.match(await p.innerText('[data-log]'), /Ready for release\?/);
+  await click('[data-back]');
+  await p.locator('[data-agent-id]').filter({ hasText: 'Pip' }).click();
+  assert.equal(await p.inputValue(message), 'Unsent follow-up');
+  assert.ok((await p.innerText('[data-log]')).includes(direct));
+  assert.doesNotMatch(await p.innerText('[data-log]'), /Ready for release\?/);
+  await click('[data-back]');
   await p.selectOption('#owner', { label: 'Pip' });
   await p.fill('#instruction', 'Check each case. '.repeat(50));
   assert.match(await p.textContent('#budget'), /Over budget/);
@@ -145,9 +185,12 @@ try {
   assert.ok((await p.locator('.lh-parts textarea').count()) > 2);
   await p.keyboard.press('Escape');
   await click('[data-agent-id=nova]');
+  await click('[data-profile]');
   await click('[data-edit-agent]');
   assert.equal(await p.locator('[name=manager] option').count(), 1);
   await click('[data-cancel]');
+  await click('[data-back]');
+  await click('[data-back]');
   await p.keyboard.press('Control+k');
   await p.fill('#quick-dialog input', 'keyboard flow');
   await p.keyboard.press('Enter');
@@ -166,6 +209,9 @@ try {
   await click('[data-view-id=workspace]');
   assert.equal(await p.getAttribute('html', 'data-finish'), 'sand');
   assert.equal(await p.locator('[data-agent-id]').count(), 5);
+  await crew.click();
+  assert.match(await p.innerText('[data-log]'), /Ready for release\?/);
+  await click('[data-back]');
   await click('#add');
   await p.fill('#task-title', 'Edit me');
   await p.fill('#instruction', 'alpha beta');
@@ -210,9 +256,19 @@ try {
       await touch.tap('[data-task=index]');
       await touch.waitForSelector('#instruction:visible');
       await touch.tap('#tab-agents');
+      await touch.tap('[data-agent-id=mira]');
+      await touch.fill(message, 'Review the mobile layout.');
+      await touch.press(message, 'Enter');
+      assert.match(await touch.innerText('[data-log]'), /Review the mobile layout/);
+      await fits(touch);
+      await touch.tap('[data-profile]');
       await touch.tap('[data-edit-agent]');
       await fits(touch);
       await touch.tap('[data-cancel]');
+      await touch.tap('[data-back]');
+      await touch.tap('[data-back]');
+      await touch.tap('[data-new-group]');
+      await fits(touch);
     }
     await touch.tap('#finish');
     await touch.tap('[data-material=sand]');
@@ -223,7 +279,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    'Loop Harness workspace passed: SDK controls, split, nested merge, dependencies, result handoff, scheduling, agent profiles, layouts, touch and fallback.',
+    'Loop Harness workspace passed: SDK controls, split, nested merge, dependencies, result handoff, scheduling, agent profiles, direct and group chats, layouts, touch and fallback.',
   );
 } finally {
   await browser.close();

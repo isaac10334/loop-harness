@@ -1,5 +1,11 @@
 import './desk.css';
-import { group, groups, split, layout as createLayout, type LayoutNode } from '../../lab/dock/layout';
+import {
+  group,
+  groups,
+  split,
+  layout as createLayout,
+  type LayoutNode,
+} from '../../lab/dock/layout';
 import { Desk } from './model';
 import { installQuickOpen } from './quick';
 import { isStudy, studies, studyIds, type StudyId } from '../../lab/studies';
@@ -37,16 +43,22 @@ function layout(view: string) {
           ? group('timeline', 'tasks', 'editor', 'agents')
           : group('editor', 'tasks', 'timeline', 'agents');
   else if (view === 'team')
-    root = split('x', 0.43, group('agents'), group('editor', 'tasks', 'timeline'));
+    root = split('x', 0.6, group('editor', 'tasks', 'timeline'), group('agents'));
   else if (view === 'planning')
     root = split(
       'y',
       0.53,
-      split('x', 0.32, group('tasks', 'agents'), group('editor')),
+      split('x', 0.32, group('tasks'), group('editor', 'agents')),
       group('timeline'),
     );
-  else if (innerWidth < 1100) root = split('x', 0.32, group('tasks', 'agents'), work);
-  else root = split('x', 0.205, group('tasks'), split('x', 0.68, work, group('agents')));
+  else if (innerWidth < 1100)
+    root = split(
+      'x',
+      0.63,
+      split('y', 0.61, group('editor', 'tasks'), group('timeline')),
+      group('agents'),
+    );
+  else root = split('x', 0.205, group('tasks'), split('x', 0.64, work, group('agents')));
   return createLayout(root);
 }
 type Layout = ReturnType<typeof layout>;
@@ -112,7 +124,8 @@ function load(name: string) {
     }
   }
   dock.load(views.get(viewKey(name)) ?? { layout: layout(name), finish: 'liquid' });
-  if (!views.has(viewKey(name))) field(document, name === 'studio' ? '[data-level="48"]' : '[data-level="8"]').click();
+  if (!views.has(viewKey(name)))
+    field(document, name === 'studio' ? '[data-level="48"]' : '[data-level="8"]').click();
 }
 load(location.hash === '#studio' ? 'studio' : view);
 // Keep deliberate cuts at each density. The same editor DOM and material
@@ -146,6 +159,10 @@ get('views').onclick = (e) => {
     views.set(viewKey(view), dock.unload());
     load(name);
   }
+};
+desk.showChat = (id) => {
+  dock.open('agents');
+  get('agents').firstElementChild!.dispatchEvent(new CustomEvent('chat', { detail: id }));
 };
 desk.showTask = () => {
   if (!dock.visible().includes('editor') || innerWidth < 740) dock.open('editor');
@@ -182,10 +199,7 @@ installQuickOpen(() => [
     id: a.id,
     name: a.name,
     kind: 'Agent',
-    open: () => {
-      desk.inspect(a.id);
-      dock.open('agents');
-    },
+    open: () => desk.showChat(a.id),
   })),
   ...studyIds.map((id) => ({
     id,

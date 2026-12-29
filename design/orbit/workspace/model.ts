@@ -1,7 +1,23 @@
+export interface Thread {
+  id: string;
+  title?: string;
+  members: string[];
+  draft: string;
+  messages: { author: string; text: string }[];
+}
+
+export const voices = {
+  Curious: 'Ask a clarifying question before proposing a direction.',
+  Direct: 'Lead with one concrete next step.',
+  Warm: 'Encourage collaboration and explain choices gently.',
+  Analytical: 'Test assumptions and point out edge cases.',
+};
+
 export interface Agent {
   id: string;
   name: string;
   role: string;
+  personality: keyof typeof voices;
   manager: string | null;
   model: string;
   context: number;
@@ -38,6 +54,7 @@ function initial(): Plan {
   const agents: Agent[] = [
     {
       id: 'nova',
+      personality: 'Curious',
       name: 'Nova',
       role: 'Coordinator',
       manager: null,
@@ -49,6 +66,7 @@ function initial(): Plan {
     },
     {
       id: 'mira',
+      personality: 'Warm',
       name: 'Mira',
       role: 'Interface designer',
       manager: 'nova',
@@ -60,6 +78,7 @@ function initial(): Plan {
     },
     {
       id: 'forge',
+      personality: 'Direct',
       name: 'Forge',
       role: 'Developer',
       manager: 'nova',
@@ -71,6 +90,7 @@ function initial(): Plan {
     },
     {
       id: 'sol',
+      personality: 'Analytical',
       name: 'Sol',
       role: 'Reviewer',
       manager: 'nova',
@@ -139,6 +159,10 @@ function initial(): Plan {
 // Only leaves are schedulable. Archived parents keep the original assignment
 // and grouping even when one of their children is split again.
 export class Desk {
+  // Conversations survive plan undo, but never enter a prompt or saved plan.
+  readonly chats = new Map<string, Thread>();
+  showChat = (_id: string) => {};
+  refreshChats = () => {};
   private state = initial();
   private history: Plan[] = [];
   private listeners = new Set<() => void>();
@@ -211,7 +235,10 @@ export class Desk {
     edit();
     // Editing a verified input invalidates every downstream check.
     for (const t of this.tasks)
-      if (t.done && (!this.ready(t) || (verified.has(t.id) && verified.get(t.id) !== this.packet(t))))
+      if (
+        t.done &&
+        (!this.ready(t) || (verified.has(t.id) && verified.get(t.id) !== this.packet(t)))
+      )
         t.done = false;
     this.notify();
   }
@@ -331,7 +358,8 @@ export class Desk {
     const leaves = this.siblings();
     const members = new Set(leaves.map((t) => t.id));
     const { parts, durations, ...original } = parent;
-    const unchanged = parts.length === leaves.length && leaves.every((t, i) => t.prompt === parts[i]);
+    const unchanged =
+      parts.length === leaves.length && leaves.every((t, i) => t.prompt === parts[i]);
     const prompt = unchanged ? parent.prompt : leaves.map((t) => t.prompt).join('\n\n');
     const notes = leaves.filter((t) => t.result).map((t) => t.title + ' — ' + t.result);
     const restored = {
@@ -363,7 +391,9 @@ export class Desk {
     this.tasks.splice(this.tasks.indexOf(old[0]), old.length, ...next);
     for (const t of this.tasks) {
       if (!t.deps.some((id) => removed.has(id))) continue;
-      t.deps = [...new Set(t.deps.flatMap((id) => (removed.has(id) ? exits.map((x) => x.id) : [id])))];
+      t.deps = [
+        ...new Set(t.deps.flatMap((id) => (removed.has(id) ? exits.map((x) => x.id) : [id]))),
+      ];
       t.done = false;
     }
     this.focus(next[0]);
@@ -375,7 +405,7 @@ export class Desk {
     );
     return [
       this.goal && this.goal !== t.prompt ? 'Goal\n' + this.goal : '',
-      [a.role, a.instruction].filter(Boolean).join(' — '),
+      [a.role, voices[a.personality], a.instruction].filter(Boolean).join(' — '),
       inputs.length ? 'Inputs\n' + inputs.join('\n') : '',
       'Task\n' + t.prompt,
       'Return a short result and evidence for this step.',
