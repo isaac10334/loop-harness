@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en" data-finish="liquid" data-renderer="loading" data-flat data-hosted>
+<html lang="en" data-finish="liquid" data-renderer="loading" data-flat data-hosted data-boot>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#102228">
-  <title>Forecast · Loop Harness</title>
+  <meta name="theme-color" content="#16191f">
+  <style>html[data-boot] body{visibility:hidden}html[data-boot] *{transition:none!important}</style>
+  <title>Loop Harness · Tasks</title>
   <link rel="icon" href="../assets/loop.svg">
   <link rel="stylesheet" href="../lab/dock/dock.css">
   <link rel="stylesheet" href="../lab/dock/finish.css">
@@ -18,44 +19,11 @@
   <link rel="stylesheet" href="../lab/dock/skin.css">
   <link rel="stylesheet" href="../lab/dock/stacks.css">
   <link rel="stylesheet" href="../lab/dock/stability.css">
-  <link rel="stylesheet" href="../components/route-strip.css">
-  <link rel="stylesheet" href="../components/path-lens.css">
-  <link rel="stylesheet" href="desktop.css">
-  <link rel="stylesheet" href="scene.css">
+  <link rel="stylesheet" href="../styles/tokens.css">
   <link rel="stylesheet" href="bodies/style.css">
-  <link rel="stylesheet" href="icons/style.css">
-  <link rel="stylesheet" href="foundry/style.css">
-  <link rel="stylesheet" href="org/style.css">
-  <link rel="stylesheet" href="room/style.css">
-  <link rel="stylesheet" href="plan/style.css">
-  <link rel="stylesheet" href="learning/style.css">
-  <link rel="stylesheet" href="mobile/style.css">
-  <link rel="stylesheet" href="materials/style.css">
-  <link rel="stylesheet" href="sound/style.css">
-  <link rel="stylesheet" href="xray/style.css">
-  <link rel="stylesheet" href="tape/style.css">
-  <link rel="stylesheet" href="arrival/style.css">
-  <link rel="stylesheet" href="console.css">
-  <script defer src="../assets/lakeshore.js"></script>
-  <script defer src="../components/route-strip.js"></script>
-  <script defer src="../components/path-lens.js"></script>
-  <script defer src="studio.js"></script>
+  <link rel="stylesheet" href="dist/workspace.css">
   <script defer src="bodies/index.js"></script>
   <script defer src="icons/lucide.js"></script>
-  <script defer src="icons/index.js"></script>
-  <script defer src="foundry/index.js"></script>
-  <script defer src="org/index.js"></script>
-  <script defer src="room/index.js"></script>
-  <script defer src="learning/index.js"></script>
-  <script defer src="plan/index.js"></script>
-  <script defer src="mobile/index.js"></script>
-  <script defer src="materials/index.js"></script>
-  <script defer src="sound/index.js"></script>
-  <script defer src="xray/index.js"></script>
-  <script defer src="scene.js"></script>
-  <script defer src="tape/index.js"></script>
-  <script defer src="arrival/index.js"></script>
-  <script defer src="dispatch.js"></script>
   <script defer src="../lab/finish/dist/primitives.js"></script>
   <script defer src="../lab/finish/dist/dock.js"></script>
   <script defer src="../lab/dock/shell.js"></script>
@@ -70,54 +38,74 @@
   <script defer src="../lab/dock/workspace.js"></script>
   <script defer src="../lab/dock/stacks.js"></script>
   <script defer src="../lab/dock/dock.js"></script>
-  <script defer src="console.js"></script>
+  <script defer src="dist/workspace.js"></script>
 </head>
-<body class="console">
-  <div id="arrival" hidden></div>
-  <div id="studio" hidden>
-    <a class="or-skip" href="#deck">Skip to desk</a>
-    <header class="cx-bar">
-      <button id="home" popovertarget="workspace"><img src="../assets/loop.svg" width="25" height="25" alt=""><span>Orbit Studio</span></button>
-      <nav id="banks" aria-label="Desks"></nav>
-      <button id="arrange" popovertarget="desk-list" aria-label="Manage desks" title="Manage desks"></button>
-      <nav class="dock-actions" aria-label="Layout actions"><template data-dock-actions></template></nav>
-      <div id="return-strip" hidden></div>
-      <button id="phone" title="Companion" aria-label="Companion"></button>
-    </header>
-    <main id="deck" aria-label="Magnetic Dock" tabindex="-1"><div id="bench" tabindex="-1"></div><canvas id="alloy" aria-hidden="true"></canvas></main>
-    <footer><template data-dock-status></template></footer>
-    <div class="cx-bar transport-bar">
-      <ui-toolbar aria-label="Workday transport"><ui-toolbar-button><button id="again" title="Replay workday" aria-label="Replay workday"></button>
-      </ui-toolbar-button><ui-toolbar-button><button id="roll"></button></ui-toolbar-button></ui-toolbar>
-      <div class="cx-time">
-        <button id="chapter" popovertarget="chapters"></button>
-        <input type="range" min="0" max="10" value="0" id="scrub" aria-label="Workday event">
-      </div>
-      <output id="estimate" aria-live="polite"></output>
-      <button id="what" popovertarget="incidents" aria-label="Alternative scenarios" title="Alternative scenarios"></button>
-      <button id="advance"></button>
-    </div>
-  </div>
+<body>
+  <a class="skip" href="#bench">Skip to workspace</a>
+  <header>
+    <a id="brand" href="../index.html" title="Open the original desk"><img src="../assets/loop.svg" width="24" height="24" alt=""><b>Loop Harness</b></a>
+    <button id="project" aria-label="Switch desk or start a new plan" title="Switch desk or start a new plan" popovertarget="views">Workspace</button>
+    <button id="quick" aria-label="Quick open">Quick open</button>
+    <nav aria-label="Layout actions"><template data-dock-actions></template></nav>
+    <div id="return-strip" hidden></div>
+  </header>
+  <main id="deck" aria-label="Loop Harness workspace">
+    <div id="bench" tabindex="-1"><p>Build the workspace with <code>node design/orbit/build.mjs</code> from the repository root, then reload.</p></div>
+    <canvas id="alloy" aria-hidden="true"></canvas>
+  </main>
+  <footer><template data-dock-status></template>
+    <span id="local">Local draft</span><span id="status" role="status">No model connected</span>
+  </footer>
   <template data-dock-dialogs></template>
   <div id="rack" hidden></div>
-  <div popover class="cx-pop" id="workspace">
-    <h2>Local rehearsal</h2><div id="worlds"></div>
-    <button id="cues" aria-pressed="false">Desk sounds: off</button>
-    <button id="new-world">New workspace…</button>
-    <button id="reset-world">Reset workspace…</button>
-    <button id="intro">Return to Forecast</button>
-    <a href="../lab/index.html" target="_blank" rel="noopener">Instrument lab ↗</a>
-    <a href="index.html" target="_blank" rel="noopener">Classic workday ↗</a>
+  <div popover id="views" class="lh-popup">
+    <button data-view-id="workspace">Workspace</button>
+    <button data-view-id="planning">Planning</button>
+    <button data-view-id="team">Team</button>
+    <button id="new-plan">New plan…</button>
+    <a href="index.html">Classic study ↗</a>
   </div>
-  <div popover class="cx-pop" id="desk-list"><h2>Switch desk</h2><div id="desks"></div><button id="duplicate">Duplicate desk…</button><button id="revert">Restore layout</button></div>
-  <div popover class="cx-pop" id="chapters"></div>
-  <div popover class="cx-pop" id="incidents"></div>
-  <dialog class="cx-pop" id="name-dialog"><form id="naming"><h2></h2><input name="title" autocomplete="off" aria-label="Name" maxlength="24" required pattern=".*\S.*"><p></p><button type="button">Cancel</button><button>Create</button></form></dialog>
-  <dialog class="cx-pop" id="replay-check" aria-labelledby="replay-title"><form method="dialog">
-    <h2 id="replay-title">Replay this workday?</h2>
-    <p>The cast, plan and scenario stay. Replay clears chats, drafts and saved feedback.</p>
-    <button autofocus>Keep working</button><button value="replay">Clear and replay</button>
-  </form></dialog>
-  <dialog id="or-confirm" aria-labelledby="or-question"><form method="dialog"><h2 id="or-question">Reset this workspace?</h2><p>Discard its layouts, cast, conversations and workday. Other workspaces stay intact.</p><button autofocus>Keep working</button> <button value="reset">Reset workspace</button></form></dialog>
+  <dialog id="new-dialog" class="lh-popup" aria-labelledby="new-heading">
+    <form>
+      <h2 id="new-heading">New plan</h2>
+      <p>Replace the current tasks and keep your agents. Undo edit restores the previous plan. Reloading resets this local draft.</p>
+      <label>Shared goal<textarea required rows="2" aria-label="New workspace goal" placeholder="One sentence to include in every step"></textarea></label>
+      <label>First prompt <small>Optional</small><textarea id="first-prompt" rows="5" placeholder="Paste a larger task here to break it down. Leave blank to start with the goal."></textarea></label>
+      <div class="lh-row"><button type="button" data-cancel-dialog>Cancel</button><button class="lh-accent">Start plan</button></div>
+    </form>
+  </dialog>
+  <dialog id="quick-dialog" class="lh-popup" aria-label="Quick open">
+    <input type="search" placeholder="Find a task, agent or panel…" aria-label="Find a task, agent or panel">
+    <div></div>
+  </dialog>
+  <dialog class="lh-popup" id="split-dialog" aria-labelledby="split-heading">
+    <form>
+      <h2 id="split-heading">Split prompt</h2>
+      <p>Edit the steps before splitting. Each gets the workspace goal and its agent’s instructions.</p>
+      <select aria-label="Execution order">
+        <option value="serial">In order · pass each result to the next step</option>
+        <option value="parallel">Independent · share the original inputs</option>
+      </select>
+      <div class="lh-parts"></div>
+      <div class="lh-row"><button type="button" id="add-part">+ Add step</button>
+      <button type="button" data-cancel-dialog>Cancel</button>
+      <ui-button><button type="submit" id="apply-split" class="lh-accent">Split</button></ui-button></div>
+    </form>
+  </dialog>
+  <dialog class="lh-popup" id="preview-dialog" aria-labelledby="preview-heading">
+    <h2 id="preview-heading">Model prompt</h2>
+    <textarea readonly rows="14" aria-label="Full prompt"></textarea>
+    <button data-cancel-dialog>Close</button>
+  </dialog>
+  <dialog class="lh-popup" id="result-dialog" aria-labelledby="result-heading">
+    <form>
+      <h2 id="result-heading">Record a verified result</h2>
+      <p>Check the work yourself. This summary goes into the next prompt.</p>
+      <textarea required rows="6" aria-label="Result and evidence" placeholder="What changed? How did you verify it?"></textarea>
+      <div class="lh-row"><button type="button" id="reopen">Reopen task</button>
+      <button type="button" data-cancel-dialog>Cancel</button>
+      <button class="lh-accent">Mark verified</button></div>
+    </form>
+  </dialog>
 </body>
 </html>

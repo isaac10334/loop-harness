@@ -1,0 +1,68 @@
+.lh-agents {
+  --ag-selected: color-mix(in srgb, var(--accent) 17%, var(--panel));
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.lh-agents :is(button,input,select,textarea) { min-width: 0 }
+.lh-agents :is(button, .ag-identity, .ag-heading) { display: flex; align-items: center; gap: 7px }
+.lh-agents button { color: inherit; background: transparent; border: 0; padding: 4px 7px; border-radius: 4px; font-size: 12px }
+.lh-agents button:hover { background: var(--lift) }
+.lh-agents strong { font-weight: 600 }
+.lh-agents small { display: block; color: var(--muted); font-size: 12px }
+.lh-agents .ag-heading { justify-content: space-between; padding: 7px 9px 5px 13px }
+.lh-agents .ag-heading button, .lh-agents .ag-identity button { color: var(--accent); white-space: nowrap; gap: 4px }
+.lh-agents .ag-tree { max-height: 280px; overflow: auto; padding: 0 8px 8px; border-bottom: 1px solid var(--line) }
+.lh-agents ul { list-style: none; margin: 0; padding: 0 }
+.lh-agents ul ul { padding-left: clamp(9px, 5cqi, 20px) }
+.lh-agents li { position: relative }
+.lh-agents ul ul > li::before {
+  content: ''; position: absolute; left: -9px; top: 0; height: 21px; width: 9px;
+  border: solid #484e60; border-width: 0 0 1px 1px; border-radius: 0 0 0 4px;
+}
+.lh-agents ul ul > li:not(:last-child)::after {
+  content: ''; position: absolute; left: -9px; top: 20px; bottom: 0; border-left: 1px solid #484e60;
+}
+.lh-agents .ag-tree button {
+  width: 100%; height: 43px; font-size: 13px; text-align: left; justify-content: start; gap: 9px;
+}
+.lh-agents .ag-tree button[aria-pressed=true] { background: var(--ag-selected); box-shadow: inset 2px 0 var(--accent) }
+.lh-agents .ag-tree [aria-pressed=true] small { color: #c6c0de }
+.lh-agents .ag-tree button > span:first-of-type, .lh-agents .ag-identity > div, .lh-agents .ag-tasks span {
+  flex: 1; min-width: 0;
+}
+.lh-agents .ag-tree :is(small,strong), .lh-agents .ag-tasks span {
+  display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
+}
+.lh-agents .ag-count { color: var(--muted); font: 12px var(--mono); padding: 0 4px }
+.lh-agents .ag-profile { padding: 13px; display: grid; gap: 8px }
+.lh-agents .ag-identity > div { font-size: 18px; letter-spacing: -.02em }
+.lh-agents .ag-identity small { letter-spacing: normal }
+.lh-agents .ag-identity svg.ob-body { background: radial-gradient(ellipse, var(--lift), transparent 72%) }
+.lh-agents dl {
+  display: grid; grid-template-columns: auto minmax(0,1fr); gap: 5px 15px;
+  padding: 10px 0; margin: 0 0 4px; border-block: 1px solid var(--line);
+}
+.lh-agents dt { color: var(--muted) }
+.lh-agents dd { margin: 0; text-align: right; font: 12px/1.5 var(--mono) }
+.lh-agents p { white-space: pre-wrap; margin: 0 0 7px; color: #bec4d3 }
+.lh-agents .ag-tasks button { width: 100%; text-align: left; height: 30px }
+.lh-agents .ag-tasks [aria-current=true] { background: var(--ag-selected) }
+.lh-agents .ag-tasks svg { color: var(--accent); flex: none }
+.lh-agents .ag-fields { display: grid; gap: 11px; padding: 0 13px 15px }
+.lh-agents .ag-fields label { display: grid; gap: 4px; color: #bcc3d4; font-size: 12px }
+.lh-agents .ag-fields :is(input,select,textarea) { width: 100%; color: #ebedf6; font: 13px/1.4 'Segoe UI', sans-serif }
+.lh-agents .ag-fields textarea { resize: vertical; min-height: 78px; height: auto }
+.lh-agents .ag-look { display: grid; grid-template-columns: auto minmax(0,1fr) 45px; align-items: center; gap: 8px }
+.lh-agents .ag-look input { cursor: pointer; padding: 1px 3px }
+.lh-agents [role=alert]:empty { display: none }
+.lh-agents [role=alert] { color: #ffc790 }
+.lh-agents button[type=submit] { background: #7256da; color: #fff; font-weight: 600; justify-content: center }
+.lh-agents button[type=submit]:hover { background: #8266ea }
+@container (width < 240px) {
+  .lh-agents .ag-look { grid-template-columns: minmax(0,1fr) 45px }
+  .lh-agents [data-portrait] { grid-column: 1 / -1 }
+  .lh-agents .ag-identity { flex-wrap: wrap }
+  .lh-agents .ag-identity > div { flex-basis: 75px }
+  .lh-agents dl { grid-template-columns: minmax(0,1fr); gap: 2px }
+  .lh-agents dd { text-align: left }
+}

@@ -1,6 +1,6 @@
 // Original Orbit field specimens. All geometry uses a 200-unit square; no shared SVG defs.
 (() => {
-  const O = window.Orbit;
+  const O = window.Orbit ??= {};
   const poses = ['idle', 'speaking', 'listening', 'working', 'waiting', 'blocked', 'attention'];
   const ink = '#0b1c26', bone = '#fff2da', brass = '#ffae55', coral = '#ff705d';
   const repeat = (n, fn) => Array.from({length:n}, (_, i) => fn(i)).join('');
@@ -207,7 +207,7 @@
 
   // The loupe uses a second vector print, not a bitmap enlargement. Both are
   // mounted together so their active pose stays in phase, even through a freeze.
-  O.register('bodies', root => {
+  O.register?.('bodies', root => {
     const profile = () => O.state.people[O.state.selected];
     const ui = O.state.local.bodies ??= {pose:'idle', light:false, still:false};
     const keys = Object.keys(systems);

@@ -30,7 +30,7 @@ window.magneticDock = function(host) {
   const names = host?.tools ?? {presets:'Presets', wave:'Wavetable', phase:'Phase', tone:'Tone', seq:'Sequencer', master:'Master'};
   const workspace=dockWorkspace(names,openInstrument,host);
   const zones = {top:'Above', west:'Left', stack:'Stack', east:'Right', bottom:'Below'};
-  const bench = $('bench'), viewport = bench.parentElement, history = [], future = [], gap = 18;
+  const bench = $('bench'), viewport = bench.parentElement, history = [], future = [], gap = host?.gap ?? 18;
   Object.assign(paths, {
     views:'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5',
     fold:'M4 16h16v4H4zM7 5l5 5 5-5',
@@ -191,7 +191,6 @@ window.magneticDock = function(host) {
       last.querySelector('[data-act=float]').disabled=leaves(state.root)[0].tabs.length===1;
     }
     $('counts').textContent = `${count} docked  /  ${state.floats.length} floating`;
-    host?.change();
     if (focus && !plans.open) $('tab-'+focus)?.focus({preventScroll:true});
   }
   function save(previous) {
@@ -391,7 +390,6 @@ window.magneticDock = function(host) {
     const strip=next.parentElement;
     if (next.offsetLeft<strip.scrollLeft || next.offsetLeft+next.offsetWidth>strip.scrollLeft+strip.clientWidth) strip.scrollLeft=next.offsetLeft;
     next.focus({preventScroll:true});
-    host?.change();
     if (turn && !reduced.matches) stacks.turn(el,outgoing,active,turn);
     window.dockPaint();
   }

@@ -246,7 +246,12 @@ try {
   await touch.waitForSelector('.mt-themes a[href="console.html#materials"]');
   assert.equal(await touch.locator('.mt-themes a[target="_blank"][rel="noopener"]').count(),2);
   const ids=await touch.evaluate(()=>[...Orbit.panels.keys()]);
-  assert.equal(ids.length,12);
+  assert.equal(ids.length,13);
+  await touch.evaluate(()=>Orbit.open('tape'));
+  await touch.tap('.tp-sides button:last-child');
+  await touch.tap('.tp-prev');
+  await touch.tap('.tp-open');
+  await touch.waitForSelector('#work[data-panel=room]');
   for(const id of ids) {
     await touch.evaluate(id=>Orbit.open(id),id);
     await fits(touch,id);

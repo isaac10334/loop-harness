@@ -8,9 +8,9 @@
   };
   const tools = {
     scene:'Causeway', foundry:'Foundry', org:'Team', room:'Room', plan:'Plan', learning:'Learning',
-    xray:'X-ray', mobile:'Companion', bodies:'Bodies', materials:'Materials', icons:'Icons', sound:'Sound',
+    xray:'X-ray', mobile:'Companion', bodies:'Bodies', materials:'Materials', icons:'Icons', sound:'Sound', tape:'Memory Tape',
   };
-  const links=Object.entries(tools).map(([id,name])=>`<a href="#${id}" data-tool="${id}">${O.icon(id,22)}${name}</a>`).join('');
+  const links=Object.entries(tools).map(([id,name])=>`<a href="#${id}" data-tool="${id}">${O.icon(id==='tape'?'cassette-tape':id,22)}${name}</a>`).join('');
   $('rail').innerHTML=links;
   $('picker').innerHTML=links+'<a href="../lab/index.html" target="_blank" rel="noopener">Lab ↗</a>';
   $('picker').onclick=()=> $('picker').hidePopover();
