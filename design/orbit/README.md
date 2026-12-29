@@ -2,7 +2,7 @@
 
 [Open the workday](index.html) directly in current Edge. No build, service, login, network or storage. This is a **rehearsal of the desktop**, not the required installed product. It extends the [design studio](../README.md); the older desk and the three portable builds are unchanged. Each new page starts its own fictional studio.
 
-**New:** [Forecast → Magnetic console](console.html) uses the same workday with [six rearrangeable desks](CONSOLE.md), a shared companion and local workspace switching. The controls below describe the classic host.
+The [Loop Harness task workspace](CONSOLE.md) is a separate planning surface. The controls here describe Classic. [Memory Tape](index.html#tape) browses people on side A and workday events on side B.
 
 ## A five-minute pass
 
@@ -30,7 +30,7 @@
 | [Plan](plan/README.md) and [Learning](learning/README.md) | Dispatch order, occupancy, critical path, synthetic history, calibration, progress and rework. |
 | [Companion](mobile/README.md) | Phone and tablet layouts, touch comparison, inbox, interruptions and feedback. |
 | [X-ray](xray/README.md) | Select a work package and follow particles through the input, delegation and evidence paths. |
-| [Materials](materials/README.md) | Open the shared Magnetic Dock finish chooser in the Orbit console or try Sand in Instrument Lab. |
+| [Materials](materials/README.md) | Open the shared Magnetic Dock finish chooser in the Loop Harness workspace or try Sand in Instrument Lab. |
 | [Icons](icons/README.md) | [Browse Lucide](index.html#icons) locally. Inspect stroke, ink, scale, directed motion and licensed SVG source. Reimport and attribution are in the archive guide. Run `node design/tools/check-icons.mjs`. |
 | [Sound](sound/README.md) | Audition locally synthesized material and agent cues. Mute and Silent are sampler controls. No audio starts on page load. |
 

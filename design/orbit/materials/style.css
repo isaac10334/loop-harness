@@ -2,15 +2,3 @@
 .mt-themes :is(h2, legend) { margin: 0; padding: 0 0 14px; font-size: 19px; font-weight: 600 }
 .mt-themes p { margin: 0 0 12px; color: var(--mist) }
 .mt-themes a { display: block; width: fit-content; padding-block: 12px; color: var(--foam) }
-.mt-themes fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); min-width: 0; gap: 8px; margin: 0; padding: 0; border: 0 }
-.mt-themes label { display: grid; grid-template-columns: 24% 1fr auto; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--cut); border-radius: 12px; background: var(--bay); cursor: pointer; font-weight: 600 }
-.mt-themes label:hover { background: var(--trim) }
-.mt-themes label:has(:checked) { color: var(--foam); border-color: currentColor }
-.mt-themes label:has(:focus-visible) { outline: 2px solid var(--signal); outline-offset: 2px }
-.mt-themes .swatch { width: 100%; height: 46px; border-radius: 7px }
-.mt-themes small { display: block; color: var(--mist); font-size: 12px; font-weight: 400 }
-.mt-themes input { margin: 0; accent-color: var(--foam) }
-@container (max-width: 210px) {
-  .mt-themes label { grid-template-columns: minmax(0, 1fr) auto; gap: 6px }
-  .mt-themes .swatch { grid-column: 1 / -1; height: 24px }
-}

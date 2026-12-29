@@ -4,6 +4,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node check.mjs",
+    "check:workspace": "tsc -p ../../orbit/workspace",
     "check:dock": "tsc -p ../dock"
   },
   "devDependencies": {

@@ -1,0 +1,99 @@
+/* Keep the desk's chrome separate from the dock material and live panel contents. */
+html[data-hosted] {font:13px/1.45 'Segoe UI Variable Text','Segoe UI',sans-serif;--dock-accent:var(--accent);--dock-signal:#82dcbe}
+html[data-hosted] body {background:var(--base);color:#dee3ee}
+html[data-hosted] header,html[data-hosted] footer {background:var(--panel);border-color:var(--line);padding:0 12px;gap:8px;flex-wrap:nowrap}
+html[data-hosted] header {height:44px}
+html[data-hosted] footer {height:25px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+#brand {padding:0 14px 0 0;font-size:15px;letter-spacing:-.45px;color:#eef1fc;border-right:1px solid var(--line);border-radius:0;white-space:nowrap}
+#quick {width:clamp(140px,20vw,320px);background:var(--lift);border:1px solid #363b48;height:28px;padding-inline:10px;justify-content:flex-start;color:#bfc5d7;margin:auto}
+#quick kbd {margin-left:auto;font:11px var(--mono);color:var(--muted)}
+header nav {margin:0;gap:3px}
+html[data-hosted] header nav :is(#instruments,#finish,#undo,#redo,#reset,#inspect,#help) {background:transparent;box-shadow:none;border:none;color:#c3c9da;margin:0;padding:0 6px;width:auto;height:30px}
+html[data-hosted] header nav button:not([popover] *):enabled:hover,#quick:hover {background:var(--lift);color:white}
+@media(min-width:1101px){html[data-hosted] header nav #finish {width:94px;justify-content:flex-start}}
+#project {color:#d6dbec}
+#project svg:first-child,#instruments svg {color:var(--accent)}
+#finish::after,#help span,#inspect span,#undo span,#reset span,html[data-hosted] #hint,#counts {display:none}
+#local {display:flex;align-items:center;gap:6px;white-space:nowrap}
+#local::before {content:'';height:6px;width:6px;background:#73dbb3;border-radius:50%}
+#status {margin-left:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#gpu-status {order:3;margin-left:12px}
+body[data-drag] :is(#gpu-status,#status,#local) {display:none}
+#deck {margin:6px;min-width:0;min-height:0}
+#deck .panel>section {border-radius:7px;overflow:hidden}
+#deck .panel .bar {height:36px;min-height:36px;padding:0 5px}
+#deck .bar [role=tab] {height:28px;font-size:12px}
+#deck .bar [role=tab][aria-selected=true] {color:#f2f0ff;background:#a896ff13;box-shadow:inset 0 2px var(--accent);border-radius:3px}
+#deck .bar .voice {color:var(--accent)}
+#deck .bar button[data-act] {width:23px}
+#deck .bar [data-act] svg {width:14px}
+#deck .bar .grip {opacity:.5}
+.lh-panel,.lh-popup {font:13px/1.45 'Segoe UI Variable Text','Segoe UI',sans-serif;color:#dce1ef;background:var(--panel);user-select:text;accent-color:var(--accent)}
+.lh-panel,.lh-panel * {box-sizing:border-box}
+.lh-panel {container-type:inline-size;overflow:auto;height:100%;min-height:0}
+:where(.lh-panel,.lh-popup) :is(button,input,textarea,select) {font:inherit;color:inherit;min-width:0;box-sizing:border-box}
+:where(.lh-panel,.lh-popup) button,.lh-popup a {display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;min-height:28px;padding:4px 8px;border:0;border-radius:5px;background:transparent;color:#c7cde0;white-space:nowrap;font-size:12px;text-decoration:none}
+:where(.lh-panel,.lh-popup) button:enabled:hover,.lh-popup a:hover {background-color:#ffffff0d;color:#fff}
+:where(.lh-panel,.lh-popup) button:disabled {opacity:.45;cursor:default}
+:where(.lh-panel,.lh-popup) :is(input,textarea,select) {border:1px solid #373c49;background:var(--base);border-radius:5px;min-height:28px;padding:4px 7px}
+:where(.lh-panel,.lh-popup) textarea {display:block;width:100%;resize:vertical;line-height:1.55}
+:where(.lh-panel,.lh-popup) :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+:where(.lh-panel,.lh-popup) small,.lh-edit output {font-size:12px;color:var(--muted)}
+.lh-panel .lh-accent,.lh-popup .lh-accent {background:#7054d8;color:#fff;font-weight:600}
+.lh-panel .lh-accent:enabled:hover,.lh-popup .lh-accent:enabled:hover {background:#8065e6}
+.lh-row {display:flex;align-items:center;gap:7px;min-width:0}
+.lh-row>:first-child {margin-right:auto}
+.lh-list {padding:10px 10px 14px}
+.lh-list strong {font-weight:600}
+.lh-list #goal {background:transparent;font-size:14px;line-height:1.4;border-color:transparent;padding:3px 0;margin-bottom:12px;resize:none}
+.lh-list #goal:hover {border-color:var(--line)}
+.lh-list #add,.lh-list #edit-goal,.lh-tools #merge {color:var(--accent)}
+.lh-items {padding:6px 0 16px}
+.lh-items button {display:grid;width:100%;grid-template-columns:auto minmax(0,1fr) auto;text-align:left;gap:8px;padding:9px 6px;line-height:1.6}
+.lh-items button.child {padding-left:15px}
+.lh-items button[aria-current=true] {background:#a896ff2b;box-shadow:inset 2px 0 var(--accent);color:#fcfbff}
+.lh-items b,.lh-items small,.lh-group {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lh-items b {font-size:13px;font-weight:550}
+.lh-items small {font-size:11px}
+.lh-group {padding:6px;color:var(--muted);font-size:12px}
+.lh-state {display:flex}
+[data-state=Ready] {color:#b9a7ff}
+[data-state=Verified] {color:#7be2bd}
+[data-state=Waiting] {color:#e6bc7d}
+.lh-list progress {width:100%;height:5px;display:block;margin:7px 0 15px;accent-color:#77d9b0}
+#undo-plan {color:var(--muted);padding-left:1px}
+.lh-edit {padding:12px 16px;display:flex;flex-direction:column;height:100%;gap:8px}
+.lh-edit #task-title {font-size:20px;letter-spacing:-.5px;font-weight:600;flex:1;background:none;border-color:transparent;padding:0;height:30px}
+.lh-edit #task-title:hover {border-color:var(--line)}
+.lh-edit .lh-meta {justify-content:flex-start;flex-wrap:wrap}
+.lh-meta>:first-child {margin:0}
+.lh-meta output {margin-left:auto;font:12px var(--mono)}
+.lh-deps {display:flex;align-items:center;gap:4px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.lh-deps button {color:#cec5ff;background:#a896ff10;min-height:23px;padding:2px 6px;white-space:normal;overflow-wrap:anywhere}
+.lh-tools {font-weight:600}
+.lh-edit #instruction {flex:1;min-height:116px;padding:10px 12px;font-size:14px;line-height:1.55;resize:none}
+.lh-actions #result {margin-right:auto}
+.lh-actions {padding-bottom:3px;flex-wrap:wrap}
+.lh-edit output.over,.lh-popup output.over {color:#ffc377}
+.lh-popup,.lh-popup:modal {width:min(540px,94vw);padding:18px;border:1px solid #424657;border-radius:10px;background:var(--panel);color:#dce1ef;max-height:88dvh;overflow:auto;box-shadow:0 18px 50px #0007}
+.lh-popup::backdrop {background:#060710a8}
+.lh-popup h2 {font-size:17px;margin:0 0 8px}
+.lh-popup p {margin:6px 0 14px;color:var(--muted)}
+.lh-popup textarea {margin:5px 0 12px;padding:8px}
+.lh-popup select,.lh-popup input {width:100%}
+.lh-parts {margin-top:14px}
+.lh-parts output {color:var(--muted);font-size:12px}
+#views {inset:46px auto auto 12%;margin:0;width:180px;padding:5px}
+#views button,#views a,#quick-dialog button {width:100%;justify-content:space-between}
+#views [aria-pressed=true] {color:var(--accent);background:var(--lift)}
+#quick-dialog {margin:10vh auto auto}
+#quick-dialog input {margin-bottom:10px}
+@container(max-width:420px){
+  .lh-edit {padding:8px;gap:6px}
+  .lh-meta small {display:none}
+  .lh-edit #task-title {font-size:17px}
+  .lh-row {gap:4px}
+  .lh-actions button {font-size:11px;padding:4px}
+}
+@media(max-width:1100px){#quick kbd,#finish span,#instruments span {display:none}}
+@media(max-width:800px){#quick span,#project span,#brand b,#undo,#redo,#inspect,#help {display:none}#quick {width:30px;padding:6px}html[data-hosted] header {padding:0 6px;gap:3px}#brand {padding:0 4px}#deck {margin:3px}}

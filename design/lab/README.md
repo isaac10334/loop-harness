@@ -8,7 +8,7 @@ Open [the lab](index.html) directly in desktop Edge. No server, login or service
 
 **[Orbit Studio](index.html#workday)** brings the [offline workday](../orbit/README.md) into the same library. Open **Instruments → Orbit Studio**, change the event, switch tabs and return. Within one Orbit instrument, **Watch** pairs two views on the same run at widths of 960 px or more. Different instruments, sub-docks and comparison copies have independent fixtures. Closing the instrument discards the rehearsal.
 
-The [Orbit console](../orbit/CONSOLE.md) hosts its own instruments in this same [dock](dock/dock.js). Both pages load the [shared controls](dock/shell.js), [theme registry](dock/themes.js), SDK bundle and VGPU compositor.
+The [Loop Harness task workspace](../orbit/CONSOLE.md) hosts its own instruments in this same [dock](dock/dock.js). Both pages load the [shared controls](dock/shell.js), [theme registry](dock/themes.js), SDK bundle and VGPU compositor.
 
 **Sub-dock** adds another working desk, up to two levels deep. It has its own layout, history, and blueprints. It follows its parent’s material and inset until you change them locally. Choose **Follow parent material and inset** to reconnect. In current Edge, switching tabs, folding and rearranging keep the child page alive. Closing a study unloads it: Undo restores its place, not discarded edits. Reload resets the workspace.
 

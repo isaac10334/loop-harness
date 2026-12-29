@@ -164,12 +164,12 @@ async function runLab() {
   await close();
 }
 async function runOrbit() {
-  const ids=['#bench','#home img','#instruments svg','#banks button','#finish i','#phone svg','#roll svg','#chapter','#scrub','#advance',
-    '#tab-scene','#tab-dispatch','.cx-brief h2','.cx-brief p','.cx-brief button svg',
-    '.cx-signal h3','.cx-slips select','.cx-slips b','input[aria-label="Replay position"]'];
-  const {p,geometry,phase,memory,wait,close}=await session(new URL('../orbit/console.html#scene',import.meta.url).href,ids);
+  const ids=['#bench','#brand img','#instruments svg','#quick','#finish i','#project',
+    '#tab-tasks','#tab-editor','#tab-agents','#tab-timeline','#instruction','#split','#copy','#goal'];
+  const {p,geometry,phase,memory,wait,close}=await session(new URL('../orbit/console.html',import.meta.url).href,ids);
   const click=id=>p.locator(id).first().click();
-  await p.waitForSelector('.cx-slips select');
+  const view=async key=>{await click('#project');await click('[data-view-id='+key+']');};
+  await p.waitForSelector('#instruction');
   await p.waitForSelector('html:not([data-renderer=loading])');
   const renderer=await p.getAttribute('html','data-renderer');
   console.log('Orbit renderer',renderer);
@@ -178,7 +178,7 @@ async function runOrbit() {
   }
   await geometry('Orbit reveal',null,async()=>{});
   await geometry('Orbit hover/focus/assign',ids,async()=>{
-    for (const id of ['#phone','.cx-brief button','#tab-scene','#scrub','.cx-slips select']) {
+    for (const id of ['#quick','#tab-editor','#split','#instruction','#owner']) {
       const el=p.locator(id).first();await el.hover();await el.focus();await wait(60);
     }
     await p.keyboard.press('ArrowDown');
@@ -190,18 +190,15 @@ async function runOrbit() {
     }
     await p.keyboard.press('Escape');
   });
-  await geometry('Orbit play/step/pause',ids,async()=>{
-    await click('#roll');await p.waitForFunction(()=>Orbit.state.step>0);await click('#roll');
-  });
   await geometry('Orbit idle boxes',ids,()=>wait(500));
   await phase('Orbit idle',()=>wait(1600));
   await phase('Orbit hover',()=>p.mouse.move(1120,670,{steps:90}));
-  await phase('Orbit play',async()=>{await click('#roll');await wait(4400);await click('#roll');});
+  await phase('Orbit split and merge',async()=>{await click('#split');await click('#apply-split');await click('#merge');});
   await memory('Orbit before switches');
   for (let i=1;i<=3;i++) {
-    await click('#banks [data-i="1"]');await wait(300);
+    await view('team');await wait(300);
     if (i===1) await phase('second desk',()=>wait(1200));
-    await click('#banks [data-i="0"]');await wait(350);await memory(`Orbit return ${i}`);
+    await view('workspace');await wait(350);await memory(`Orbit return ${i}`);
   }
   const drag=async(selector,dx,dy,cancel=false)=>{
     const box=await p.locator(selector).boundingBox();
@@ -211,13 +208,12 @@ async function runOrbit() {
     if(cancel) await p.keyboard.press('Escape');
     await p.mouse.up();await wait(150);
   };
-  await phase('Orbit preview drag',()=>drag('#tab-scene',1010,290,true));
-  await phase('Orbit divider',()=>drag('#bench .seam',-140,0));
-  await click('#banks [data-i="1"]');
-  const input=p.locator('[data-panel=room] textarea');
-  await input.focus();
-  await phase('Orbit typing',async()=>{await input.pressSequentially('Check shoreline clearance',{delay:22});await wait(100);});
-  assert.equal(await input.inputValue(),'Check shoreline clearance');
+  await phase('Orbit preview drag',()=>drag('#tab-editor',620,290,true));
+  await phase('Orbit divider',()=>drag('#seam0',80,0));
+  const input=p.locator('#instruction');
+  await input.fill('');
+  await phase('Orbit typing',async()=>{await input.pressSequentially('Check keyboard navigation',{delay:22});await wait(100);});
+  assert.equal(await input.inputValue(),'Check keyboard navigation');
   await close();
 }
 try {

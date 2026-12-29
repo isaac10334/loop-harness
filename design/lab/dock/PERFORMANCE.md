@@ -28,8 +28,8 @@ A follow-up without tracing passed all frame checks, including the `01.02.01` be
 
 In a nested desk the pixels/swarm studies submitted 30/301 times over ~1.2 s, then 0/0 with zero child rAF callbacks after parking the tab. Closing the nested desk three times left one document, 350 listeners and 1,941 → 1,940 nodes after GC (5.29 → 5.32 MiB JS heap). At DPR 2 the 1280 × 820 field used 1920 × 1230 pixels (1.5× cap); the 606 × 295 terrain used 1212 × 590.
 
-## Orbit console measurements
+## Loop Harness task workspace
 
-Run `node design/tools/profile-dock.mjs --orbit` after building the Lab finish bundle. Orbit now uses the same full-window VGPU field as the Lab. Earlier measurements of separate Canvas rims do not describe this implementation.
+Run `node design/tools/profile-dock.mjs --orbit` after [building the workspace](../../orbit/CONSOLE.md). The probe checks visible control positions through startup, assignment, all eight finishes and idle. It also measures prompt splitting, merging, typing, desk switches, tab pickup and divider movement. The renderer is reported separately so a fallback run cannot be mistaken for VGPU evidence.
 
-One offline Edge run at 1280 × 820 found zero pixel drift during reveal, hover, focus, assignment, all eight finishes, playback and idle. With Sand selected, the idle sample recorded no layouts or GPU submissions over 1.6 seconds. The divider sample recorded 52 layouts and 211 submissions over 687 ms. The measured frame interval was 4.3 ms at p95 and 8.3 ms maximum. These are browser callbacks on one host. They do not measure GPU time, physical display cadence or sustained performance. Orbit keeps a consistent 12 px initial inset across finishes so changing the material leaves controls in place.
+One offline Edge run at 1280 × 820 with WebGPU reported zero geometry drift at the watched controls and zero submissions over 1.6 seconds idle. The largest frame gap during a split and merge was 75 ms. Drag preview reached 41.6 ms. These short browser samples include automation and do not measure physical display cadence or GPU time.
