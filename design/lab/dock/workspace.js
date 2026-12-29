@@ -13,7 +13,7 @@ window.dockWorkspace = function(names, open) {
     section.id=id;section.className='subsurface';$('rack').append(section);
   }
   const groups={'Surfaces':['dock','pixels','swarm','foil','filament','relief','liquid'],
-    'Studies':['widget','library','pulse','patch','relay','forecast'], 'Sound':instruments};
+    'Studies':['workday','widget','library','pulse','patch','relay','forecast'], 'Sound':instruments};
   $('catalog-items').innerHTML=Object.entries(groups).map(([label,keys])=>`<h3>${label}</h3><div>${keys.filter(k=>names[k]).map(k=>
     `<ui-button><button data-instrument="${k}" style="--ink:${studies[k]?.[2] || 'var(--dock-accent)'}" title="Open ${names[k]}">${studies[k]?plate(k):icon(k)}${names[k]}</button></ui-button>`).join('')}</div>`).join('');
   catalog.onclick=e=>{
@@ -64,7 +64,8 @@ window.dockWorkspace = function(names, open) {
     if (!surface.firstChild) {
       const frame=document.createElement('iframe');frame.title=names[key];
       frame.onload=()=>skin(frame);
-      frame.src=key==='dock'?`index.html?level=${level+1}`:`../${key}/index.html?surface`;
+      const folder=key==='workday'?'../../orbit':`../${key}`;
+      frame.src=key==='dock'?`index.html?level=${level+1}`:`${folder}/index.html?surface`;
       surface.append(frame);
     } else skin(surface.firstElementChild);
   };

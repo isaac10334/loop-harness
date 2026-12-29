@@ -6,6 +6,8 @@ Open [the lab](index.html) directly in desktop Edge. No server, login or service
 
 [Start in Magnetic Dock](index.html). Pocket Reef shares a stack with Wavetable and Phase. **Instruments** opens the library: click to add a study to the largest bay, drag a new study into place, or click a marked item to find it. The [sound desk alone](dock/index.html) starts with Wavetable. **Lab** opens the [comparison bench](index.html#dock) with references and review notes. **VGPU** filters its list without restarting either pane.
 
+**[Orbit Studio](index.html#workday)** brings the [offline workday](../orbit/README.md) into the same library. Open **Instruments → Orbit Studio**, change the event, switch tabs and return. Within one Orbit instrument, **Watch** pairs two views on the same run at widths of 960 px or more. Different instruments, sub-docks and comparison copies have independent fixtures. Closing the instrument discards the rehearsal.
+
 **Sub-dock** adds another working desk, up to two levels deep. It has its own layout, history, and blueprints. It follows its parent’s material and inset until you change them locally. Choose **Follow parent material and inset** to reconnect. In current Edge, switching tabs, folding and rearranging keep the child page alive. Closing a study unloads it: Undo restores its place, not discarded edits. Reload resets the workspace.
 
 ### Magnetic Dock

@@ -11,5 +11,6 @@ const studies = {
   patch: ['Patch bay', 'Properties & bindings', '#95df61', 'Bind a parameter to a signal. Round-trip the patch as JSON or try a broken reference.'],
   relay: ['Team relay', 'People & handoffs', '#ffd76a', 'Change the reporting structure, then follow an assignment into a fresh session.'],
   liquid: ['Liquid layout', 'VGPU materials', '#67e1d5', 'Drag a tile and tune the material. Check the renderer indicator before comparing performance.'],
+  workday: ['Orbit Studio', 'A team workday', '#ffbf80', 'Start the guided run or choose a tool. Follow the missing mask to its source, then record a preference on the phone.'],
   forecast: ['Forecast', 'Landing page', '#afbeff', 'Brief the team, change the weather and compare the two proposals in the scene.'],
 };
