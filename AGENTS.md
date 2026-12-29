@@ -36,7 +36,7 @@ The issue status is the only stage: Draft is the inbox, Backlog is someday, Todo
 
 - Before starting, check the card's status and what blocks it. Search for an existing card before adding one. New ideas go in as Draft with the `loop-harness` label and are added to the board. Tiny fixes inside the current job don't need a card. Use blocked by only when the work would really fail otherwise.
 - Reference a card as `isaac10334/control-room#N` in PRs, issues and commits. In Markdown files use a full link, because the short form doesn't become a link there. Old `LH-` IDs are on the cards, so they stay searchable. Don't create new `LH-` IDs.
-- When finishing, put the PR link, evidence and limits on the card. Require acceptance checks and human approval before Done.
+- When finishing, put the PR link, evidence and limits on the card. Move it to Done once the acceptance checks pass and the work is merged. If a check needs a person, leave it In review and say what they need to do.
 - control-room is private and this repo is public. Never copy private card text here.
 
 ## Engineering
@@ -45,4 +45,4 @@ Keep the repository public-safe. Do not commit provider payloads, private paths,
 
 Use Loop Kit public APIs, not sibling source imports. Prefer Rust for the service and Loop UI for the work surface. A trusted adapter is not a guest permission. Keep provider-specific types out of the shared protocol. Test denial, cancellation, restart and disposal alongside successful effects.
 
-Inspect status, worktrees, open issues and PRs. Preserve other work. Branch from a refreshed base; use focused draft PRs. Run `cargo fmt --check`, `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings`. Do not promote a build, publish, merge, or use paid providers without explicit permission.
+Inspect status, worktrees, open issues and PRs. Preserve other work. Branch from a refreshed base; use focused PRs. Run `cargo fmt --check`, `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings`. Review your own PR as a fresh reviewer: read the full diff, fix what you find and rerun the checks. Then merge it without waiting for approval. Leave it open and explain why if a check fails, the scope changed or it would lose data. Do not promote a build, publish or use paid providers without explicit permission.
