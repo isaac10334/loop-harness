@@ -1,3 +1,4 @@
+import { switcher } from './agents';
 import { Desk, estimate, type Task } from './model';
 import { announce, avatar, esc, field, icon } from './ui';
 
@@ -81,7 +82,8 @@ function split(desk: Desk, caret: number) {
   const dialog = field<HTMLDialogElement>(document, '#split-dialog');
   // Leave room for the goal, profile and direct inputs. Never discard text
   // if the common context alone exceeds the selected agent's window.
-  const available = desk.owner(desk.task).context * 4 - desk.packet({ ...desk.task, prompt: '' }).length;
+  const available =
+    desk.owner(desk.task).context * 4 - desk.packet({ ...desk.task, prompt: '' }).length;
   const initial = suggest(desk.task.prompt, caret);
   const values: string[] = [];
   for (let part of initial) {
@@ -149,18 +151,25 @@ function split(desk: Desk, caret: number) {
 }
 
 export function editor(root: HTMLElement, desk: Desk) {
+  desk.refreshChats = () => {
+    field(root, '.ag-switch').outerHTML = switcher(desk);
+  };
+  root.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLElement>('[data-switch]');
+    if (button) desk.showChat(button.dataset.switch!);
+  });
   let writing = false;
   function render() {
     if (writing) return;
     const task = desk.task,
       owner = desk.owner(task),
       parent = desk.parent(task);
-    root.innerHTML = `<div class="lh-edit">
+    root.innerHTML = `<div class="lh-edit">${switcher(desk)}
       <div class="lh-row">
         <input id="task-title" aria-label="Task title" placeholder="Untitled task" value="${esc(task.title)}">
         <span data-state="${state(desk, task)}">${state(desk, task)}</span>
       </div>
-      <div class="lh-row lh-meta">${avatar(owner, 28)}
+      <div class="lh-row lh-meta"><label for="owner">Assigned to</label>
         <select aria-label="Assigned agent" id="owner">${desk.agents.map((a) => `<option value="${a.id}" ${a === owner ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
         <small>${esc(owner.model)}</small>
         <output id="budget"></output>
@@ -197,7 +206,8 @@ export function editor(root: HTMLElement, desk: Desk) {
       budget.textContent = '~' + tokens + ' / ' + owner.context.toLocaleString('en-US') + ' tokens';
       budget.classList.toggle('over', tokens > owner.context);
       if (tokens > owner.context) budget.textContent += ' · Over budget';
-      budget.title = 'Rough estimate including goal, role and inputs. Actual model token counts vary.';
+      budget.title =
+        'Rough estimate including goal, role and inputs. Actual model token counts vary.';
       cut.disabled = !task.prompt.trim();
       result.disabled = copy.disabled = !desk.ready(task) || cut.disabled;
       copy.title = !desk.ready(task)

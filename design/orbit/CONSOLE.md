@@ -15,7 +15,15 @@ Moving or switching tabs keeps live study state in current Edge. Closing a study
 5. Inspect the actual work, then **Record result** with a concise summary and evidence. This is a manual verification. Changes to the effective prompt invalidate affected checks and preserve notes. No result is sent automatically.
 6. **Merge** recombines a parent’s parts, including nested descendants. It restores the parent assignment and keeps revised instructions and result notes for review. An unchanged split restores the original prose. **Undo edit** reverses plan changes, including merging and agent edits. Dock undo restores layouts independently.
 
-In **Agents**, edit the reporting line, role, local model label, context window, instructions, color or portrait. Reporting lines cannot form a cycle and confer no permissions. The [typed model](workspace/model.ts) owns planning and verification. The [desk adapter](workspace/index.ts) connects it to [Magnetic Dock](../lab/README.md). The task list, editor, timeline and tree share one plan across Studio, Workspace, Planning and Team. Narrow windows use one stack. The finish shelf offers the Lab’s VGPU materials, CSS Reef and a static fallback. The prompt toolbar, instrument library and scroll area use Vercel UI SDK components.
+## Talk to an agent or group
+
+Choose a portrait above **Prompt** to open a direct chat. Use the same strip to switch people or groups, or choose **Chats** for the full list. **Prompt** returns to your work. The **Assigned to** menu controls task ownership independently.
+
+- **New agent** opens the personality editor. Choose a portrait, color and personality, then add the agent’s own instructions. Select the chat header to view assignments or edit a profile. Personality guidance appears in the prompt preview and changes the scripted replies.
+- **New group** takes a name and at least two agents. Each member replies in the shared conversation. Enter sends, Shift+Enter adds a line and Escape goes back.
+- Each conversation keeps its own messages and draft while you switch layouts. Replies use local examples. Undoing an agent’s creation removes chats involving that agent. Reloading clears all conversations.
+
+In **Agents**, edit the reporting line, role, local model label, context window, instructions, color or portrait. Reporting lines cannot form a cycle and confer no permissions. The [typed model](workspace/model.ts) owns planning and verification. The [desk adapter](workspace/index.ts) connects it to [Magnetic Dock](../lab/README.md). The task list, editor, timeline and roster share one plan across Studio, Workspace, Planning and Team. Narrow windows use one stack. The finish shelf offers the Lab’s VGPU materials, CSS Reef and a static fallback. The prompt toolbar, instrument library and scroll area use Vercel UI SDK components.
 
 The [classic study](index.html) retains the causeway, phone, agent map and Memory Tape. The [original desk](../index.html) remains independent.
 
