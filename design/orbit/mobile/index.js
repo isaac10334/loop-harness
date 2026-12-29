@@ -315,9 +315,14 @@
         action(id)?.focus();
       } else if (key==='phone' || key==='tablet') { m.size = key; setPage(m.page,false); }
       else if (key==='progress' || key==='notice') setPage(s.step>=9 ? 'compare' : 'activity');
-      else if (key==='run') s.step >= 10 ? setPage('compare') : s.paused ? O.play() : interruptTeam();
-      else if (key==='play') s.paused ? O.play() : O.pause();
-      else if (key==='hold' || key==='interrupt') toggleTeam();
+      else if (key==='run') {
+        if (s.step >= 10) setPage('compare');
+        else if (s.paused) O.play();
+        else interruptTeam();
+      } else if (key==='play') {
+        if (s.paused) O.play();
+        else O.pause();
+      } else if (key==='hold' || key==='interrupt') toggleTeam();
       else if (key==='review') {
         if (s.step < 10) O.seek(10);
         setPage('compare');

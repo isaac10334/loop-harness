@@ -1,10 +1,9 @@
 // Playwright exercises the shipped file URLs, including an independent control for drift.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, globSync } from 'node:fs';
 
-const { chromium } = createRequire(new URL('../../ui/package.json', import.meta.url))('playwright-core');
+import { chromium } from 'playwright-core';
 const root = new URL('../lab/', import.meta.url);
 const optional = ['liquid/dist/glass.js','finish/dist/engine.js'].map(path => new URL(path, root));
 for (const file of globSync(['*.css', '*/*.css'], {cwd: root})) {

@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-const { chromium } = createRequire(new URL('../../../ui/package.json', import.meta.url))('playwright-core');
+import { chromium } from 'playwright-core';
 const browser = await chromium.launch({ channel: 'msedge', headless: !process.env.HEADED, args: ['--mute-audio'] });
 const url = new URL('index.html', import.meta.url).href;
 const exports = new URL('../../exports/', import.meta.url);

@@ -1,3 +1,5 @@
+import { dockMove } from './workspace';
+import { clamp, reduced } from './context';
 // Only the free edges have mass during pickup. Seats settle after release,
 // so the visible instrument and its hit geometry agree while aiming.
 window.dockKinetics = function (bench,viewport) {

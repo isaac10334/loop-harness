@@ -1,6 +1,6 @@
 // node design/lab/dock/check-glass.cjs after building finish/dist/dock.js.
 // Optional CAPTURE=1 and CAPTURE_DIR for offline Edge screenshots.
-const { chromium } = require('../../../ui/node_modules/playwright-core');
+const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { tmpdir } = require('node:os');

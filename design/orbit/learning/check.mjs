@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 
-const { chromium } = createRequire(new URL('../../../ui/package.json', import.meta.url))('playwright-core');
+import { chromium } from 'playwright-core';
 const browser = await chromium.launch({channel:'msedge'});
 try {
   const page = await browser.newPage({offline:true, reducedMotion:'reduce', viewport:{width:1240, height:735}});

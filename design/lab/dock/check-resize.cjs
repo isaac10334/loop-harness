@@ -1,5 +1,5 @@
 // Installed Edge, offline CSS fallback. Observe the finish handoff, not GPU pixels.
-const {chromium}=require('../../../ui/node_modules/playwright-core');
+const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');

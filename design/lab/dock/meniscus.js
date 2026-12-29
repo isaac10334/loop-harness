@@ -1,7 +1,7 @@
 // Liquid Layout's seven passes with a Dock-specific distance field. The glass
 // is the whole instrument shell; text and live controls stay in the DOM.
-import { init, clock, surface, frame } from 'vgpu';
-import { createPipeline, MAX_PRIMS } from '../liquid/vgpu/liquid-pipeline';
+import { createLiquidRenderer } from '../finish/liquid';
+import { MAX_PRIMS } from '../liquid/vgpu/liquid-pipeline';
 
 const hues={presets:267, wave:16, phase:171, tone:44, seq:206, master:143};
 const flavours={presets:.755,wave:.025,phase:.48,tone:.09,seq:.57,master:.39};
@@ -130,31 +130,4 @@ function glassScene(pipeline) {
   };
 }
 
-window.createDockFinish=async (canvas,{onError,onResize})=>{
-  const gpu=await init();
-  const dispose=()=>{if (!gpu.disposed) gpu.dispose();};
-  const fail=error=>{
-    if (gpu.disposed) return;
-    dispose();onError(error);
-  };
-  try {
-    gpu.onError(fail);gpu.lost.then(fail);
-    const output=surface(gpu,canvas,{dpr:[1,1.5]});
-    const pipeline=createPipeline(gpu,output.size,output.dpr);
-    const update=glassScene(pipeline);
-    output.onResize(({width,height,dpr})=>{pipeline.resize([width,height],dpr);onResize();});
-    await pipeline.prewarm(output);
-    return {
-      dispose,
-      draw(scene) {
-        if (gpu.disposed) return;
-        try {
-          clock(gpu).advance(scene.dt);
-          const ringing=update(scene);
-          frame(gpu,f=>pipeline.encode(f,output));
-          return ringing;
-        } catch(error) {fail(error);}
-      },
-    };
-  } catch(error) {dispose();throw error;}
-};
+window.createDockFinish = (canvas, hooks) => createLiquidRenderer(canvas, hooks, glassScene);

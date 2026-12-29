@@ -239,7 +239,7 @@
     el('notice').textContent = reason;
   }
   if (!window.makeGlass) {
-    fallback('Shader bundle missing. Run in design/lab/liquid, then reload:');
+    fallback('Shader bundle missing. Run in design, then reload:');
     const code = document.createElement('code');
     code.textContent = 'npm ci --ignore-scripts && npm run build';
     el('notice').append(code);

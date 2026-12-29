@@ -130,7 +130,7 @@
     } else {
       anchor=id; base = add ? [...selected] : [];
       if (!add) selected.clear();
-      selected.has(id) ? selected.delete(id) : selected.add(id);
+      if (!selected.delete(id)) selected.add(id);
     }
     focus=id; sync(); row(id).focus({preventScroll:true});
   }
@@ -243,7 +243,7 @@
     if ('filter' in d) filter=filter===d.filter?'':d.filter;
     if ('sort' in d) sort=d.sort;
     if ('group' in d) { group=d.group; folded.clear(); }
-    if ('fold' in d) folded.has(d.fold)?folded.delete(d.fold):folded.add(d.fold);
+    if ('fold' in d && !folded.delete(d.fold)) folded.add(d.fold);
     if (b.id==='favorites') starred=!starred;
     if ('reset' in d) { search.value=filter=''; starred=false; }
     render();

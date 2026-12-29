@@ -1,3 +1,4 @@
+import { $, clamp, reduced } from './context';
 // An instrument carries its own blueprint, independent of its current leaf,
 // the other tabs sharing that leaf, and the layout undo stack.
 window.dockBlueprints = function (bench,names,workspace,canFlip) {

@@ -1,5 +1,5 @@
+import { $, reduced } from './context';
 (() => {
-  const $ = id => document.getElementById(id);
   const canvas = $('alloy'), root = document.documentElement, viewport = document.querySelector('main');
   const menu = $('finish-shelf'), picker = $('finish'), depth = $('depth');
   let themes = structuredClone(window.dockThemes);
@@ -10,7 +10,6 @@
     return button;
   });
   $('surfaces').replaceChildren(...looks);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const levels = [...$('liquid-levels').children];
   // Per-material controls are independent of intensity and layout history.
   const contour = $('contour'), sliders = [...contour.querySelectorAll('input')];

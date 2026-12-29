@@ -5,11 +5,9 @@ html[data-hosted] header,html[data-hosted] footer {background:var(--panel);borde
 html[data-hosted] header {height:44px}
 html[data-hosted] footer {height:25px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
 #brand {padding:0 14px 0 0;font-size:15px;letter-spacing:-.45px;color:#eef1fc;border-right:1px solid var(--line);border-radius:0;white-space:nowrap}
-#quick {width:clamp(140px,20vw,320px);background:var(--lift);border:1px solid #363b48;height:28px;padding-inline:10px;justify-content:flex-start;color:#bfc5d7;margin:auto}
-#quick kbd {margin-left:auto;font:11px var(--mono);color:var(--muted)}
 header nav {margin:0;gap:3px}
 html[data-hosted] header nav :is(#instruments,#finish,#undo,#redo,#reset,#inspect,#help) {background:transparent;box-shadow:none;border:none;color:#c3c9da;margin:0;padding:0 6px;width:auto;height:30px}
-html[data-hosted] header nav button:not([popover] *):enabled:hover,#quick:hover {background:var(--lift);color:white}
+html[data-hosted] header nav button:not([popover] *):enabled:hover {background:var(--lift);color:white}
 @media(min-width:1101px){html[data-hosted] header nav #finish {width:94px;justify-content:flex-start}}
 #project {color:#d6dbec}
 #project svg:first-child,#instruments svg {color:var(--accent)}
@@ -108,10 +106,8 @@ body[data-drag] :is(#gpu-status,#status,#local) {display:none}
 .lh-parts {margin-top:14px}
 .lh-parts output {color:var(--muted);font-size:12px}
 #views {inset:46px auto auto 12%;margin:0;width:180px;padding:5px}
-#views button,#views a,#quick-dialog button {width:100%;justify-content:space-between}
+#views button,#views a {width:100%;justify-content:space-between}
 #views [aria-pressed=true] {color:var(--accent);background:var(--lift)}
-#quick-dialog {margin:10vh auto auto}
-#quick-dialog input {margin-bottom:10px}
 @container(max-width:420px){
   .lh-edit {padding:8px;gap:6px}
   .lh-meta small {display:none}
@@ -119,5 +115,5 @@ body[data-drag] :is(#gpu-status,#status,#local) {display:none}
   .lh-row {gap:4px}
   .lh-actions button {font-size:11px;padding:4px}
 }
-@media(max-width:1100px){#quick kbd,#finish span,#instruments span {display:none}}
-@media(max-width:800px){#quick span,#project span,#brand b,#undo,#redo,#inspect,#help {display:none}#quick {width:30px;padding:6px}html[data-hosted] header {padding:0 6px;gap:3px}#brand {padding:0 4px}#deck {margin:3px}}
+@media(max-width:1100px){#finish span,#instruments span {display:none}}
+@media(max-width:800px){#project span,#brand b,#undo,#redo,#inspect,#help {display:none}html[data-hosted] header {padding:0 6px;gap:3px}#brand {padding:0 4px}#deck {margin:3px}}

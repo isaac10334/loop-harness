@@ -7,50 +7,30 @@
   <style>html[data-boot] body{visibility:hidden}html[data-boot] *{transition:none!important}</style>
   <title>Loop Harness · Tasks</title>
   <link rel="icon" href="../assets/loop.svg">
-  <link rel="stylesheet" href="../lab/dock/dock.css">
-  <link rel="stylesheet" href="../lab/dock/finish.css">
-  <link rel="stylesheet" href="../lab/dock/controls.css">
-  <link rel="stylesheet" href="../lab/dock/steer.css">
-  <link rel="stylesheet" href="../lab/dock/navigation.css">
-  <link rel="stylesheet" href="../lab/dock/liquid.css">
-  <link rel="stylesheet" href="../lab/dock/blueprints.css">
-  <link rel="stylesheet" href="../lab/finish/dist/primitives.css">
-  <link rel="stylesheet" href="../lab/dock/workspace.css">
-  <link rel="stylesheet" href="../lab/dock/skin.css">
-  <link rel="stylesheet" href="../lab/dock/stacks.css">
-  <link rel="stylesheet" href="../lab/dock/stability.css">
+  <link rel="stylesheet" href="../lab/finish/dist/runtime.css">
   <link rel="stylesheet" href="../styles/tokens.css">
   <link rel="stylesheet" href="bodies/style.css">
   <link rel="stylesheet" href="dist/workspace.css">
   <script defer src="bodies/index.js"></script>
   <script defer src="icons/lucide.js"></script>
-  <script defer src="../lab/finish/dist/primitives.js"></script>
-  <script defer src="../lab/finish/dist/dock.js"></script>
-  <script defer src="../lab/dock/shell.js"></script>
-  <script defer src="../lab/dock/themes.js"></script>
-  <script defer src="../lab/dock/finish.js"></script>
+  <script defer src="../lab/plates.js"></script>
   <script defer src="../assets/icons.js"></script>
-  <script defer src="../lab/dock/controls.js"></script>
-  <script defer src="../lab/dock/steer.js"></script>
-  <script defer src="../lab/dock/navigation.js"></script>
-  <script defer src="../lab/dock/kinetics.js"></script>
-  <script defer src="../lab/dock/blueprints.js"></script>
-  <script defer src="../lab/dock/workspace.js"></script>
-  <script defer src="../lab/dock/stacks.js"></script>
-  <script defer src="../lab/dock/dock.js"></script>
+  <script defer src="../lab/finish/dist/dock.js"></script>
+  <script defer src="../lab/finish/dist/runtime.js"></script>
   <script defer src="dist/workspace.js"></script>
+  <script defer src="../lab/dock/startup.js"></script>
 </head>
 <body>
   <a class="skip" href="#bench">Skip to workspace</a>
   <header>
     <a id="brand" href="../index.html" title="Open the original desk"><img src="../assets/loop.svg" width="24" height="24" alt=""><b>Loop Harness</b></a>
     <button id="project" aria-label="Switch desk or start a new plan" title="Switch desk or start a new plan" popovertarget="views">Workspace</button>
-    <button id="quick" aria-label="Quick open">Quick open</button>
+    <ui-button><button id="quick" aria-label="Quick open">Quick open</button></ui-button>
     <nav aria-label="Layout actions"><template data-dock-actions></template></nav>
     <div id="return-strip" hidden></div>
   </header>
   <main id="deck" aria-label="Loop Harness workspace">
-    <div id="bench" tabindex="-1"><p>Build the workspace with <code>node design/orbit/build.mjs</code> from the repository root, then reload.</p></div>
+    <div id="bench" tabindex="-1"></div>
     <canvas id="alloy" aria-hidden="true"></canvas>
   </main>
   <footer><template data-dock-status></template>
@@ -60,9 +40,11 @@
   <div id="rack" hidden></div>
   <div popover id="views" class="lh-popup">
     <button data-view-id="workspace">Workspace</button>
+    <button data-view-id="studio">Studio</button>
     <button data-view-id="planning">Planning</button>
     <button data-view-id="team">Team</button>
     <button id="new-plan">New plan…</button>
+    <a href="../lab/index.html#dock+pixels">Compare studies ↗</a>
     <a href="index.html">Classic study ↗</a>
   </div>
   <dialog id="new-dialog" class="lh-popup" aria-labelledby="new-heading">
@@ -75,8 +57,16 @@
     </form>
   </dialog>
   <dialog id="quick-dialog" class="lh-popup" aria-label="Quick open">
-    <input type="search" placeholder="Find a task, agent or panel…" aria-label="Find a task, agent or panel">
-    <div></div>
+    <ui-command aria-label="Workspace commands" filter="contains">
+      <div class="quick-search">
+        <ui-command-input>
+          <input autofocus autocomplete="off" spellcheck="false" aria-label="Search workspace" placeholder="Find a panel, task, agent or study…">
+        </ui-command-input>
+        <ui-button><button type="button" aria-label="Close quick search">Close</button></ui-button>
+      </div>
+      <ui-command-empty>No matches</ui-command-empty>
+      <ui-command-list></ui-command-list>
+    </ui-command>
   </dialog>
   <dialog class="lh-popup" id="split-dialog" aria-labelledby="split-heading">
     <form>

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-const { chromium } = createRequire(new URL('../../ui/package.json', import.meta.url))('playwright-core');
+import { chromium } from 'playwright-core';
 const url = new URL('../orbit/console.html', import.meta.url).href;
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || 'msedge',

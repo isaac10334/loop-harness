@@ -1,7 +1,7 @@
-"use strict";
-const $ = id => document.getElementById(id);
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+import { dockStacks } from './stacks';
+import { dockMove, dockWorkspace } from './workspace';
+import { group, split, leaves, groups, layout as createLayout } from './layout';
+import { $, clamp, reduced } from './context';
 Object.assign(paths, {
   back:'M20 12H4M10 6L4 12l6 6', undo:'M3 11h12a6 6 0 0 1 0 12M9 5l-6 6 6 6', reset:'M4 10a8.5 8.5 0 1 1 .5 6M4 4v6h6',
   inspect:'M9 4 3 6v12l6 2zM15 4l6 2v12l-6 2zM12 2v2m0 4v2m0 4v2m0 4v2',
@@ -27,7 +27,7 @@ Object.assign(paths, {
 document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
 
 window.magneticDock = function(host) {
-  const names = host?.tools ?? {presets:'Presets', wave:'Wavetable', phase:'Phase', tone:'Tone', seq:'Sequencer', master:'Master'};
+  const names = host ? {...host.tools} : {presets:'Presets', wave:'Wavetable', phase:'Phase', tone:'Tone', seq:'Sequencer', master:'Master'};
   const workspace=dockWorkspace(names,openInstrument,host);
   const zones = {top:'Above', west:'Left', stack:'Stack', east:'Right', bottom:'Below'};
   const bench = $('bench'), viewport = bench.parentElement, history = [], future = [], gap = host?.gap ?? 18;
@@ -36,19 +36,15 @@ window.magneticDock = function(host) {
     fold:'M4 16h16v4H4zM7 5l5 5 5-5',
     swap:'M4 8h16l-5-5m5 13H4l5 5',
   });
-  const group = (...tabs) => ({id:tabs[0], tabs, active:tabs[0]});
-  const split = (axis, f, a, b) => ({axis, f, a, b});
   const initial = () => {
     if (host) return host.layout();
     const [p,w,t,s,m] = [group('presets'),group('wave','phase'),group('tone'),group('seq'),group('master')];
-    if (workspace.nested) return {root:split('x',.56,group('pixels','foil'),group('swarm','filament')),floats:[],folded:[],next:0};
+    if (workspace.nested) return createLayout(split('x',.56,group('pixels','foil'),group('swarm','filament')));
     if (workspace.lab) {w.tabs.unshift('pixels');w.active='pixels';}
     const root = innerWidth < 730 ? split('y',.222,w,split('y',.246,s,split('y',.38,t,split('y',.60,p,m))))
       : split('x',.77,split('y',.625,split('x',.296,p,w),s),split('y',.625,t,m));
-    return {root, floats:[], folded:[], next:0};
+    return createLayout(root);
   };
-  const leaves = n => n.tabs ? [n] : [...leaves(n.a),...leaves(n.b)];
-  const groups = s => [...leaves(s.root),...s.floats];
   const byId = (s,id) => groups(s).find(n => n.id === id) || s.folded.find(n => n.id === id);
   const pane = n => $('p-'+n.id);
   const box = (x,y,w,h) => ({x,y,w,h});
@@ -161,10 +157,12 @@ window.magneticDock = function(host) {
     if (resizing) window.dockFlush();
     else window.dockPaint?.();
   }
+  // Keep a live study through reparenting. The next render releases removed tabs.
+  const park = () => workspace.park(new Set([...groups(state),...state.folded].flatMap(n=>n.tabs)));
   function render(focus) {
     stacks.reset();physics.stop();
     // Park the instruments instead of reinitializing sound, scroll or controls.
-    workspace.park(new Set([...groups(state),...state.folded].flatMap(n=>n.tabs)));
+    park();
     bench.innerHTML = groups(state).map(n => {
       const tabs = n.tabs.map(k => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-label="${names[k]}" aria-controls="${k}" aria-selected="${k===n.active}" tabindex="${k===n.active?0:-1}" aria-keyshortcuts="Control+Shift+ArrowLeft Control+Shift+ArrowRight" title="Drag ${names[k]} or reorder with Ctrl+Shift+←/→"><span class="voice">${workspace.glyph(k)}</span><span class="name">${names[k]}</span></button>`).join('');
       const multi=n.tabs.length>1, view=multi && n.view || 'tabs', reel=view==='fan' || view==='drum';
@@ -191,7 +189,7 @@ window.magneticDock = function(host) {
       last.querySelector('[data-act=float]').disabled=leaves(state.root)[0].tabs.length===1;
     }
     $('counts').textContent = `${count} docked  /  ${state.floats.length} floating`;
-    if (focus && !plans.open) $('tab-'+focus)?.focus({preventScroll:true});
+    if (focus && !plans.open) document.getElementById('tab-'+focus)?.focus({preventScroll:true});
   }
   function save(previous) {
     future.length=0; $('redo').disabled=true;
@@ -1045,7 +1043,7 @@ window.magneticDock = function(host) {
       if (plans.open) $('inspect').click();
       history.length=future.length=0;
       const scroll=viewport.scrollTop;
-      workspace.park(new Set());
+      park();
       bench.replaceChildren();
       $('shelf').replaceChildren();
       return {layout:state,scroll,blueprints:plans.save(),margins:new Map(workspace.margins),...window.dockAppearance.save()};

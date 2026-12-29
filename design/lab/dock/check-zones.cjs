@@ -1,5 +1,5 @@
 // Reproduce the split -> visible center handoff on a shallow, asymmetric desk.
-const {chromium}=require('../../../ui/node_modules/playwright-core');
+const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
@@ -98,9 +98,12 @@ const path=require('node:path');
     await pick('#p-wave .grip');await move(await rect('#p-presets'),.5,.85);await drop();
     await p.click('#tab-presets');
     const row=await rect('#seam1');await pick('#seam1');
-    await m.move(row.x+row.width/2,desk.y+312);await drop();
+    // Bypass the midpoint catch to exercise peeling above the Sequencer limit.
+    const top=(await rect('#p-presets')).y;
+    await k.down('Shift');await m.move(row.x+row.width/2,top+320+row.height/2);
+    await drop();await k.up('Shift');
     const upper=await rect('#p-presets'), lower=await rect('#p-wave');
-    assert.ok(upper.height>300);
+    assert.equal(upper.height,320);
     await pick('#tab-presets');await move(lower,.9,.55);
     await p.waitForSelector('#preview[data-zone=east]:not([data-rim])');await shot('local-before-drop');
     const slot=await rect('#preview');

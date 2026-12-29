@@ -1,6 +1,7 @@
 import '@ui-sdk/core/layer.css';
 import '@ui-sdk/web/scroll-area';
 import '@ui-sdk/web/button';
+import '@ui-sdk/web/command';
 import '@ui-sdk/web/toolbar';
 import {createAgent} from '@ui-sdk/web/agent';
 

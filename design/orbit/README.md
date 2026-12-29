@@ -2,7 +2,7 @@
 
 [Open the workday](index.html) directly in current Edge. No build, service, login, network or storage. This is a **rehearsal of the desktop**, not the required installed product. It extends the [design studio](../README.md); the older desk and the three portable builds are unchanged. Each new page starts its own fictional studio.
 
-The [Loop Harness task workspace](CONSOLE.md) is a separate planning surface. The controls here describe Classic. [Memory Tape](index.html#tape) browses people on side A and workday events on side B.
+The [Loop Harness task workspace](CONSOLE.md) can also host this workday beside a prompt in [Studio](console.html#studio). The controls here describe Classic. [Memory Tape](index.html#tape) browses people on side A and workday events on side B.
 
 ## A five-minute pass
 
@@ -38,7 +38,7 @@ The characters, dialogue, microphone transcripts, grants, task outcomes, provide
 
 ## Verify
 
-Use Node 24, Edge and the existing UI development dependencies (`npm --prefix ui ci --ignore-scripts` if missing). From the repository root:
+Use Node 24, Edge and the design dependencies (`npm --prefix design ci --ignore-scripts` if missing). From the repository root:
 
 ```sh
 node design/tools/check-orbit.mjs

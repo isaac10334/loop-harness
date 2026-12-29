@@ -106,7 +106,7 @@ function group(label, key, body, cat = false) {
   return `<div class="${cat ? "category" : "branch"}"><button aria-expanded="${!shut}" onclick="fold('${key}')">${icon(shut ? "right" : "down")}${cat ? "" : icon("folder")}${label}</button>${shut ? "" : `<div>${body}</div>`}</div>`;
 }
 function fold(key) {
-  closed.has(key) ? closed.delete(key) : closed.add(key);
+  if (!closed.delete(key)) closed.add(key);
   sidebar();
 }
 function line(title, i, action, active = false, extra = "") {

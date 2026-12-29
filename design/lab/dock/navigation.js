@@ -1,3 +1,4 @@
+import { clamp } from './context';
 // Resolve intent against the resting tree, never against the moving glass.
 window.dockNavigation = function (d, { state, groups, grid, propose, restore, viewport, place, box, fit, reveal, names, gap }) {
   const controls = window.dragControls;
